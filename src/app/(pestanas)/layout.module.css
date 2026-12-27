@@ -1,0 +1,12 @@
+.marco {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+@media (min-width: 1024px) {
+  /* En el código la barra va después del contenido; aquí se pinta a la izquierda */
+  .marco {
+    flex-direction: row-reverse;
+  }
+}

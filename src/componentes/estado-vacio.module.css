@@ -1,0 +1,25 @@
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 32px 24px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--superficie-alta);
+  color: var(--texto-suave);
+}
+
+/* En una pantalla ancha, el botón no la atraviesa */
+.vacio > :global(.boton) {
+  max-width: 360px;
+  margin-top: 8px;
+}

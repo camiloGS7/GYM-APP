@@ -1,0 +1,55 @@
+const TRAZOS = {
+  pesa: <path d="M3 9.5v5M6 6.5v11M18 6.5v11M21 9.5v5M6 12h12" />,
+  calendario: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="3" />
+      <path d="M4 10h16M9 3v4M15 3v4" />
+    </>
+  ),
+  ajustes: (
+    <>
+      <path d="M4 7h8M18 7h2M4 17h2M12 17h8" />
+      <circle cx="15" cy="7" r="2.5" />
+      <circle cx="9" cy="17" r="2.5" />
+    </>
+  ),
+  llama: (
+    <path d="M12 3c.4 3.2 5.5 5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.2 1.1-3.7 2.3-5 .2 1.5.9 2.3 1.8 2.5C10.3 8.2 10.7 5.2 12 3z" />
+  ),
+  chulo: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  equis: <path d="M7 7l10 10M17 7L7 17" />,
+  menos: <path d="M5 12h14" />,
+  mas: <path d="M5 12h14M12 5v14" />,
+  abajo: <path d="M5 9l7 7 7-7" />,
+  derecha: <path d="M9 5l7 7-7 7" />,
+  chinche: <path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" />,
+  lapiz: <path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8.5 19z" />,
+  recargar: <path d="M18.6 14.5a7 7 0 1 1-1.65-7.45L20 10M20 5v5h-5" />,
+};
+
+export type NombreIcono = keyof typeof TRAZOS;
+
+type Props = {
+  nombre: NombreIcono;
+  lado?: number;
+  grosor?: number;
+};
+
+// Siempre va junto a un texto, así que los lectores de pantalla lo ignoran.
+export function Icono({ nombre, lado = 24, grosor = 2 }: Props) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={lado}
+      height={lado}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={grosor}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {TRAZOS[nombre]}
+    </svg>
+  );
+}

@@ -1,0 +1,102 @@
+/* Cada pieza mide lo mismo que lo que reemplaza, para que nada salte al llegar los datos.
+   Espera 400 ms antes de aparecer: si la base responde rápido, no se ve ningún parpadeo. */
+.cargando > div {
+  animation:
+    aparecer 300ms 400ms backwards,
+    latir 900ms 700ms infinite alternate ease-in-out;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes latir {
+  to {
+    opacity: 0.5;
+  }
+}
+
+.cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.textos {
+  display: grid;
+}
+
+.textos span {
+  width: 160px;
+  height: 16px;
+  margin: 2px 0;
+  border-radius: 8px;
+  background: var(--tarjeta);
+}
+
+.textos span:nth-child(2) {
+  width: 200px;
+  height: 32px;
+  margin: 4px 0;
+}
+
+.semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+}
+
+.semana span {
+  width: 32px;
+  height: 32px;
+  margin-top: 24px;
+  border-radius: 50%;
+  background: var(--tarjeta);
+}
+
+.columnas {
+  display: grid;
+  align-items: start;
+}
+
+.columnas > :first-child {
+  height: 276px;
+}
+
+@media (min-width: 1024px) {
+  .cabecera {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .textos span:nth-child(2) {
+    width: 280px;
+    height: 40px;
+  }
+
+  .semana {
+    grid-template-columns: repeat(7, 36px);
+    gap: 16px;
+  }
+
+  .semana span {
+    width: 36px;
+    height: 36px;
+  }
+
+  .columnas {
+    grid-template-columns: minmax(400px, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .columnas > :first-child {
+    height: 524px;
+  }
+
+  .columnas > :last-child {
+    height: 108px;
+  }
+}

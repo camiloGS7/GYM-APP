@@ -1,0 +1,97 @@
+/* En el teléfono ocupa justo la pantalla: se desplazan las series y el panel no se mueve.
+   Acostado no cabe, así que se desplaza la página entera, igual que en escritorio. */
+@media (width < 1024px) {
+  .pantalla {
+    gap: 0;
+    padding: 0;
+  }
+}
+
+@media (width < 1024px) and (height >= 560px) {
+  .pantalla {
+    flex: none;
+    height: 100dvh;
+  }
+}
+
+.sesion {
+  --alto-panel: calc(276px + max(16px, env(safe-area-inset-bottom)));
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: clip;
+}
+
+.cabecera {
+  padding: max(8px, env(safe-area-inset-top)) 16px 0;
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+}
+
+.barra button {
+  height: 44px;
+  font: var(--letra-fuerte);
+}
+
+.volver {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--superficie-alta);
+  color: var(--texto);
+}
+
+/* Un tramo por ejercicio. --parte va de 0 a 1 */
+.avance {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.avance span {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--superficie-alta);
+}
+
+.avance span::before {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--acento);
+  content: "";
+  transform: translateX(calc((var(--parte) - 1) * 100%));
+  transition: transform 300ms ease-out;
+}
+
+.opciones {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+@media (min-width: 1024px) {
+  /* Llena la ventana sin pasar de 784. Los 156 son la cabecera del día y los márgenes. */
+  .sesion {
+    min-height: min(784px, 100dvh - 156px);
+    border: 1px solid var(--superficie-alta);
+    border-radius: var(--radio);
+  }
+
+  .cabecera {
+    padding-top: 16px;
+  }
+}

@@ -1,0 +1,85 @@
+import type { EjercicioPlaneado, Serie } from "./entrenamiento";
+
+const NUMERO = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
+const LISTA_CON_O = new Intl.ListFormat("es", { type: "disjunction" });
+
+// 102.5 pasa a "102,5"
+export function escribirNumero(valor: number) {
+  return NUMERO.format(valor);
+}
+
+// "102,5" y "102.5" pasan a 102.5; vacío pasa a 0. Se queda con dos decimales.
+export function leerNumero(texto: string) {
+  const valor = Number.parseFloat(texto.replace(",", ".")) || 0;
+  return Math.round(valor * 100) / 100;
+}
+
+// plural(1, "serie") da "1 serie" y plural(3, "serie"), "3 series"
+export function plural(cantidad: number, palabra: string) {
+  return `${cantidad} ${palabra}${cantidad === 1 ? "" : "s"}`;
+}
+
+// ["hoy", "el viernes", "el domingo"] pasa a "hoy, el viernes o el domingo"
+export function unirConO(opciones: string[]) {
+  return LISTA_CON_O.format(opciones);
+}
+
+export function escribirSerie({ pesoKg, repeticiones }: Serie) {
+  return pesoKg === null
+    ? plural(repeticiones, "rep")
+    : `${escribirNumero(pesoKg)} kg × ${repeticiones}`;
+}
+
+export function escribirReps({ repsMin, repsMax }: EjercicioPlaneado, union = " a ") {
+  return repsMin === repsMax ? `${repsMin}` : `${repsMin}${union}${repsMax}`;
+}
+
+// "3 series de 8 a 12"
+export function escribirObjetivo(ejercicio: EjercicioPlaneado) {
+  return `${plural(ejercicio.series, "serie")} de ${escribirReps(ejercicio)}`;
+}
+
+// "5 ejercicios, 16 series"
+export function resumirPlan(ejercicios: EjercicioPlaneado[]) {
+  const series = ejercicios.reduce((suma, ejercicio) => suma + ejercicio.series, 0);
+  return `${plural(ejercicios.length, "ejercicio")}, ${plural(series, "serie")}`;
+}
+
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const LETRAS = ["D", "L", "M", "Mi", "J", "V", "S"];
+const MESES = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
+
+// Un día como "2027-01-28" no tiene hora ni zona. JavaScript lo lee en UTC, así que
+// también hay que pedirle las partes en UTC: en hora de Bogotá saldría el día anterior.
+export function partesDelDia(fecha: string) {
+  const dia = new Date(fecha);
+  return {
+    nombre: DIAS[dia.getUTCDay()],
+    letra: LETRAS[dia.getUTCDay()],
+    numero: dia.getUTCDate(),
+    mes: MESES[dia.getUTCMonth()],
+  };
+}
+
+export function conMayuscula(texto: string) {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+// "Jueves 28 de enero"
+export function escribirFecha(fecha: string) {
+  const { nombre, numero, mes } = partesDelDia(fecha);
+  return `${conMayuscula(nombre)} ${numero} de ${mes}`;
+}

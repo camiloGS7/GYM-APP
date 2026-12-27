@@ -1,0 +1,77 @@
+import { diaDeLaSemana, domingoDe, lunesDe, sumarDias, type Fecha } from "./fechas";
+
+// Qué tocaba cada día, las faltas y la racha. Nada de esto se guarda: sale de la rutina y de
+// los entrenamientos, así que al corregir un día pasado todo lo demás se corrige solo.
+
+export type EstadoDia =
+  | "sin-datos" // anterior a tu primera rutina
+  | "hecho"
+  | "recuperado" // se hizo otro día de la misma semana
+  | "descanso"
+  | "hoy"
+  | "futuro"
+  | "recuperar" // faltaste, pero la semana no ha terminado
+  | "perdido";
+
+export type DiaSemana = { fecha: Fecha; estado: EstadoDia };
+
+export type DiaRutina = { diaSemana: number; nombre: string; esDescanso: boolean };
+
+// Cada cambio de la rutina es una versión nueva, que vale hasta que empieza la siguiente.
+export type Rutina<Dia extends DiaRutina = DiaRutina> = { vigenteDesde: Fecha; dias: Dia[] };
+
+export type Registro = {
+  hoy: Fecha;
+  rutinas: Rutina[]; // de la más antigua a la más nueva
+  cubiertos: Map<Fecha, Fecha>; // día programado → día en que se hizo
+};
+
+export function planDe<Dia extends DiaRutina>(rutinas: Rutina<Dia>[], fecha: Fecha) {
+  const rutina = rutinas.findLast(({ vigenteDesde }) => vigenteDesde <= fecha);
+  return rutina?.dias.find(({ diaSemana }) => diaSemana === diaDeLaSemana(fecha));
+}
+
+// Gana la primera condición que se cumpla.
+export function estadoDe(fecha: Fecha, { hoy, rutinas, cubiertos }: Registro): EstadoDia {
+  const plan = planDe(rutinas, fecha);
+  if (!plan) return "sin-datos";
+
+  const hechoEl = cubiertos.get(fecha);
+  if (hechoEl) return hechoEl === fecha ? "hecho" : "recuperado";
+
+  if (plan.esDescanso) return "descanso";
+  if (fecha === hoy) return "hoy";
+  if (fecha > hoy) return "futuro";
+  return hoy <= domingoDe(fecha) ? "recuperar" : "perdido";
+}
+
+export function semanaDe(registro: Registro): DiaSemana[] {
+  const lunes = lunesDe(registro.hoy);
+  return Array.from({ length: 7 }, (_, i) => {
+    const fecha = sumarDias(lunes, i);
+    return { fecha, estado: estadoDe(fecha, registro) };
+  });
+}
+
+// Entrenamientos programados que llevas sin perder ninguno, contando hacia atrás desde hoy.
+// Lo pendiente y lo que aún puedes recuperar ni suma ni corta.
+export function contarRacha(registro: Registro) {
+  let racha = 0;
+  for (let fecha = registro.hoy; ; fecha = sumarDias(fecha, -1)) {
+    const estado = estadoDe(fecha, registro);
+    if (estado === "sin-datos" || estado === "perdido") return racha;
+
+    const cumplido = estado === "hecho" || estado === "recuperado";
+    // Entrenar en un día de descanso se ve en el calendario, pero no suma.
+    if (cumplido && !planDe(registro.rutinas, fecha)?.esDescanso) racha++;
+  }
+}
+
+// La falta que puedes recuperar hoy. Hace falta que hoy sea descanso y que no hayas entrenado:
+// es una falta por día de descanso. Si debes varias, sale la más antigua.
+export function faltaPorRecuperar(registro: Registro): Fecha | null {
+  const { hoy, rutinas, cubiertos } = registro;
+  if (!planDe(rutinas, hoy)?.esDescanso) return null;
+  if ([...cubiertos.values()].includes(hoy)) return null;
+  return semanaDe(registro).find(({ estado }) => estado === "recuperar")?.fecha ?? null;
+}

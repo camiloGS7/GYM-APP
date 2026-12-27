@@ -1,0 +1,134 @@
+.contenido {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.contenido > * {
+  flex: none;
+}
+
+.contenido h2 {
+  font: 700 28px/32px var(--fuente);
+  letter-spacing: -0.4px;
+}
+
+.plegable {
+  overflow: hidden;
+}
+
+.recupera,
+.nota,
+.primera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--letra-apoyo);
+}
+
+.recupera svg,
+.nota svg,
+.primera svg {
+  flex: none;
+}
+
+.recupera {
+  min-height: 24px;
+}
+
+.recupera svg {
+  color: var(--acento);
+}
+
+.nota {
+  min-height: 44px;
+}
+
+.nota svg {
+  color: var(--texto-suave);
+}
+
+.primera {
+  gap: 16px;
+}
+
+.series {
+  display: grid;
+  gap: 8px;
+}
+
+/* El margen que queda al desplazar la lista hasta una serie */
+.series li {
+  scroll-margin: 16px;
+}
+
+.fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  border-radius: var(--radio);
+  box-shadow: inset 0 0 0 1px var(--superficie-alta);
+  color: var(--texto-suave);
+  font: var(--letra-fuerte);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  transition:
+    transform var(--rebote),
+    background-color 300ms,
+    box-shadow 300ms,
+    color 300ms;
+}
+
+.fila[data-estado="activa"] {
+  background: var(--tarjeta);
+  box-shadow: inset 0 0 0 2px var(--texto);
+  color: var(--texto);
+}
+
+.fila[data-estado="hecha"] {
+  background: var(--serie-hecha);
+  box-shadow: inset 0 0 0 0 var(--texto);
+  color: var(--texto);
+}
+
+.numero {
+  width: 20px;
+  font-weight: 700;
+}
+
+.marca {
+  flex: 1;
+}
+
+.chulo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+/* Si se desplaza la página entera, el panel tapa la parte de abajo */
+@media (width >= 1024px), (height < 560px) {
+  .series li {
+    scroll-margin-bottom: calc(var(--alto-panel) + 16px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contenido {
+    scroll-behavior: smooth;
+  }
+}

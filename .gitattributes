@@ -1,0 +1,8 @@
+# Mismos finales de línea en Windows y en el servidor de Linux
+* text=auto eol=lf
+
+# Archivos que escriben las herramientas: GitHub los muestra plegados
+pnpm-lock.yaml linguist-generated
+src/prisma/contract.json linguist-generated
+src/prisma/contract.d.ts linguist-generated
+migrations/** linguist-generated

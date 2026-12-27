@@ -1,0 +1,187 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { Icono } from "@/componentes/icono";
+import type { EjercicioPlaneado } from "@/lib/entrenamiento";
+import { escribirNumero, escribirReps, partesDelDia, plural, resumirPlan, unirConO } from "@/lib/formato";
+import type { DiaPlaneado, Hoy } from "@/lib/hoy";
+import { CabeceraDia, Columnas } from "./marco-dia";
+import estilos from "./pantalla-hoy.module.css";
+
+type Props = { hoy: Hoy; alEmpezar: () => void };
+
+// Solo dibuja lo que recibe: no sabe de dónde salen los datos.
+export function PantallaHoy({ hoy, alEmpezar }: Props) {
+  const { plan, falta, entrenamiento } = hoy;
+  const terminado = entrenamiento?.terminado ?? false;
+
+  return (
+    <main className="pantalla">
+      <CabeceraDia
+        hoy={hoy}
+        titulo={entrenamiento?.nombre ?? plan?.nombre ?? "Descanso"}
+        detalle={describir(hoy)}
+        detalleEnEscritorio={!plan}
+      />
+      <Columnas racha={hoy.racha}>
+        <div className={estilos.bloques}>
+          {terminado ? (
+            <Terminado hoy={hoy} />
+          ) : plan ? (
+            <Plan hoy={hoy} plan={plan} alEmpezar={alEmpezar} />
+          ) : falta ? (
+            <Falta hoy={hoy} falta={falta} alEmpezar={alEmpezar} />
+          ) : (
+            <Descanso manana={hoy.manana} />
+          )}
+        </div>
+      </Columnas>
+    </main>
+  );
+}
+
+function describir({ plan, falta, manana, entrenamiento }: Hoy) {
+  if (entrenamiento?.terminado) return "Entrenamiento terminado";
+  if (entrenamiento) return `${entrenamiento.hechas} de ${plural(entrenamiento.total, "serie")} hechas`;
+  if (plan) return resumirPlan(plan.ejercicios);
+  if (falta) return manana ? `Mañana toca ${manana.nombre}` : "Mañana también descansas";
+  return "Hoy no toca nada";
+}
+
+function Plan({ hoy, plan, alEmpezar }: Props & { plan: DiaPlaneado }) {
+  return (
+    <Bloque
+      boton={
+        <Link href="/entrenamiento" className="boton pulsable" onClick={alEmpezar}>
+          {hoy.entrenamiento ? "Continuar entrenamiento" : "Empezar entrenamiento"}
+        </Link>
+      }
+    >
+      <div className="solo-escritorio">
+        <h2>Entrenamiento de hoy</h2>
+        <p className="apoyo">{describir(hoy)}</p>
+      </div>
+      <ol className={estilos.ejercicios} aria-label="Ejercicios de hoy">
+        {plan.ejercicios.map((ejercicio) => (
+          <li key={ejercicio.id} className={estilos.ejercicio}>
+            <div className={estilos.textos}>
+              <p className={estilos.nombre}>{ejercicio.nombre}</p>
+              <p className={estilos.meta}>
+                {ejercicio.series} × {escribirReps(ejercicio, "–")}
+              </p>
+            </div>
+            <div className={estilos.marca}>
+              <p>{escribirPeso(ejercicio)}</p>
+              <p className="apoyo solo-escritorio">
+                {ejercicio.anteriores.map(({ repeticiones }) => repeticiones).join(", ")}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Bloque>
+  );
+}
+
+// El peso con el que empezaste la última vez
+function escribirPeso({ anteriores }: EjercicioPlaneado) {
+  if (anteriores.length === 0) return "primera vez";
+  const { pesoKg } = anteriores[0];
+  return pesoKg === null ? "sin peso" : `${escribirNumero(pesoKg)} kg`;
+}
+
+function Falta({ hoy, falta, alEmpezar }: Props & { falta: NonNullable<Hoy["falta"]> }) {
+  const descansos = hoy.semana
+    .filter(({ fecha, estado }) => fecha > hoy.fecha && estado === "descanso")
+    .map(({ fecha }) => `el ${partesDelDia(fecha).nombre}`);
+
+  return (
+    <Bloque
+      boton={
+        <Link href="/entrenamiento" className="boton pulsable" onClick={alEmpezar}>
+          {hoy.entrenamiento ? "Continuar entrenamiento" : `Recuperar ${falta.nombre}`}
+        </Link>
+      }
+    >
+      <div>
+        <h2>
+          Te falta {falta.nombre} del {partesDelDia(falta.fecha).nombre}
+        </h2>
+        <p className="apoyo">
+          Puedes recuperarlo {unirConO(["hoy", ...descansos])}. Así tu racha sigue.
+        </p>
+      </div>
+      <ListaCorta ejercicios={falta.ejercicios} />
+    </Bloque>
+  );
+}
+
+function Descanso({ manana }: { manana: DiaPlaneado | null }) {
+  return (
+    <Bloque>
+      <div>
+        <h2>{manana ? `Mañana, ${manana.nombre}` : "Mañana también descansas"}</h2>
+        {manana && <p className="apoyo">{resumirPlan(manana.ejercicios)}</p>}
+      </div>
+      {manana && <ListaCorta ejercicios={manana.ejercicios} />}
+    </Bloque>
+  );
+}
+
+function Terminado({ hoy }: { hoy: Hoy }) {
+  const { entrenamiento, manana } = hoy;
+  if (!entrenamiento) return null;
+  const { nombre, recupera, hechas, total } = entrenamiento;
+
+  return (
+    <>
+      <Bloque>
+        <div className={estilos.hecho}>
+          <span className={estilos.chulo}>
+            <Icono nombre="chulo" lado={28} grosor={3} />
+          </span>
+          <div>
+            <h2>Hecho</h2>
+            <p className="apoyo">
+              {hechas < total ? `${hechas} de ${plural(total, "serie")}` : plural(total, "serie")}
+              {recupera && `. Recuperaste ${nombre} del ${partesDelDia(recupera).nombre}`}
+            </p>
+          </div>
+        </div>
+      </Bloque>
+      <Bloque>
+        <div className={estilos.manana}>
+          <div>
+            <p className="apoyo">Mañana</p>
+            <h2 className={estilos.nombre}>{manana?.nombre ?? "Descanso"}</h2>
+          </div>
+          <p className="apoyo">{manana ? resumirPlan(manana.ejercicios) : "Sin entrenamiento"}</p>
+        </div>
+      </Bloque>
+    </>
+  );
+}
+
+function ListaCorta({ ejercicios }: { ejercicios: EjercicioPlaneado[] }) {
+  return (
+    <ul className={estilos.listaCorta}>
+      {ejercicios.map((ejercicio) => (
+        <li key={ejercicio.id}>
+          <span>{ejercicio.nombre}</span>
+          <span>
+            {ejercicio.series} × {escribirReps(ejercicio, "–")}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// En el teléfono el botón queda fijo sobre las pestañas; en escritorio va dentro de la tarjeta.
+function Bloque({ children, boton }: { children: ReactNode; boton?: ReactNode }) {
+  return (
+    <section className={estilos.bloque} data-con-boton={boton ? true : undefined}>
+      <div className={`${estilos.contenido} tarjeta`}>{children}</div>
+      {boton && <div className={estilos.pie}>{boton}</div>}
+    </section>
+  );
+}

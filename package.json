@@ -1,0 +1,47 @@
+{
+  "name": "app-gym",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.29.1",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "db:generar": "prisma contract emit",
+    "db:planear": "prisma migration plan",
+    "db:migrar": "prisma db migrate",
+    "ejemplos": "node --env-file=.env.local scripts/ejemplos.ts crear",
+    "ejemplos:borrar": "node --env-file=.env.local scripts/ejemplos.ts borrar"
+  },
+  "dependencies": {
+    "@prisma/orm-family-sql": "8.0.1",
+    "@prisma/orm-framework": "8.0.1",
+    "@prisma/orm-postgres": "8.0.1",
+    "@prisma/orm-target-postgres": "8.0.1",
+    "@prisma/orm-toolchain": "8.0.1",
+    "motion": "15.0.3",
+    "next": "16.5.3",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "temporal-polyfill": "1.0.9"
+  },
+  "devDependencies": {
+    "@neon/config": "1.20.0",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "prisma": "8.0.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,169 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum GrupoMuscular {
+  @@type("pg/text@1")
+  Pecho       = "pecho"
+  Espalda     = "espalda"
+  Hombro      = "hombro"
+  Biceps      = "biceps"
+  Triceps     = "triceps"
+  Cuadriceps  = "cuadriceps"
+  Femoral     = "femoral"
+  Gluteo      = "gluteo"
+  Pantorrilla = "pantorrilla"
+  Abdomen     = "abdomen"
+}
+
+enum Motivo {
+  @@type("pg/text@1")
+  Enfermedad = "enfermedad"
+  Lesion     = "lesion"
+  Viaje      = "viaje"
+  Estudio    = "estudio"
+  Trabajo    = "trabajo"
+  Cansancio  = "cansancio"
+  Otro       = "otro"
+}
+
+// ---------- Catálogo ----------
+
+model Ejercicio {
+  id          Uuid          @id @onCreate(uuid(7))
+  nombre      String
+  grupo       GrupoMuscular
+  usaPeso     Boolean       @default(true)
+  saltoKg     Decimal(as: string, precision: 4, scale: 2) @default(2.5)
+  nota        String?       // fija: "asiento en 4, agarre neutro"
+  archivadoEn DateTime?     // se oculta sin perder su historial
+  esEjemplo   Boolean       @default(false)
+  creadoEn    DateTime      @default(now())
+
+  enRutinas   EjercicioRutina[]
+  realizados  EjercicioEntrenamiento[] @relation("Realizado")
+  sustituidos EjercicioEntrenamiento[] @relation("Sustituido")
+
+  @@index(expression: sql`lower(nombre)`, unique: true, name: "ejercicio_nombre_unico")
+  @@check(expression: sql`"saltoKg" > 0`, name: "ejercicio_salto_positivo")
+  @@map("ejercicio")
+}
+
+// ---------- Lo planeado ----------
+
+// Cada cambio de rutina crea una versión nueva; las anteriores no se tocan.
+model Rutina {
+  id           Uuid     @id @onCreate(uuid(7))
+  vigenteDesde Date     @unique
+  esEjemplo    Boolean  @default(false)
+  creadoEn     DateTime @default(now())
+
+  dias DiaRutina[]
+
+  @@map("rutina")
+}
+
+model DiaRutina {
+  id         Uuid    @id @onCreate(uuid(7))
+  rutinaId   Uuid
+  diaSemana  Int     // 1 = lunes ... 7 = domingo
+  nombre     String  // "Pierna", "Superior", "Brazo", "Descanso"
+  esDescanso Boolean @default(false)
+
+  rutina     Rutina            @relation(fields: [rutinaId], references: [id], onDelete: Cascade)
+  ejercicios EjercicioRutina[]
+
+  @@unique([rutinaId, diaSemana])
+  @@check(expression: sql`"diaSemana" BETWEEN 1 AND 7`, name: "dia_rutina_dia_valido")
+  @@map("dia_rutina")
+}
+
+model EjercicioRutina {
+  id          Uuid @id @onCreate(uuid(7))
+  diaRutinaId Uuid
+  ejercicioId Uuid
+  orden       Int
+  series      Int
+  repsMin     Int
+  repsMax     Int
+
+  dia       DiaRutina @relation(fields: [diaRutinaId], references: [id], onDelete: Cascade)
+  ejercicio Ejercicio @relation(fields: [ejercicioId], references: [id], onDelete: Restrict)
+
+  @@unique([diaRutinaId, ejercicioId])
+  @@check(expression: sql`series BETWEEN 1 AND 20`, name: "ejercicio_rutina_series_validas")
+  @@check(expression: sql`"repsMin" >= 1 AND "repsMax" BETWEEN "repsMin" AND 100`, name: "ejercicio_rutina_reps_validas")
+  @@map("ejercicio_rutina")
+}
+
+// ---------- Lo que pasó ----------
+
+model Entrenamiento {
+  id          Uuid      @id       // lo crea el teléfono
+  fecha       Date      @unique   // día en que entrenaste (Bogotá)
+  cubreFecha  Date      @unique   // día programado que cumple
+  nombre      String              // copia: "Pierna"
+  iniciadoEn  DateTime?           // vacío si lo registraste después
+  terminadoEn DateTime?
+  esEjemplo   Boolean   @default(false)
+  creadoEn    DateTime  @default(now())
+
+  ejercicios EjercicioEntrenamiento[]
+
+  @@check(expression: sql`"cubreFecha" <= fecha`, name: "entrenamiento_no_cubre_futuro")
+  @@check(expression: sql`"terminadoEn" >= "iniciadoEn"`, name: "entrenamiento_fin_despues_de_inicio")
+  @@map("entrenamiento")
+}
+
+model EjercicioEntrenamiento {
+  id              Uuid    @id
+  entrenamientoId Uuid
+  ejercicioId     Uuid    // el que hiciste de verdad
+  sustituyeAId    Uuid?   // el planeado, si lo cambiaste
+  orden           Int
+  seriesObjetivo  Int     // copia del plan al empezar
+  repsMin         Int
+  repsMax         Int
+  nota            String? // de ese día: "me molestó el hombro"
+
+  entrenamiento Entrenamiento @relation(fields: [entrenamientoId], references: [id], onDelete: Cascade)
+  ejercicio     Ejercicio     @relation("Realizado", fields: [ejercicioId], references: [id], onDelete: Restrict)
+  sustituyeA    Ejercicio?    @relation("Sustituido", fields: [sustituyeAId], references: [id], onDelete: Restrict)
+  series        Serie[]
+
+  @@unique([entrenamientoId, ejercicioId])
+  @@check(expression: sql`"sustituyeAId" <> "ejercicioId"`, name: "ejercicio_entrenamiento_sustituto_distinto")
+  @@map("ejercicio_entrenamiento")
+}
+
+model Serie {
+  id                       Uuid     @id   // lo crea el teléfono: reenviarla no la duplica
+  ejercicioEntrenamientoId Uuid
+  numero                   Int
+  pesoKg                   Decimal(as: string, precision: 5, scale: 2)?
+  repeticiones             Int
+  rir                      Int?
+  confirmadaEn             DateTime       // instante, en UTC
+
+  ejercicioEntrenamiento EjercicioEntrenamiento @relation(fields: [ejercicioEntrenamientoId], references: [id], onDelete: Cascade)
+
+  @@unique([ejercicioEntrenamientoId, numero])
+  @@check(expression: sql`numero >= 1`, name: "serie_numero_valido")
+  @@check(expression: sql`"pesoKg" >= 0`, name: "serie_peso_no_negativo")
+  @@check(expression: sql`repeticiones BETWEEN 1 AND 100`, name: "serie_reps_validas")
+  @@check(expression: sql`rir BETWEEN 0 AND 10`, name: "serie_rir_valido")
+  @@map("serie")
+}
+
+// Solo el motivo. Que hubo falta se calcula: día programado sin entrenamiento.
+model MotivoFalta {
+  fecha     Date    @id
+  motivo    Motivo
+  detalle   String?
+  esEjemplo Boolean @default(false)
+
+  @@map("motivo_falta")
+}

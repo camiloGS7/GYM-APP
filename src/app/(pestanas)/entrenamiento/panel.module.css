@@ -1,0 +1,140 @@
+/* Siempre mide lo mismo, para que el botón no cambie de sitio entre una serie y otra */
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  height: var(--alto-panel);
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  border-radius: var(--radio) var(--radio) 0 0;
+  background: var(--tarjeta);
+}
+
+/* Cuando se desplaza la página entera, se queda a la vista. En una ventana muy baja la taparía. */
+@media (height >= 380px) {
+  .panel {
+    position: sticky;
+    bottom: 0;
+  }
+}
+
+.control {
+  display: flex;
+  gap: 8px;
+}
+
+.paso {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 64px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+}
+
+.valor {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  border-radius: var(--radio);
+}
+
+/* Marco blanco: falta el peso o lo estás escribiendo */
+.valor[data-pide-valor],
+.valor:focus-within {
+  box-shadow: inset 0 0 0 2px var(--texto);
+}
+
+/* El texto invisible da el ancho, para que la unidad quede pegada al número con cualquier letra */
+.numero {
+  position: relative;
+  padding-right: 2px;
+  font: 700 56px/64px var(--fuente);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1.5px;
+}
+
+.numero::before {
+  content: attr(data-texto);
+  visibility: hidden;
+}
+
+.numero input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: right;
+}
+
+.numero input:focus {
+  outline: none;
+}
+
+.unidad {
+  width: 44px;
+  color: var(--texto-suave);
+  font: var(--letra-fuerte);
+}
+
+.rir {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rir p {
+  flex: 1;
+  font: 600 15px/20px var(--fuente);
+}
+
+.rir p span {
+  display: block;
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+}
+
+.rir button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  font: var(--letra-fuerte);
+}
+
+.rir button[aria-pressed="true"] {
+  background: var(--texto);
+  color: var(--sobre-acento);
+}
+
+.aviso {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.aviso h3 {
+  font: var(--letra-seccion);
+}
+
+.contenidoBoton {
+  display: grid;
+  place-items: center;
+}

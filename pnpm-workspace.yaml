@@ -1,0 +1,10 @@
+# Tres complementos de ESLint funcionan con la versión 10, pero aún no lo declaran.
+# Lo documenta Next.js. Cuando lo declaren, esta regla sobra.
+peerDependencyRules:
+  allowedVersions:
+    eslint: "10"
+
+# pnpm no deja que un paquete ejecute código al instalarse si no se le autoriza.
+# esbuild llega con el comando de Prisma y funciona sin hacerlo.
+allowBuilds:
+  esbuild: false

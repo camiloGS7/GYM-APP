@@ -1,0 +1,1501 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.dia_rutina",
+    "label": "Create table \"dia_rutina\"",
+    "summary": "Creates table \"dia_rutina\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "dia_rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"dia_rutina\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dia_rutina\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"dia_rutina\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"dia_rutina\"",
+        "sql": "CREATE TABLE \"public\".\"dia_rutina\" (\n  \"diaSemana\" int4 NOT NULL,\n  \"esDescanso\" bool DEFAULT false NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"nombre\" text NOT NULL,\n  \"rutinaId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"dia_rutina_dia_valido_22de30e0\" CHECK (\"diaSemana\" BETWEEN 1 AND 7)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"dia_rutina\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"dia_rutina\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"dia_rutina\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.ejercicio",
+    "label": "Create table \"ejercicio\"",
+    "summary": "Creates table \"ejercicio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ejercicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ejercicio\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ejercicio\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ejercicio\"",
+        "sql": "CREATE TABLE \"public\".\"ejercicio\" (\n  \"archivadoEn\" timestamptz(3),\n  \"creadoEn\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"esEjemplo\" bool DEFAULT false NOT NULL,\n  \"grupo\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"nombre\" text NOT NULL,\n  \"nota\" text,\n  \"saltoKg\" numeric(4,2) DEFAULT '2.50'::numeric(4,2) NOT NULL,\n  \"usaPeso\" bool DEFAULT true NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ejercicio_grupo_check_9578daad\" CHECK (\"grupo\" IN ('pecho', 'espalda', 'hombro', 'biceps', 'triceps', 'cuadriceps', 'femoral', 'gluteo', 'pantorrilla', 'abdomen')),\n  CONSTRAINT \"ejercicio_salto_positivo_4260efe1\" CHECK (\"saltoKg\" > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ejercicio\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ejercicio\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.ejercicio_entrenamiento",
+    "label": "Create table \"ejercicio_entrenamiento\"",
+    "summary": "Creates table \"ejercicio_entrenamiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ejercicio_entrenamiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ejercicio_entrenamiento\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_entrenamiento\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ejercicio_entrenamiento\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ejercicio_entrenamiento\"",
+        "sql": "CREATE TABLE \"public\".\"ejercicio_entrenamiento\" (\n  \"ejercicioId\" uuid NOT NULL,\n  \"entrenamientoId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"nota\" text,\n  \"orden\" int4 NOT NULL,\n  \"repsMax\" int4 NOT NULL,\n  \"repsMin\" int4 NOT NULL,\n  \"seriesObjetivo\" int4 NOT NULL,\n  \"sustituyeAId\" uuid,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ejercicio_entrenamiento_sustituto_distinto_dbd0478d\" CHECK (\"sustituyeAId\" <> \"ejercicioId\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ejercicio_entrenamiento\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_entrenamiento\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ejercicio_entrenamiento\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.ejercicio_rutina",
+    "label": "Create table \"ejercicio_rutina\"",
+    "summary": "Creates table \"ejercicio_rutina\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ejercicio_rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ejercicio_rutina\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_rutina\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ejercicio_rutina\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ejercicio_rutina\"",
+        "sql": "CREATE TABLE \"public\".\"ejercicio_rutina\" (\n  \"diaRutinaId\" uuid NOT NULL,\n  \"ejercicioId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"orden\" int4 NOT NULL,\n  \"repsMax\" int4 NOT NULL,\n  \"repsMin\" int4 NOT NULL,\n  \"series\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ejercicio_rutina_reps_validas_a9698e94\" CHECK (\"repsMin\" >= 1 AND \"repsMax\" BETWEEN \"repsMin\" AND 100),\n  CONSTRAINT \"ejercicio_rutina_series_validas_c8123903\" CHECK (series BETWEEN 1 AND 20)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ejercicio_rutina\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_rutina\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ejercicio_rutina\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.entrenamiento",
+    "label": "Create table \"entrenamiento\"",
+    "summary": "Creates table \"entrenamiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "entrenamiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"entrenamiento\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"entrenamiento\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"entrenamiento\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"entrenamiento\"",
+        "sql": "CREATE TABLE \"public\".\"entrenamiento\" (\n  \"creadoEn\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"cubreFecha\" date NOT NULL,\n  \"esEjemplo\" bool DEFAULT false NOT NULL,\n  \"fecha\" date NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"iniciadoEn\" timestamptz(3),\n  \"nombre\" text NOT NULL,\n  \"terminadoEn\" timestamptz(3),\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"entrenamiento_fin_despues_de_inicio_8ca935a8\" CHECK (\"terminadoEn\" >= \"iniciadoEn\"),\n  CONSTRAINT \"entrenamiento_no_cubre_futuro_c9c48dd2\" CHECK (\"cubreFecha\" <= fecha)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"entrenamiento\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"entrenamiento\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"entrenamiento\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.motivo_falta",
+    "label": "Create table \"motivo_falta\"",
+    "summary": "Creates table \"motivo_falta\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "motivo_falta"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"motivo_falta\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"motivo_falta\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"motivo_falta\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"motivo_falta\"",
+        "sql": "CREATE TABLE \"public\".\"motivo_falta\" (\n  \"detalle\" text,\n  \"esEjemplo\" bool DEFAULT false NOT NULL,\n  \"fecha\" date NOT NULL,\n  \"motivo\" text NOT NULL,\n  PRIMARY KEY (\"fecha\"),\n  CONSTRAINT \"motivo_falta_motivo_check_44b93801\" CHECK (\"motivo\" IN ('enfermedad', 'lesion', 'viaje', 'estudio', 'trabajo', 'cansancio', 'otro'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"motivo_falta\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"motivo_falta\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"motivo_falta\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.rutina",
+    "label": "Create table \"rutina\"",
+    "summary": "Creates table \"rutina\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"rutina\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rutina\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"rutina\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"rutina\"",
+        "sql": "CREATE TABLE \"public\".\"rutina\" (\n  \"creadoEn\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"esEjemplo\" bool DEFAULT false NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"vigenteDesde\" date NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"rutina\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"rutina\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"rutina\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.serie",
+    "label": "Create table \"serie\"",
+    "summary": "Creates table \"serie\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "serie"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"serie\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"serie\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"serie\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"serie\"",
+        "sql": "CREATE TABLE \"public\".\"serie\" (\n  \"confirmadaEn\" timestamptz(3) NOT NULL,\n  \"ejercicioEntrenamientoId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"numero\" int4 NOT NULL,\n  \"pesoKg\" numeric(5,2),\n  \"repeticiones\" int4 NOT NULL,\n  \"rir\" int4,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"serie_numero_valido_54f6517b\" CHECK (numero >= 1),\n  CONSTRAINT \"serie_peso_no_negativo_d3e64f74\" CHECK (\"pesoKg\" >= 0),\n  CONSTRAINT \"serie_reps_validas_e2fb4d5a\" CHECK (repeticiones BETWEEN 1 AND 100),\n  CONSTRAINT \"serie_rir_valido_116b8edb\" CHECK (rir BETWEEN 0 AND 10)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"serie\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"serie\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"serie\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.dia_rutina.dia_rutina_rutinaId_diaSemana_key",
+    "label": "Add unique constraint on \"dia_rutina\" (rutinaId, diaSemana)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "dia_rutina_rutinaId_diaSemana_key",
+        "table": "dia_rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"dia_rutina_rutinaId_diaSemana_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dia_rutina_rutinaId_diaSemana_key",
+          "public",
+          "\"public\".\"dia_rutina\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"dia_rutina_rutinaId_diaSemana_key\" on \"dia_rutina\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"dia_rutina_rutinaId_diaSemana_key\"",
+        "sql": "ALTER TABLE \"public\".\"dia_rutina\" ADD CONSTRAINT \"dia_rutina_rutinaId_diaSemana_key\" UNIQUE (\"rutinaId\", \"diaSemana\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"dia_rutina_rutinaId_diaSemana_key\" exists on (rutinaId, diaSemana)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "dia_rutina_rutinaId_diaSemana_key",
+          "public",
+          "\"public\".\"dia_rutina\"",
+          "u",
+          "[\"rutinaId\",\"diaSemana\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.ejercicio_entrenamiento.ejercicio_entrenamiento_entrenamientoId_ejercicioId_key",
+    "label": "Add unique constraint on \"ejercicio_entrenamiento\" (entrenamientoId, ejercicioId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ejercicio_entrenamiento_entrenamientoId_ejercicioId_key",
+        "table": "ejercicio_entrenamiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ejercicio_entrenamiento_entrenamientoId_ejercicioId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ejercicio_entrenamiento_entrenamientoId_ejercicioId_key",
+          "public",
+          "\"public\".\"ejercicio_entrenamiento\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ejercicio_entrenamiento_entrenamientoId_ejercicioId_key\" on \"ejercicio_entrenamiento\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ejercicio_entrenamiento_entrenamientoId_ejercicioId_key\"",
+        "sql": "ALTER TABLE \"public\".\"ejercicio_entrenamiento\" ADD CONSTRAINT \"ejercicio_entrenamiento_entrenamientoId_ejercicioId_key\" UNIQUE (\"entrenamientoId\", \"ejercicioId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"ejercicio_entrenamiento_entrenamientoId_ejercicioId_key\" exists on (entrenamientoId, ejercicioId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "ejercicio_entrenamiento_entrenamientoId_ejercicioId_key",
+          "public",
+          "\"public\".\"ejercicio_entrenamiento\"",
+          "u",
+          "[\"entrenamientoId\",\"ejercicioId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.ejercicio_rutina.ejercicio_rutina_diaRutinaId_ejercicioId_key",
+    "label": "Add unique constraint on \"ejercicio_rutina\" (diaRutinaId, ejercicioId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ejercicio_rutina_diaRutinaId_ejercicioId_key",
+        "table": "ejercicio_rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ejercicio_rutina_diaRutinaId_ejercicioId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ejercicio_rutina_diaRutinaId_ejercicioId_key",
+          "public",
+          "\"public\".\"ejercicio_rutina\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ejercicio_rutina_diaRutinaId_ejercicioId_key\" on \"ejercicio_rutina\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ejercicio_rutina_diaRutinaId_ejercicioId_key\"",
+        "sql": "ALTER TABLE \"public\".\"ejercicio_rutina\" ADD CONSTRAINT \"ejercicio_rutina_diaRutinaId_ejercicioId_key\" UNIQUE (\"diaRutinaId\", \"ejercicioId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"ejercicio_rutina_diaRutinaId_ejercicioId_key\" exists on (diaRutinaId, ejercicioId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "ejercicio_rutina_diaRutinaId_ejercicioId_key",
+          "public",
+          "\"public\".\"ejercicio_rutina\"",
+          "u",
+          "[\"diaRutinaId\",\"ejercicioId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.entrenamiento.entrenamiento_cubreFecha_key",
+    "label": "Add unique constraint on \"entrenamiento\" (cubreFecha)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "entrenamiento_cubreFecha_key",
+        "table": "entrenamiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"entrenamiento_cubreFecha_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "entrenamiento_cubreFecha_key",
+          "public",
+          "\"public\".\"entrenamiento\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"entrenamiento_cubreFecha_key\" on \"entrenamiento\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"entrenamiento_cubreFecha_key\"",
+        "sql": "ALTER TABLE \"public\".\"entrenamiento\" ADD CONSTRAINT \"entrenamiento_cubreFecha_key\" UNIQUE (\"cubreFecha\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"entrenamiento_cubreFecha_key\" exists on (cubreFecha)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "entrenamiento_cubreFecha_key",
+          "public",
+          "\"public\".\"entrenamiento\"",
+          "u",
+          "[\"cubreFecha\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.entrenamiento.entrenamiento_fecha_key",
+    "label": "Add unique constraint on \"entrenamiento\" (fecha)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "entrenamiento_fecha_key",
+        "table": "entrenamiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"entrenamiento_fecha_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "entrenamiento_fecha_key",
+          "public",
+          "\"public\".\"entrenamiento\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"entrenamiento_fecha_key\" on \"entrenamiento\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"entrenamiento_fecha_key\"",
+        "sql": "ALTER TABLE \"public\".\"entrenamiento\" ADD CONSTRAINT \"entrenamiento_fecha_key\" UNIQUE (\"fecha\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"entrenamiento_fecha_key\" exists on (fecha)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "entrenamiento_fecha_key",
+          "public",
+          "\"public\".\"entrenamiento\"",
+          "u",
+          "[\"fecha\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.rutina.rutina_vigenteDesde_key",
+    "label": "Add unique constraint on \"rutina\" (vigenteDesde)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "rutina_vigenteDesde_key",
+        "table": "rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"rutina_vigenteDesde_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "rutina_vigenteDesde_key",
+          "public",
+          "\"public\".\"rutina\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"rutina_vigenteDesde_key\" on \"rutina\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"rutina_vigenteDesde_key\"",
+        "sql": "ALTER TABLE \"public\".\"rutina\" ADD CONSTRAINT \"rutina_vigenteDesde_key\" UNIQUE (\"vigenteDesde\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"rutina_vigenteDesde_key\" exists on (vigenteDesde)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "rutina_vigenteDesde_key",
+          "public",
+          "\"public\".\"rutina\"",
+          "u",
+          "[\"vigenteDesde\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.serie.serie_ejercicioEntrenamientoId_numero_key",
+    "label": "Add unique constraint on \"serie\" (ejercicioEntrenamientoId, numero)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "serie_ejercicioEntrenamientoId_numero_key",
+        "table": "serie"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"serie_ejercicioEntrenamientoId_numero_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "serie_ejercicioEntrenamientoId_numero_key",
+          "public",
+          "\"public\".\"serie\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"serie_ejercicioEntrenamientoId_numero_key\" on \"serie\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"serie_ejercicioEntrenamientoId_numero_key\"",
+        "sql": "ALTER TABLE \"public\".\"serie\" ADD CONSTRAINT \"serie_ejercicioEntrenamientoId_numero_key\" UNIQUE (\"ejercicioEntrenamientoId\", \"numero\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"serie_ejercicioEntrenamientoId_numero_key\" exists on (ejercicioEntrenamientoId, numero)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "serie_ejercicioEntrenamientoId_numero_key",
+          "public",
+          "\"public\".\"serie\"",
+          "u",
+          "[\"ejercicioEntrenamientoId\",\"numero\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.dia_rutina.dia_rutina_rutinaId_idx_76966a63",
+    "label": "Create index \"dia_rutina_rutinaId_idx_76966a63\" on \"dia_rutina\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "dia_rutina_rutinaId_idx_76966a63",
+        "table": "dia_rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"dia_rutina_rutinaId_idx_76966a63\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dia_rutina_rutinaId_idx_76966a63\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"dia_rutina_rutinaId_idx_76966a63\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"dia_rutina_rutinaId_idx_76966a63\"",
+        "sql": "CREATE INDEX \"dia_rutina_rutinaId_idx_76966a63\" ON \"public\".\"dia_rutina\" (\"rutinaId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"dia_rutina_rutinaId_idx_76966a63\" exists on \"dia_rutina\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"dia_rutina_rutinaId_idx_76966a63\"",
+          "i",
+          "I",
+          "\"public\".\"dia_rutina\"",
+          "btree",
+          "[\"rutinaId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ejercicio.ejercicio_nombre_unico_05f93271",
+    "label": "Create index \"ejercicio_nombre_unico_05f93271\" on \"ejercicio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ejercicio_nombre_unico_05f93271",
+        "table": "ejercicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ejercicio_nombre_unico_05f93271\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_nombre_unico_05f93271\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ejercicio_nombre_unico_05f93271\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ejercicio_nombre_unico_05f93271\"",
+        "sql": "CREATE UNIQUE INDEX \"ejercicio_nombre_unico_05f93271\" ON \"public\".\"ejercicio\" (lower(nombre))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ejercicio_nombre_unico_05f93271\" exists on \"ejercicio\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_nombre_unico_05f93271\"",
+          "i",
+          "I",
+          "\"public\".\"ejercicio\"",
+          "btree"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ejercicio_entrenamiento.ejercicio_entrenamiento_ejercicioId_idx_4b115bda",
+    "label": "Create index \"ejercicio_entrenamiento_ejercicioId_idx_4b115bda\" on \"ejercicio_entrenamiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ejercicio_entrenamiento_ejercicioId_idx_4b115bda",
+        "table": "ejercicio_entrenamiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ejercicio_entrenamiento_ejercicioId_idx_4b115bda\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_entrenamiento_ejercicioId_idx_4b115bda\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ejercicio_entrenamiento_ejercicioId_idx_4b115bda\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ejercicio_entrenamiento_ejercicioId_idx_4b115bda\"",
+        "sql": "CREATE INDEX \"ejercicio_entrenamiento_ejercicioId_idx_4b115bda\" ON \"public\".\"ejercicio_entrenamiento\" (\"ejercicioId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ejercicio_entrenamiento_ejercicioId_idx_4b115bda\" exists on \"ejercicio_entrenamiento\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_entrenamiento_ejercicioId_idx_4b115bda\"",
+          "i",
+          "I",
+          "\"public\".\"ejercicio_entrenamiento\"",
+          "btree",
+          "[\"ejercicioId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ejercicio_entrenamiento.ejercicio_entrenamiento_entrenamientoId_idx_88d96995",
+    "label": "Create index \"ejercicio_entrenamiento_entrenamientoId_idx_88d96995\" on \"ejercicio_entrenamiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ejercicio_entrenamiento_entrenamientoId_idx_88d96995",
+        "table": "ejercicio_entrenamiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ejercicio_entrenamiento_entrenamientoId_idx_88d96995\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_entrenamiento_entrenamientoId_idx_88d96995\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ejercicio_entrenamiento_entrenamientoId_idx_88d96995\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ejercicio_entrenamiento_entrenamientoId_idx_88d96995\"",
+        "sql": "CREATE INDEX \"ejercicio_entrenamiento_entrenamientoId_idx_88d96995\" ON \"public\".\"ejercicio_entrenamiento\" (\"entrenamientoId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ejercicio_entrenamiento_entrenamientoId_idx_88d96995\" exists on \"ejercicio_entrenamiento\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_entrenamiento_entrenamientoId_idx_88d96995\"",
+          "i",
+          "I",
+          "\"public\".\"ejercicio_entrenamiento\"",
+          "btree",
+          "[\"entrenamientoId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ejercicio_entrenamiento.ejercicio_entrenamiento_sustituyeAId_idx_fd947b60",
+    "label": "Create index \"ejercicio_entrenamiento_sustituyeAId_idx_fd947b60\" on \"ejercicio_entrenamiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ejercicio_entrenamiento_sustituyeAId_idx_fd947b60",
+        "table": "ejercicio_entrenamiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ejercicio_entrenamiento_sustituyeAId_idx_fd947b60\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_entrenamiento_sustituyeAId_idx_fd947b60\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ejercicio_entrenamiento_sustituyeAId_idx_fd947b60\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ejercicio_entrenamiento_sustituyeAId_idx_fd947b60\"",
+        "sql": "CREATE INDEX \"ejercicio_entrenamiento_sustituyeAId_idx_fd947b60\" ON \"public\".\"ejercicio_entrenamiento\" (\"sustituyeAId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ejercicio_entrenamiento_sustituyeAId_idx_fd947b60\" exists on \"ejercicio_entrenamiento\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_entrenamiento_sustituyeAId_idx_fd947b60\"",
+          "i",
+          "I",
+          "\"public\".\"ejercicio_entrenamiento\"",
+          "btree",
+          "[\"sustituyeAId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ejercicio_rutina.ejercicio_rutina_diaRutinaId_idx_d6bfe96b",
+    "label": "Create index \"ejercicio_rutina_diaRutinaId_idx_d6bfe96b\" on \"ejercicio_rutina\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ejercicio_rutina_diaRutinaId_idx_d6bfe96b",
+        "table": "ejercicio_rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ejercicio_rutina_diaRutinaId_idx_d6bfe96b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_rutina_diaRutinaId_idx_d6bfe96b\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ejercicio_rutina_diaRutinaId_idx_d6bfe96b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ejercicio_rutina_diaRutinaId_idx_d6bfe96b\"",
+        "sql": "CREATE INDEX \"ejercicio_rutina_diaRutinaId_idx_d6bfe96b\" ON \"public\".\"ejercicio_rutina\" (\"diaRutinaId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ejercicio_rutina_diaRutinaId_idx_d6bfe96b\" exists on \"ejercicio_rutina\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_rutina_diaRutinaId_idx_d6bfe96b\"",
+          "i",
+          "I",
+          "\"public\".\"ejercicio_rutina\"",
+          "btree",
+          "[\"diaRutinaId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ejercicio_rutina.ejercicio_rutina_ejercicioId_idx_4b115bda",
+    "label": "Create index \"ejercicio_rutina_ejercicioId_idx_4b115bda\" on \"ejercicio_rutina\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ejercicio_rutina_ejercicioId_idx_4b115bda",
+        "table": "ejercicio_rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ejercicio_rutina_ejercicioId_idx_4b115bda\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_rutina_ejercicioId_idx_4b115bda\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ejercicio_rutina_ejercicioId_idx_4b115bda\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ejercicio_rutina_ejercicioId_idx_4b115bda\"",
+        "sql": "CREATE INDEX \"ejercicio_rutina_ejercicioId_idx_4b115bda\" ON \"public\".\"ejercicio_rutina\" (\"ejercicioId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ejercicio_rutina_ejercicioId_idx_4b115bda\" exists on \"ejercicio_rutina\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ejercicio_rutina_ejercicioId_idx_4b115bda\"",
+          "i",
+          "I",
+          "\"public\".\"ejercicio_rutina\"",
+          "btree",
+          "[\"ejercicioId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.serie.serie_ejercicioEntrenamientoId_idx_cdd7a4a9",
+    "label": "Create index \"serie_ejercicioEntrenamientoId_idx_cdd7a4a9\" on \"serie\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "serie_ejercicioEntrenamientoId_idx_cdd7a4a9",
+        "table": "serie"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"serie_ejercicioEntrenamientoId_idx_cdd7a4a9\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"serie_ejercicioEntrenamientoId_idx_cdd7a4a9\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"serie_ejercicioEntrenamientoId_idx_cdd7a4a9\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"serie_ejercicioEntrenamientoId_idx_cdd7a4a9\"",
+        "sql": "CREATE INDEX \"serie_ejercicioEntrenamientoId_idx_cdd7a4a9\" ON \"public\".\"serie\" (\"ejercicioEntrenamientoId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"serie_ejercicioEntrenamientoId_idx_cdd7a4a9\" exists on \"serie\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"serie_ejercicioEntrenamientoId_idx_cdd7a4a9\"",
+          "i",
+          "I",
+          "\"public\".\"serie\"",
+          "btree",
+          "[\"ejercicioEntrenamientoId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.dia_rutina.dia_rutina_rutinaId_fkey",
+    "label": "Add foreign key \"dia_rutina_rutinaId_fkey\" on \"dia_rutina\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "dia_rutina_rutinaId_fkey",
+        "table": "dia_rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"dia_rutina_rutinaId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dia_rutina_rutinaId_fkey",
+          "public",
+          "\"public\".\"dia_rutina\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"dia_rutina_rutinaId_fkey\" on \"dia_rutina\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"dia_rutina_rutinaId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"dia_rutina\"\nADD CONSTRAINT \"dia_rutina_rutinaId_fkey\"\nFOREIGN KEY (\"rutinaId\")\nREFERENCES \"public\".\"rutina\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"dia_rutina_rutinaId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "dia_rutina_rutinaId_fkey",
+          "public",
+          "\"public\".\"dia_rutina\"",
+          "f",
+          "[\"rutinaId\"]",
+          "\"public\".\"rutina\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ejercicio_entrenamiento.ejercicio_entrenamiento_ejercicioId_fkey",
+    "label": "Add foreign key \"ejercicio_entrenamiento_ejercicioId_fkey\" on \"ejercicio_entrenamiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ejercicio_entrenamiento_ejercicioId_fkey",
+        "table": "ejercicio_entrenamiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ejercicio_entrenamiento_ejercicioId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ejercicio_entrenamiento_ejercicioId_fkey",
+          "public",
+          "\"public\".\"ejercicio_entrenamiento\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ejercicio_entrenamiento_ejercicioId_fkey\" on \"ejercicio_entrenamiento\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ejercicio_entrenamiento_ejercicioId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ejercicio_entrenamiento\"\nADD CONSTRAINT \"ejercicio_entrenamiento_ejercicioId_fkey\"\nFOREIGN KEY (\"ejercicioId\")\nREFERENCES \"public\".\"ejercicio\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ejercicio_entrenamiento_ejercicioId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ejercicio_entrenamiento_ejercicioId_fkey",
+          "public",
+          "\"public\".\"ejercicio_entrenamiento\"",
+          "f",
+          "[\"ejercicioId\"]",
+          "\"public\".\"ejercicio\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ejercicio_entrenamiento.ejercicio_entrenamiento_entrenamientoId_fkey",
+    "label": "Add foreign key \"ejercicio_entrenamiento_entrenamientoId_fkey\" on \"ejercicio_entrenamiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ejercicio_entrenamiento_entrenamientoId_fkey",
+        "table": "ejercicio_entrenamiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ejercicio_entrenamiento_entrenamientoId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ejercicio_entrenamiento_entrenamientoId_fkey",
+          "public",
+          "\"public\".\"ejercicio_entrenamiento\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ejercicio_entrenamiento_entrenamientoId_fkey\" on \"ejercicio_entrenamiento\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ejercicio_entrenamiento_entrenamientoId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ejercicio_entrenamiento\"\nADD CONSTRAINT \"ejercicio_entrenamiento_entrenamientoId_fkey\"\nFOREIGN KEY (\"entrenamientoId\")\nREFERENCES \"public\".\"entrenamiento\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ejercicio_entrenamiento_entrenamientoId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ejercicio_entrenamiento_entrenamientoId_fkey",
+          "public",
+          "\"public\".\"ejercicio_entrenamiento\"",
+          "f",
+          "[\"entrenamientoId\"]",
+          "\"public\".\"entrenamiento\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ejercicio_entrenamiento.ejercicio_entrenamiento_sustituyeAId_fkey",
+    "label": "Add foreign key \"ejercicio_entrenamiento_sustituyeAId_fkey\" on \"ejercicio_entrenamiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ejercicio_entrenamiento_sustituyeAId_fkey",
+        "table": "ejercicio_entrenamiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ejercicio_entrenamiento_sustituyeAId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ejercicio_entrenamiento_sustituyeAId_fkey",
+          "public",
+          "\"public\".\"ejercicio_entrenamiento\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ejercicio_entrenamiento_sustituyeAId_fkey\" on \"ejercicio_entrenamiento\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ejercicio_entrenamiento_sustituyeAId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ejercicio_entrenamiento\"\nADD CONSTRAINT \"ejercicio_entrenamiento_sustituyeAId_fkey\"\nFOREIGN KEY (\"sustituyeAId\")\nREFERENCES \"public\".\"ejercicio\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ejercicio_entrenamiento_sustituyeAId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ejercicio_entrenamiento_sustituyeAId_fkey",
+          "public",
+          "\"public\".\"ejercicio_entrenamiento\"",
+          "f",
+          "[\"sustituyeAId\"]",
+          "\"public\".\"ejercicio\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ejercicio_rutina.ejercicio_rutina_diaRutinaId_fkey",
+    "label": "Add foreign key \"ejercicio_rutina_diaRutinaId_fkey\" on \"ejercicio_rutina\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ejercicio_rutina_diaRutinaId_fkey",
+        "table": "ejercicio_rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ejercicio_rutina_diaRutinaId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ejercicio_rutina_diaRutinaId_fkey",
+          "public",
+          "\"public\".\"ejercicio_rutina\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ejercicio_rutina_diaRutinaId_fkey\" on \"ejercicio_rutina\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ejercicio_rutina_diaRutinaId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ejercicio_rutina\"\nADD CONSTRAINT \"ejercicio_rutina_diaRutinaId_fkey\"\nFOREIGN KEY (\"diaRutinaId\")\nREFERENCES \"public\".\"dia_rutina\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ejercicio_rutina_diaRutinaId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ejercicio_rutina_diaRutinaId_fkey",
+          "public",
+          "\"public\".\"ejercicio_rutina\"",
+          "f",
+          "[\"diaRutinaId\"]",
+          "\"public\".\"dia_rutina\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ejercicio_rutina.ejercicio_rutina_ejercicioId_fkey",
+    "label": "Add foreign key \"ejercicio_rutina_ejercicioId_fkey\" on \"ejercicio_rutina\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ejercicio_rutina_ejercicioId_fkey",
+        "table": "ejercicio_rutina"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ejercicio_rutina_ejercicioId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ejercicio_rutina_ejercicioId_fkey",
+          "public",
+          "\"public\".\"ejercicio_rutina\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ejercicio_rutina_ejercicioId_fkey\" on \"ejercicio_rutina\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ejercicio_rutina_ejercicioId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ejercicio_rutina\"\nADD CONSTRAINT \"ejercicio_rutina_ejercicioId_fkey\"\nFOREIGN KEY (\"ejercicioId\")\nREFERENCES \"public\".\"ejercicio\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ejercicio_rutina_ejercicioId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ejercicio_rutina_ejercicioId_fkey",
+          "public",
+          "\"public\".\"ejercicio_rutina\"",
+          "f",
+          "[\"ejercicioId\"]",
+          "\"public\".\"ejercicio\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.serie.serie_ejercicioEntrenamientoId_fkey",
+    "label": "Add foreign key \"serie_ejercicioEntrenamientoId_fkey\" on \"serie\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "serie_ejercicioEntrenamientoId_fkey",
+        "table": "serie"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"serie_ejercicioEntrenamientoId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "serie_ejercicioEntrenamientoId_fkey",
+          "public",
+          "\"public\".\"serie\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"serie_ejercicioEntrenamientoId_fkey\" on \"serie\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"serie_ejercicioEntrenamientoId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"serie\"\nADD CONSTRAINT \"serie_ejercicioEntrenamientoId_fkey\"\nFOREIGN KEY (\"ejercicioEntrenamientoId\")\nREFERENCES \"public\".\"ejercicio_entrenamiento\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"serie_ejercicioEntrenamientoId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "serie_ejercicioEntrenamientoId_fkey",
+          "public",
+          "\"public\".\"serie\"",
+          "f",
+          "[\"ejercicioEntrenamientoId\"]",
+          "\"public\".\"ejercicio_entrenamiento\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

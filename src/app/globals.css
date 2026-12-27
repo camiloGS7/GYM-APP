@@ -1,0 +1,218 @@
+:root {
+  color-scheme: dark;
+
+  /* Paleta de la guía */
+  --fondo: #0d0d0d;
+  --tarjeta: #1c1c1e;
+  --texto: #ffffff;
+  --acento: #ffd100;
+  --sobre-acento: #0d0d0d;
+
+  /* Grises de la maqueta */
+  --superficie-alta: #2c2c2e;
+  --borde: #3a3a3c;
+  --texto-suave: #aeaeb2;
+  --texto-tenue: #8e8e93;
+
+  /* El acento, apagado: fondo de una serie ya hecha */
+  --serie-hecha: #3d3618;
+
+  --radio: 16px;
+  --rebote: 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Barra de pestañas del teléfono: 48 de alto, 1 de línea y la zona segura */
+  --alto-barra: calc(49px + env(safe-area-inset-bottom));
+
+  /* Escala de letra: peso tamaño/alto */
+  --fuente: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --letra-titulo: 700 34px/40px var(--fuente);
+  --letra-seccion: 700 22px/28px var(--fuente);
+  --letra-fuerte: 600 17px/24px var(--fuente);
+  --letra-texto: 400 17px/24px var(--fuente);
+  --letra-apoyo: 400 15px/20px var(--fuente);
+  --letra-detalle: 400 13px/16px var(--fuente);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--fondo);
+  color: var(--texto);
+  font: var(--letra-texto);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+/* Los nombres los escribes tú: una palabra larguísima se parte antes que salirse */
+h1,
+h2,
+h3 {
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font: var(--letra-titulo);
+  letter-spacing: -0.4px;
+}
+
+h2 {
+  font: var(--letra-seccion);
+  letter-spacing: -0.2px;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+/* Cada pantalla: nada queda debajo del reloj del iPhone, y en una tableta no se estira */
+.pantalla {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  max-width: 592px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 8px) 16px 24px;
+}
+
+.tarjeta {
+  padding: 16px;
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+}
+
+/* Texto secundario */
+.apoyo {
+  color: var(--texto-suave);
+  font: var(--letra-apoyo);
+}
+
+/* Acción principal: solo una por pantalla */
+.boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 56px;
+  border-radius: var(--radio);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font: 700 17px/24px var(--fuente);
+  text-decoration: none;
+}
+
+.boton.secundario {
+  background: var(--superficie-alta);
+  color: var(--texto);
+  font: var(--letra-fuerte);
+}
+
+/* Todo lo que se toca se encoge un poco al pulsarlo */
+.pulsable {
+  /* Tocar dos veces seguidas no acerca la página, y dejar el dedo no abre menús de Safari */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform var(--rebote);
+}
+
+.pulsable:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .pulsable:hover:not(:disabled) {
+    filter: brightness(1.15);
+  }
+
+  /* Aclarado, el acento se vuelve limón */
+  .boton:not(.secundario):hover {
+    filter: brightness(0.92);
+  }
+}
+
+/* Texto que solo oyen los lectores de pantalla */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (width < 1024px) {
+  .solo-escritorio {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .solo-telefono {
+    display: none !important;
+  }
+
+  .pantalla {
+    gap: 24px;
+    max-width: 1264px;
+    padding: 32px;
+  }
+
+  .tarjeta {
+    padding: 24px;
+  }
+
+  h1 {
+    font-size: 44px;
+    line-height: 48px;
+    letter-spacing: -1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,19 @@
+# Dependencias
+/node_modules
+
+# Lo que genera Next.js
+/.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Secretos: las variables de entorno nunca van al repositorio
+.env*
+!.env.example
+
+# Registros y archivos del sistema
+*.log
+.DS_Store
+
+# Permisos locales de Claude Code
+.claude/settings.local.json
+.neon
