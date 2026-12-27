@@ -75,7 +75,7 @@ Una migración que ya se aplicó no se edita ni se borra. Para corregirla se cre
 ## Verla en el iPhone sin publicarla
 
 1. En el computador: `pnpm build` y después `pnpm start --port 3001`.
-2. Con el iPhone en la misma red, abre en Safari `http://IP:3001`. La IP del computador es la «Dirección IPv4» que muestra `ipconfig`.
+2. Con el iPhone en la misma red, abre en Safari `http://IP:3001`. La IP del computador es la «Dirección IPv4» de tu Wi-Fi o de tu Ethernet en `ipconfig`. Las de una VPN o de adaptadores virtuales no sirven.
 
 Así la contraseña viaja sin cifrar por esa red, porque la dirección es `http`. Hazlo solo en la de tu casa.
 
