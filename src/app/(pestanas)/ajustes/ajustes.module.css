@@ -1,3 +1,46 @@
+/* Lo que comparten las pantallas de Ajustes */
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.ajustes {
+  font: var(--letra-titulo);
+  letter-spacing: -0.4px;
+}
+
+/* El contenido, a la derecha en escritorio */
+.seccion,
+.pantalla {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pantalla {
+  gap: 16px;
+}
+
+.pantalla > header :is(h1, h2) {
+  font: 700 28px/32px var(--fuente);
+  letter-spacing: -0.4px;
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  margin-left: -4px;
+  padding-right: 8px;
+  color: inherit;
+  font: var(--letra-fuerte);
+  text-decoration: none;
+}
+
 .grupo {
   margin-bottom: 8px;
   color: var(--texto-suave);
@@ -12,13 +55,20 @@
   background: var(--tarjeta);
 }
 
+.lista > * + * {
+  border-top: 1px solid var(--superficie-alta);
+}
+
 .fila {
   display: flex;
   align-items: center;
   gap: 16px;
   width: 100%;
   min-height: 56px;
+  padding: 8px 0;
+  color: inherit;
   text-align: left;
+  text-decoration: none;
 }
 
 .fila svg {
@@ -26,8 +76,196 @@
   color: var(--texto-suave);
 }
 
+.textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.detalle {
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+  font-variant-numeric: tabular-nums;
+}
+
+.cuenta {
+  flex: none;
+  color: var(--texto-suave);
+  font: var(--letra-apoyo);
+  font-variant-numeric: tabular-nums;
+}
+
+.nota {
+  margin-top: 8px;
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+}
+
+.aviso {
+  display: flex;
+  gap: 8px;
+}
+
+.aviso[data-guardado] {
+  color: var(--texto);
+}
+
+.aviso svg {
+  flex: none;
+  color: var(--acento);
+}
+
+.campo label {
+  display: block;
+  margin-bottom: 8px;
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+.campo :is(input, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 16px;
+  border: 1px solid var(--texto-tenue);
+  border-radius: var(--radio);
+  background: var(--fondo);
+  color: inherit;
+  font: var(--letra-texto); /* con menos de 16px, el iPhone acerca la página al tocar el campo */
+  appearance: none;
+}
+
+.campo input {
+  font: var(--letra-fuerte);
+}
+
+.campo textarea {
+  resize: vertical;
+}
+
+.campo ::placeholder {
+  color: var(--texto-tenue);
+  font-weight: 400;
+  opacity: 1;
+}
+
+.campo [aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+/* El botón de guardar queda a la vista aunque la lista sea larga, y tapa lo que pasa por debajo */
+.pie {
+  position: sticky;
+  bottom: var(--alto-barra);
+  z-index: 2; /* por encima del ejercicio que arrastras */
+  margin-top: auto;
+  margin-bottom: -24px;
+  padding: 16px 0;
+  background: var(--fondo);
+}
+
+.botones {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+}
+
+.fallo {
+  margin-bottom: 16px;
+  color: var(--error);
+  font: var(--letra-apoyo);
+}
+
+.fallo button {
+  min-height: 44px;
+  color: var(--texto);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .error {
   margin-top: 8px;
   color: var(--error);
   font: var(--letra-apoyo);
+}
+
+/* Espera 400 ms antes de aparecer: si la base responde rápido, no se ve ningún parpadeo */
+.cargando {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 48px;
+  animation:
+    aparecer 300ms 400ms backwards,
+    latir 900ms 700ms infinite alternate ease-in-out;
+}
+
+.cargando > :nth-child(2) {
+  width: 200px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--tarjeta);
+}
+
+.cargando > :last-child {
+  height: 320px;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes latir {
+  to {
+    opacity: 0.5;
+  }
+}
+
+@media (min-width: 1024px) {
+  .marco {
+    display: grid;
+    grid-template-columns: minmax(288px, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .ajustes {
+    font-size: 44px;
+    line-height: 48px;
+    letter-spacing: -1px;
+  }
+
+  .fila[data-abierta] {
+    width: auto;
+    margin: 0 -16px;
+    padding: 8px 16px;
+    background: var(--superficie-alta);
+  }
+
+  .fila[data-abierta] svg:first-child {
+    color: var(--acento);
+  }
+
+  /* El fondo de la fila abierta respeta las esquinas de la tarjeta */
+  .menu .lista {
+    overflow: hidden;
+  }
+
+  /* La sección empieza a la altura del menú */
+  .seccion {
+    min-height: calc(100dvh - 64px);
+  }
+
+  .pie {
+    bottom: 0;
+    margin-bottom: -32px;
+    padding: 16px 0 32px;
+  }
+
+  .cargando {
+    padding-top: 8px;
+  }
 }

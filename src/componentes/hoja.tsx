@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { useAlSalir } from "./al-salir";
 import estilos from "./hoja.module.css";
 
 type Props = {
@@ -12,8 +13,19 @@ type Props = {
 };
 
 // AnimatePresence deja la hoja en pantalla hasta que termina su animación de salida.
-export function Hoja({ abierta, ...resto }: Props) {
-  return <AnimatePresence>{abierta && <Dialogo {...resto} />}</AnimatePresence>;
+export function Hoja({ abierta, alCerrar, ...resto }: Props) {
+  // Si te vas a otra pantalla con la hoja abierta, se quita sin animarse. Si no, la animación quedaría
+  // esperando y al volver verías cómo se cierra.
+  const [visita, setVisita] = useState(0);
+  useAlSalir(() => {
+    if (!abierta) return;
+    alCerrar();
+    setVisita(visita + 1);
+  });
+
+  return (
+    <AnimatePresence key={visita}>{abierta && <Dialogo alCerrar={alCerrar} {...resto} />}</AnimatePresence>
+  );
 }
 
 // Con <dialog>, el navegador bloquea lo de atrás, cierra con Escape

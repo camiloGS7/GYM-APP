@@ -1,5 +1,6 @@
 import "server-only";
 import { parseSetCookieHeader, toCookieOptions } from "better-auth/cookies";
+import { io } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -10,8 +11,8 @@ export type Usuario = { id: string; nombre: string };
 // ¿De quién es esta visita? Null si no trae una sesión que exista en la base y no haya vencido.
 // Con "cache" se pregunta una sola vez por visita, aunque varias partes de la pantalla lo necesiten.
 export const quienVisita = cache(async (): Promise<Usuario | null> => {
-  const visita = await headers(); // va primero: al construir la app no hay visita, y de aquí no pasa
-  const sesion = await auth().api.getSession({ headers: visita });
+  await io(); // de aquí no se pasa al construir la app ni al precargar una pantalla: solo en una visita
+  const sesion = await auth().api.getSession({ headers: await headers() });
   return sesion && { id: sesion.user.id, nombre: sesion.user.name };
 });
 

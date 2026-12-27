@@ -15,7 +15,12 @@ export type EstadoDia =
 
 export type DiaSemana = { fecha: Fecha; estado: EstadoDia };
 
-export type DiaRutina = { diaSemana: number; nombre: string; esDescanso: boolean };
+export type DiaRutina = {
+  diaSemana: number;
+  nombre: string;
+  esDescanso: boolean;
+  ejercicios: number; // cuántos tiene
+};
 
 // Cada cambio de la rutina es una versión nueva, que vale hasta que empieza la siguiente.
 export type Rutina<Dia extends DiaRutina = DiaRutina> = { vigenteDesde: Fecha; dias: Dia[] };
@@ -31,6 +36,11 @@ export function planDe<Dia extends DiaRutina>(rutinas: Rutina<Dia>[], fecha: Fec
   return rutina?.dias.find(({ diaSemana }) => diaSemana === diaDeLaSemana(fecha));
 }
 
+// Un día que todavía no tiene ejercicios no cuenta: no hay nada que hacer ni que faltar.
+function seEntrena({ esDescanso, ejercicios }: DiaRutina) {
+  return !esDescanso && ejercicios > 0;
+}
+
 // Gana la primera condición que se cumpla.
 export function estadoDe(fecha: Fecha, { hoy, rutinas, cubiertos }: Registro): EstadoDia {
   const plan = planDe(rutinas, fecha);
@@ -39,7 +49,7 @@ export function estadoDe(fecha: Fecha, { hoy, rutinas, cubiertos }: Registro): E
   const hechoEl = cubiertos.get(fecha);
   if (hechoEl) return hechoEl === fecha ? "hecho" : "recuperado";
 
-  if (plan.esDescanso) return "descanso";
+  if (!seEntrena(plan)) return "descanso";
   if (fecha === hoy) return "hoy";
   if (fecha > hoy) return "futuro";
   return hoy <= domingoDe(fecha) ? "recuperar" : "perdido";
@@ -63,7 +73,7 @@ export function contarRacha(registro: Registro) {
 
     const cumplido = estado === "hecho" || estado === "recuperado";
     // Entrenar en un día de descanso se ve en el calendario, pero no suma.
-    if (cumplido && !planDe(registro.rutinas, fecha)?.esDescanso) racha++;
+    if (cumplido && seEntrena(planDe(registro.rutinas, fecha)!)) racha++;
   }
 }
 
@@ -71,7 +81,8 @@ export function contarRacha(registro: Registro) {
 // es una falta por día de descanso. Si debes varias, sale la más antigua.
 export function faltaPorRecuperar(registro: Registro): Fecha | null {
   const { hoy, rutinas, cubiertos } = registro;
-  if (!planDe(rutinas, hoy)?.esDescanso) return null;
+  const plan = planDe(rutinas, hoy);
+  if (!plan || seEntrena(plan)) return null;
   if ([...cubiertos.values()].includes(hoy)) return null;
   return semanaDe(registro).find(({ estado }) => estado === "recuperar")?.fecha ?? null;
 }

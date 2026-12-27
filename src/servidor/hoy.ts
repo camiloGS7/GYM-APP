@@ -26,6 +26,7 @@ export async function leerHoy(): Promise<Hoy | null> {
 
   const dias = [diaHoy, diaFalta, diaManana].filter((dia) => dia !== undefined);
   const planes = await leerPlanes(dias.filter(({ esDescanso }) => !esDescanso).map(({ id }) => id), hoy);
+  const planHoy = planes.get(diaHoy.id);
   const planFalta = diaFalta && planes.get(diaFalta.id);
 
   return {
@@ -34,7 +35,8 @@ export async function leerHoy(): Promise<Hoy | null> {
     esEjemplo: [...rutinas, ...entrenamientos].some(({ esEjemplo }) => esEjemplo),
     racha: contarRacha(registro),
     semana: semanaDe(registro),
-    plan: planes.get(diaHoy.id) ?? null,
+    plan: planHoy && planHoy.ejercicios.length > 0 ? planHoy : null,
+    sinEjercicios: planHoy && planHoy.ejercicios.length === 0 ? planHoy.nombre : null,
     falta: fechaFalta && planFalta ? { ...planFalta, fecha: fechaFalta } : null,
     manana: (diaManana && planes.get(diaManana.id)) ?? null,
     entrenamiento: null,
@@ -44,7 +46,9 @@ export async function leerHoy(): Promise<Hoy | null> {
 function leerRutinas(usuarioId: string) {
   return db.orm.public.Rutina.where({ usuarioId })
     .select("vigenteDesde", "esEjemplo")
-    .include("dias", (dias) => dias.select("id", "diaSemana", "nombre", "esDescanso"))
+    .include("dias", (dias) =>
+      dias.select("id", "diaSemana", "nombre", "esDescanso").include("ejercicios", (ejercicios) => ejercicios.count()),
+    )
     .orderBy((rutina) => rutina.vigenteDesde.asc())
     .all();
 }

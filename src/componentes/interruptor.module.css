@@ -1,0 +1,45 @@
+.interruptor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  text-align: left;
+}
+
+/* Encendido se distingue por el color, por el lado y por el chulo: no solo por el color */
+.riel {
+  flex: none;
+  width: 56px;
+  height: 32px;
+  padding: 2px;
+  border: 2px solid var(--texto-tenue);
+  border-radius: 16px;
+  transition:
+    background-color 200ms,
+    border-color 200ms;
+}
+
+.bola {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--texto-suave);
+  color: transparent;
+  transition:
+    transform 200ms ease-out,
+    background-color 200ms;
+}
+
+.interruptor[aria-checked="true"] .riel {
+  border-color: var(--acento);
+  background: var(--acento);
+}
+
+.interruptor[aria-checked="true"] .bola {
+  background: var(--sobre-acento);
+  color: var(--acento);
+  transform: translateX(24px);
+}

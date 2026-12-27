@@ -1,0 +1,208 @@
+/* ---------- La semana ---------- */
+
+.dia {
+  min-height: 68px;
+  font: var(--letra-fuerte);
+}
+
+.cual {
+  flex: none;
+  width: 80px;
+  color: var(--texto-suave);
+  font: var(--letra-apoyo);
+}
+
+.descanso {
+  color: var(--texto-suave);
+  font: var(--letra-texto);
+}
+
+.sinGuardar {
+  color: var(--acento);
+  font: var(--letra-detalle);
+}
+
+/* ---------- Un día ---------- */
+
+.titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.titulo > button {
+  gap: 8px;
+  color: var(--texto-suave);
+  font: var(--letra-apoyo);
+}
+
+.ejercicios {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ejercicios h2 {
+  font: var(--letra-fuerte);
+  letter-spacing: normal;
+}
+
+.ejercicios h2:focus {
+  outline: none;
+}
+
+.ejercicios :global(.boton) {
+  gap: 8px;
+  height: 48px;
+}
+
+/* Lleva fondo propio para tapar a los demás mientras lo arrastras */
+.renglon {
+  position: relative;
+  margin: 0 -16px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+}
+
+/* La línea entre dos va aparte: como borde seguiría la curva de las esquinas */
+.renglon + .renglon::before {
+  position: absolute;
+  inset: 0 16px auto;
+  height: 1px;
+  background: var(--superficie-alta);
+  content: "";
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  margin-right: -12px;
+}
+
+.abrir {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  min-height: 60px;
+  padding-right: 4px;
+  text-align: left;
+}
+
+.nombre {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--letra-fuerte);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Abierto, el nombre se lee completo */
+.abrir[aria-expanded="true"] .nombre {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.meta {
+  flex: none;
+  color: var(--texto-suave);
+  font: var(--letra-apoyo);
+  font-variant-numeric: tabular-nums;
+}
+
+.mover {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radio);
+  color: var(--texto-suave);
+  cursor: grab;
+  touch-action: none; /* el dedo arrastra el ejercicio y no la página */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mover:active {
+  color: var(--texto);
+  cursor: grabbing;
+}
+
+.detalle {
+  padding-bottom: 8px;
+}
+
+.quitar {
+  min-height: 44px;
+  color: var(--error);
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+/* ---------- Hoja para añadir ---------- */
+
+/* La lista se desplaza y el botón de abajo se queda quieto */
+.catalogo {
+  max-height: min(456px, 100dvh - 280px);
+  margin: 8px -16px 16px;
+  padding: 0 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.catalogo li + li {
+  border-top: 1px solid var(--borde);
+}
+
+.catalogo button {
+  font: var(--letra-fuerte);
+}
+
+.sinLibres {
+  margin: 8px 0 24px;
+}
+
+/* ---------- Hoja para copiar al día gemelo ---------- */
+
+.gemelos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 8px 0 16px;
+}
+
+.gemelos h3 {
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+.cambio {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 8px 0;
+  font: var(--letra-fuerte);
+}
+
+.cambio + .cambio {
+  border-top: 1px solid var(--borde);
+}
+
+.cambio svg {
+  flex: none;
+  color: var(--texto-suave);
+}
+
+.opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

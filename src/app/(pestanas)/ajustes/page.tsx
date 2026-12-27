@@ -1,23 +1,9 @@
 import type { Metadata } from "next";
-import { EstadoVacio } from "@/componentes/estado-vacio";
-import { CerrarSesion } from "./cerrar-sesion";
+import { Semana } from "./rutina/semana";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
+// En el teléfono solo se ve el menú, que está en el marco.
 export default function PaginaAjustes() {
-  return (
-    <main className="pantalla">
-      <h1>Ajustes</h1>
-      <EstadoVacio icono="ajustes" titulo="Aquí editarás tu rutina">
-        Los días, los ejercicios y sus series.
-      </EstadoVacio>
-      <section className="tarjeta">
-        <h2>App en construcción</h2>
-        <p className="apoyo">
-          Las series que confirmes todavía no se guardan: se pierden al recargar la página.
-        </p>
-      </section>
-      <CerrarSesion />
-    </main>
-  );
+  return <Semana Titulo="h2" />;
 }

@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { EstadoVacio } from "@/componentes/estado-vacio";
 import { Icono } from "@/componentes/icono";
 import type { EjercicioPlaneado } from "@/lib/entrenamiento";
-import { escribirNumero, escribirReps, partesDelDia, plural, resumirPlan, unirConO } from "@/lib/formato";
+import { diaDeLaSemana } from "@/lib/fechas";
+import { escribirMeta, escribirNumero, nombreDelDia, partesDelDia, plural, resumirPlan, unirConO } from "@/lib/formato";
 import type { DiaPlaneado, Hoy } from "@/lib/hoy";
+import { RUTAS } from "@/lib/rutina";
 import { CabeceraDia, Columnas } from "./marco-dia";
 import estilos from "./pantalla-hoy.module.css";
 
@@ -11,14 +14,14 @@ type Props = { hoy: Hoy; alEmpezar: () => void };
 
 // Solo dibuja lo que recibe: no sabe de dónde salen los datos.
 export function PantallaHoy({ hoy, alEmpezar }: Props) {
-  const { plan, falta, entrenamiento } = hoy;
+  const { plan, falta, sinEjercicios, entrenamiento } = hoy;
   const terminado = entrenamiento?.terminado ?? false;
 
   return (
     <main className="pantalla">
       <CabeceraDia
         hoy={hoy}
-        titulo={entrenamiento?.nombre ?? plan?.nombre ?? "Descanso"}
+        titulo={entrenamiento?.nombre ?? plan?.nombre ?? sinEjercicios ?? "Descanso"}
         detalle={describir(hoy)}
         detalleEnEscritorio={!plan}
       />
@@ -30,6 +33,8 @@ export function PantallaHoy({ hoy, alEmpezar }: Props) {
             <Plan hoy={hoy} plan={plan} alEmpezar={alEmpezar} />
           ) : falta ? (
             <Falta hoy={hoy} falta={falta} alEmpezar={alEmpezar} />
+          ) : sinEjercicios ? (
+            <SinEjercicios nombre={sinEjercicios} diaSemana={diaDeLaSemana(hoy.fecha)} />
           ) : (
             <Descanso manana={hoy.manana} />
           )}
@@ -39,10 +44,11 @@ export function PantallaHoy({ hoy, alEmpezar }: Props) {
   );
 }
 
-function describir({ plan, falta, manana, entrenamiento }: Hoy) {
+function describir({ plan, falta, sinEjercicios, manana, entrenamiento }: Hoy) {
   if (entrenamiento?.terminado) return "Entrenamiento terminado";
   if (entrenamiento) return `${entrenamiento.hechas} de ${plural(entrenamiento.total, "serie")} hechas`;
   if (plan) return resumirPlan(plan.ejercicios);
+  if (sinEjercicios) return "Sin ejercicios todavía";
   if (falta) return manana ? `Mañana toca ${manana.nombre}` : "Mañana también descansas";
   return "Hoy no toca nada";
 }
@@ -65,9 +71,7 @@ function Plan({ hoy, plan, alEmpezar }: Props & { plan: DiaPlaneado }) {
           <li key={ejercicio.id} className={estilos.ejercicio}>
             <div className={estilos.textos}>
               <p className={estilos.nombre}>{ejercicio.nombre}</p>
-              <p className={estilos.meta}>
-                {ejercicio.series} × {escribirReps(ejercicio, "–")}
-              </p>
+              <p className={estilos.meta}>{escribirMeta(ejercicio)}</p>
             </div>
             <div className={estilos.marca}>
               <p>{escribirPeso(ejercicio)}</p>
@@ -115,6 +119,22 @@ function Falta({ hoy, falta, alEmpezar }: Props & { falta: NonNullable<Hoy["falt
   );
 }
 
+function SinEjercicios({ nombre, diaSemana }: { nombre: string; diaSemana: number }) {
+  return (
+    <EstadoVacio
+      icono="pesa"
+      titulo={`${nombre} aún no tiene ejercicios`}
+      accion={
+        <Link href={`/ajustes/rutina/${RUTAS[diaSemana - 1]}`} className="boton pulsable">
+          Añadir ejercicios
+        </Link>
+      }
+    >
+      Añade el primero con sus series y repeticiones. Lo verás aquí cada {nombreDelDia(diaSemana)}.
+    </EstadoVacio>
+  );
+}
+
 function Descanso({ manana }: { manana: DiaPlaneado | null }) {
   return (
     <Bloque>
@@ -122,7 +142,7 @@ function Descanso({ manana }: { manana: DiaPlaneado | null }) {
         <h2>{manana ? `Mañana, ${manana.nombre}` : "Mañana también descansas"}</h2>
         {manana && <p className="apoyo">{resumirPlan(manana.ejercicios)}</p>}
       </div>
-      {manana && <ListaCorta ejercicios={manana.ejercicios} />}
+      {manana && manana.ejercicios.length > 0 && <ListaCorta ejercicios={manana.ejercicios} />}
     </Bloque>
   );
 }
@@ -167,9 +187,7 @@ function ListaCorta({ ejercicios }: { ejercicios: EjercicioPlaneado[] }) {
       {ejercicios.map((ejercicio) => (
         <li key={ejercicio.id}>
           <span>{ejercicio.nombre}</span>
-          <span>
-            {ejercicio.series} × {escribirReps(ejercicio, "–")}
-          </span>
+          <span>{escribirMeta(ejercicio)}</span>
         </li>
       ))}
     </ul>

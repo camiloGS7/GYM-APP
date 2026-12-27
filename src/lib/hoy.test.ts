@@ -25,6 +25,7 @@ const miercoles: Hoy = {
     { fecha: "2027-01-13", estado: "descanso" },
   ],
   plan: null,
+  sinEjercicios: null,
   falta: { fecha: "2027-01-12", nombre: "Pierna", ejercicios: [prensa] },
   manana: null,
   entrenamiento: null,
@@ -61,6 +62,14 @@ test("un entrenamiento normal marca el día de hoy como hecho", () => {
   };
   const normal = reducir(empezar("Pierna", [prensa]), confirmar);
   expect(conEntrenamiento(martes, normal, true).semana[0].estado).toBe("hecho");
+});
+
+test("si cambias la rutina a mitad del entrenamiento, hoy sigue siendo lo que empezaste", () => {
+  const normal = reducir(empezar("Pierna", [prensa]), confirmar);
+  const cambiado: Hoy = { ...miercoles, plan: { nombre: "Brazo", ejercicios: [] }, falta: null };
+  expect(conEntrenamiento(cambiado, normal, false)).toMatchObject({ plan: { nombre: "Pierna", ejercicios: [{ id: "prensa" }] }, falta: null });
+  // Recuperabas el martes y convertiste el miércoles, que era descanso, en un día de entrenamiento
+  expect(conEntrenamiento(cambiado, conUna, false)).toMatchObject({ plan: null, falta: { nombre: "Pierna", fecha: "2027-01-12" } });
 });
 
 test("lo que quedó en el navegador solo sirve si es del mismo día y de la misma persona", () => {

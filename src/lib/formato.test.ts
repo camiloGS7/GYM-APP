@@ -3,10 +3,14 @@ import {
   escribirFecha,
   escribirNumero,
   escribirSerie,
+  escribirMeta,
   leerNumero,
+  nombreDelDia,
   partesDelDia,
   plural,
+  resumirPlan,
   unirConO,
+  unirConY,
 } from "./formato";
 
 test.each([
@@ -33,6 +37,21 @@ test("singular, plural y listas", () => {
   expect(plural(1, "serie")).toBe("1 serie");
   expect(plural(3, "serie")).toBe("3 series");
   expect(unirConO(["hoy", "el viernes", "el domingo"])).toBe("hoy, el viernes o el domingo");
+  expect(unirConY(["lunes", "jueves"])).toBe("lunes y jueves");
+});
+
+test("un día de la rutina en una línea", () => {
+  const objetivos = [
+    { series: 4, repsMin: 8, repsMax: 12 },
+    { series: 3, repsMin: 10, repsMax: 10 },
+  ];
+  expect(objetivos.map(escribirMeta)).toEqual(["4 × 8–12", "3 × 10"]);
+  expect(resumirPlan(objetivos)).toBe("2 ejercicios, 7 series");
+  expect(resumirPlan([])).toBe("Sin ejercicios");
+});
+
+test("los días van del 1 al 7, de lunes a domingo", () => {
+  expect([1, 3, 6, 7].map(nombreDelDia)).toEqual(["lunes", "miércoles", "sábado", "domingo"]);
 });
 
 test("un día se escribe igual en cualquier zona horaria", () => {

@@ -105,7 +105,8 @@ erDiagram
 
 - Cada fila de `Rutina` es una versión del plan semanal, válida desde `vigenteDesde` hasta que empieza la siguiente. Para saber qué tocaba un día se busca la última versión que ya había empezado.
 - Cada versión tiene sus siete días, y cada día su propia lista de ejercicios.
-- Editar la rutina crea una versión que vale desde hoy. Si hoy ya entrenaste, vale desde mañana, para que el día que hiciste conserve su plan.
+- Editar la rutina crea una versión que vale desde hoy. Si hoy ya entrenaste, vale desde mañana, para que el día que hiciste conserve su plan. Si ya había una que empezaba en esa fecha, la reemplaza.
+- Un día de descanso conserva sus ejercicios, por si vuelves a entrenar ese día.
 - La primera versión marca desde cuándo se cuentan las faltas.
 
 ### `Entrenamiento`
@@ -147,7 +148,7 @@ Gana la primera condición que se cumpla:
 
 1. Es anterior a la primera rutina: sin datos.
 2. Un entrenamiento con series cubre ese día: hecho, o recuperado si lo hiciste otro día.
-3. El plan dice descanso: descanso.
+3. El plan dice descanso, o ese día todavía no tiene ejercicios: descanso.
 4. Es hoy o un día futuro: pendiente.
 5. Su semana no ha terminado: por recuperar.
 6. En otro caso: perdido.
@@ -161,6 +162,18 @@ Ejemplo: faltas el lunes, no lo recuperas y entrenas martes, jueves, viernes y s
 ### Recuperación
 
 Un entrenamiento en un día de descanso puede cumplir una falta de la misma semana, de lunes a domingo. Es una falta por día de descanso.
+
+### Guardar la rutina
+
+Está en [`src/servidor/rutina.ts`](../src/servidor/rutina.ts). La pantalla envía cada día dos veces: como estaba cuando empezaste a editarlo y como lo dejaste.
+
+1. El servidor bloquea la fila de tu cuenta. Si guardas a la vez en el teléfono y en el computador, el segundo espera a que termine el primero.
+2. Compara el día que veías con el que hay ahora. Si ya no es el mismo, no guarda nada: la app te avisa, pone tus cambios encima de lo más reciente y te deja revisarlos. Eso se llama control de concurrencia optimista.
+3. Escribe la versión completa, con sus siete días, en una sola transacción. Si algo falla a mitad de camino, queda la versión anterior.
+
+### Copiar un cambio a otro día
+
+Si otro día tiene el mismo nombre, como dos días de "Pierna", la app ofrece hacer ahí el mismo cambio y muestra qué quedaría distinto. Copia solo lo que acabas de editar: si el jueves ya tenía otras series o un ejercicio de más, los conserva. La regla está en [`src/lib/rutina.ts`](../src/lib/rutina.ts).
 
 ### Precarga
 
@@ -176,14 +189,17 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste, sin imp
 | "Asiento en 4" y "hoy me molestó el hombro" | La primera nota es del ejercicio y sale siempre. La segunda es solo de ese entrenamiento. |
 | Registras el lunes lo que recuperaste el domingo | La falta pasa a recuperada y la racha se corrige sola. |
 | Entrenas un día de descanso sin deber nada | Se ve en el calendario, pero no suma a la racha. |
+| Archivas un ejercicio que está en tu rutina | Sale de la versión nueva y del catálogo. Las versiones anteriores y tu historial lo conservan. |
+| Un día se llama "Pierna" y todavía no tiene ejercicios | Cuenta como descanso: no suma a la racha ni la corta. |
 | Borras los datos de ejemplo | Se van los ejemplos y se queda todo lo que usaste tú. |
 
 ## Datos de ejemplo
 
-`Ejercicio`, `Rutina`, `Entrenamiento` y `MotivoFalta` tienen la marca `esEjemplo`. `pnpm ejemplos` los crea en una cuenta, salvo que ya tenga datos propios. `pnpm ejemplos:borrar` elimina esas filas y lo que depende de ellas, con dos cuidados:
+`Ejercicio`, `Rutina`, `Entrenamiento` y `MotivoFalta` tienen la marca `esEjemplo`. `pnpm ejemplos` los crea en una cuenta, salvo que ya tenga datos propios. `pnpm ejemplos:borrar` elimina esas filas y lo que depende de ellas, con estos cuidados:
 
 - Un ejercicio de ejemplo que ya está en tu rutina o en un entrenamiento tuyo se queda y pasa a ser tuyo.
-- Si editas algo de ejemplo, también pasa a ser tuyo.
+- Si editas un ejercicio de ejemplo, también pasa a ser tuyo.
+- Si editas la rutina de ejemplo, la versión nueva es tuya y la anterior sigue siendo de ejemplo. Al borrar los ejemplos, tus faltas se cuentan desde la tuya.
 
 ## Lo que queda fuera
 
@@ -196,4 +212,5 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste, sin imp
 - La primera migración se aplicó desde cero en Neon, con PostgreSQL 18: primero en una rama temporal y después en la base real. Prisma confirma que las tablas coinciden con el modelo.
 - En la rama temporal pasaron 36 comprobaciones: los casos de la tabla anterior, la hora de Bogotá, el reenvío de una serie y los datos inválidos que la base debe rechazar.
 - La segunda migración, la del dueño, se ensayó en una copia de la base real y después se aplicó en ella. El contenido de las ocho tablas quedó idéntico y ninguna fila quedó sin dueño. Con dos cuentas de prueba, cada una ve, crea y borra solo lo suyo.
+- Guardar a la vez se ensayó en otra copia de la base real. Con dos días distintos quedaron los dos cambios, y con el mismo día el segundo recibió el aviso. Sin el bloqueo, uno de los dos fallaba.
 - Better Auth 1.7.32 y Prisma 8 funcionan en la misma base sin tocarse, también en Neon. Al crear las tablas de acceso en la base real, las otras ocho quedaron idénticas.

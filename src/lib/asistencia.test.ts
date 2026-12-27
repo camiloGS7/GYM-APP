@@ -13,13 +13,15 @@ import { sumarDias } from "./fechas";
 // En febrero de 2026 los lunes caen el 2, el 9, el 16 y el 23.
 const DIAS = ["Pierna", "Superior", "Descanso", "Pierna", "Superior", "Brazo", "Descanso"];
 
-function rutina(vigenteDesde: string, nombres = DIAS): Rutina {
+// "vacios" son los nombres de los días que todavía no tienen ejercicios.
+function rutina(vigenteDesde: string, nombres = DIAS, vacios: string[] = []): Rutina {
   return {
     vigenteDesde,
     dias: nombres.map((nombre, i) => ({
       diaSemana: i + 1,
       nombre,
       esDescanso: nombre === "Descanso",
+      ejercicios: vacios.includes(nombre) ? 0 : 5,
     })),
   };
 }
@@ -176,5 +178,28 @@ describe("qué falta se puede recuperar hoy", () => {
   test("las de la semana pasada ya vencieron", () => {
     const hechos = [10, 12, 13, 14, 16, 17];
     expect(faltaPorRecuperar(registro("2026-02-18", { hechos }))).toBeNull();
+  });
+});
+
+describe("un día que todavía no tiene ejercicios", () => {
+  // Brazo, el sábado, está sin armar.
+  const rutinas = [rutina("2026-02-09", DIAS, ["Brazo"])];
+
+  test("no se puede faltar a él ni corta la racha", () => {
+    const datos = { hechos: [9, 10, 12, 13], rutinas };
+    expect(estadoDe("2026-02-14", registro("2026-02-12", datos))).toBe("descanso");
+    expect(estadoDe("2026-02-14", registro("2026-02-16", datos))).toBe("descanso");
+    expect(contarRacha(registro("2026-02-16", datos))).toBe(4);
+  });
+
+  test("como no toca nada, sirve para recuperar una falta", () => {
+    expect(faltaPorRecuperar(registro("2026-02-14", { hechos: [9, 10, 12], rutinas }))).toBe("2026-02-13");
+  });
+
+  test("cuenta desde la versión en que le pones el primero", () => {
+    const armado = [...rutinas, rutina("2026-02-16")];
+    const datos = registro("2026-02-22", { hechos: [9, 10, 12, 13, 16, 17, 19, 20], rutinas: armado });
+    expect(estadoDe("2026-02-14", datos)).toBe("descanso");
+    expect(estadoDe("2026-02-21", datos)).toBe("recuperar");
   });
 });

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { EstadoVacio } from "@/componentes/estado-vacio";
 import { leerHoy } from "@/servidor/hoy";
 import { exigirSesion } from "@/servidor/sesion";
@@ -29,8 +30,16 @@ async function Contenido() {
         <Saludo nombre={nombre} />
         <h1>Hoy</h1>
       </header>
-      <EstadoVacio icono="calendario" titulo="Aún no tienes rutina">
-        Cuando la tengas, aquí verás qué toca cada día.
+      <EstadoVacio
+        icono="calendario"
+        titulo="Aún no tienes rutina"
+        accion={
+          <Link href="/ajustes/rutina" className="boton pulsable">
+            Crear mi rutina
+          </Link>
+        }
+      >
+        Elige qué días entrenas y con qué ejercicios. Aquí verás qué toca cada día.
       </EstadoVacio>
     </main>
   );

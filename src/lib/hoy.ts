@@ -11,7 +11,8 @@ export type Hoy = {
   esEjemplo: boolean;
   racha: number;
   semana: DiaSemana[];
-  plan: DiaPlaneado | null; // null: hoy toca descanso
+  plan: DiaPlaneado | null; // null: hoy no hay nada que hacer
+  sinEjercicios: string | null; // hoy es "Pierna", pero todavía no le pones ejercicios
   falta: (DiaPlaneado & { fecha: Fecha }) | null; // lo que puedes recuperar hoy
   manana: DiaPlaneado | null; // null: mañana toca descanso
   entrenamiento: {
@@ -30,11 +31,17 @@ export function esElMismoDia(a: Hoy, b: Hoy): boolean {
 
 // Lo que dice la base más lo que llevas hecho en el navegador.
 export function conEntrenamiento(hoy: Hoy, entrenamiento: Entrenamiento, terminado: boolean): Hoy {
-  const { nombre, recupera } = entrenamiento;
+  const { nombre, recupera, ejercicios } = entrenamiento;
   const { hechas, total } = contarSeries(entrenamiento);
   if (hechas === 0) return hoy;
 
-  const conAvance = { ...hoy, entrenamiento: { nombre, recupera, hechas, total, terminado } };
+  const conAvance = {
+    ...hoy,
+    // Si cambias la rutina a mitad del entrenamiento, hoy sigue siendo lo que empezaste.
+    plan: recupera ? null : { nombre, ejercicios },
+    falta: recupera ? { nombre, ejercicios, fecha: recupera } : null,
+    entrenamiento: { nombre, recupera, hechas, total, terminado },
+  };
   if (!terminado) return conAvance;
 
   const cumplido = recupera ?? hoy.fecha;

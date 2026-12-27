@@ -1,0 +1,43 @@
+.contador {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+}
+
+.nombre {
+  flex: 1;
+  font: var(--letra-apoyo);
+}
+
+.detalle {
+  display: block;
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+}
+
+.boton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+}
+
+.boton[aria-disabled="true"] {
+  color: var(--texto-tenue);
+  cursor: default;
+}
+
+.valor {
+  min-width: 32px;
+  font: 700 17px/24px var(--fuente);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.valor[data-ancho] {
+  min-width: 72px;
+}

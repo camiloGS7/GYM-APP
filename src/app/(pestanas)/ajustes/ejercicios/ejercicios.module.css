@@ -1,0 +1,112 @@
+/* ---------- Catálogo ---------- */
+
+.titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.crear {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: var(--radio);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font: 700 15px/20px var(--fuente);
+  text-decoration: none;
+}
+
+.archivado {
+  color: var(--texto-suave);
+}
+
+.recuperar {
+  flex: none;
+  min-height: 44px;
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+/* ---------- Formulario ---------- */
+
+.musculos {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.musculos legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opciones label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  font: var(--letra-apoyo);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.opciones label:has(:checked) {
+  background: var(--texto);
+  color: var(--fondo);
+}
+
+.opciones label:has(:focus-visible) {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+.error {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--error);
+  font: var(--letra-apoyo);
+}
+
+.error svg {
+  flex: none;
+}
+
+.peso > button {
+  width: 100%;
+  min-height: 56px;
+  font: var(--letra-fuerte);
+}
+
+.archivar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  color: var(--texto-suave);
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+.confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 24px;
+}

@@ -2,7 +2,7 @@
 
 App personal para registrar entrenamientos. Se instala en el iPhone y también funciona en el computador.
 
-Cada cuenta ve solo sus datos. Todavía no guarda lo que confirmas: muestra datos de ejemplo.
+Cada cuenta ve solo sus datos. En Ajustes creas tus ejercicios y armas tu rutina. Lo que confirmas al entrenar todavía no se guarda.
 
 ## Empezar
 
@@ -36,7 +36,7 @@ Hace falta Node 24, pnpm (`npm install -g pnpm@latest`) y una base de datos Post
 - `src/app/icon.svg`: el icono. De él salen los PNG de `public` y `src/app/apple-icon.png`.
 - `src/componentes`: piezas que comparten varias páginas.
 - `src/lib`: las reglas, sin interfaz ni base de datos. Cada archivo `.test.ts` prueba al que tiene al lado.
-- `src/servidor`: lo que consulta la base y comprueba la sesión. Nunca llega al navegador.
+- `src/servidor`: lo que lee y guarda en la base, valida los datos y comprueba la sesión. Nunca llega al navegador.
 - `src/prisma`: el modelo de datos (`contract.prisma`), los tipos que salen de él y la conexión.
 - `migrations`: los cambios que ha tenido la base, en orden.
 - `scripts`: lo que hacen `pnpm usuario`, `pnpm ejemplos` y la primera parte de `pnpm db:migrar`.
@@ -56,6 +56,17 @@ Al entrar, la base guarda una sesión y tu navegador recibe una cookie firmada. 
 2. `exigirSesion()` pregunta a la base si la sesión sigue abierta y de quién es. **Toda función que lea o cambie datos empieza por ahí**, porque el portero no ve si una sesión se cerró, y una acción se puede llamar también desde una página abierta.
 
 La sesión vence a los 90 días sin usar la app. «Cerrar sesión», en Ajustes, solo cierra la de ese dispositivo. Cambiar la contraseña con `pnpm usuario` cierra todas las de esa cuenta, y cambiar `BETTER_AUTH_SECRET`, las de todas.
+
+## Cómo se guarda un cambio
+
+Un botón de Guardar llama a una acción del servidor, en `src/app/(pestanas)/ajustes/acciones.ts`. Cualquiera puede llamarla con datos inventados, sin pasar por la pantalla, así que todas siguen el mismo orden:
+
+1. `exigirSesion()` dice de quién es la sesión.
+2. `src/servidor/validar.ts` comprueba la forma de los datos: que haya de 1 a 20 series, que no sobre ni falte ningún campo.
+3. Una función de `src/servidor` comprueba que lo que se va a cambiar sea de esa cuenta y lo guarda.
+4. `refresh()` manda en la misma respuesta la pantalla con los datos nuevos.
+
+`pnpm test` falla si a una acción nueva se le olvida el primer paso.
 
 ## La base de datos
 

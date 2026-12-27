@@ -1,7 +1,9 @@
 import type { EjercicioPlaneado, Serie } from "./entrenamiento";
+import type { Objetivo } from "./rutina";
 
 const NUMERO = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
 const LISTA_CON_O = new Intl.ListFormat("es", { type: "disjunction" });
+const LISTA_CON_Y = new Intl.ListFormat("es", { type: "conjunction" });
 
 // 102.5 pasa a "102,5"
 export function escribirNumero(valor: number) {
@@ -24,14 +26,24 @@ export function unirConO(opciones: string[]) {
   return LISTA_CON_O.format(opciones);
 }
 
+// ["lunes", "jueves"] pasa a "lunes y jueves"
+export function unirConY(partes: string[]) {
+  return LISTA_CON_Y.format(partes);
+}
+
 export function escribirSerie({ pesoKg, repeticiones }: Serie) {
   return pesoKg === null
     ? plural(repeticiones, "rep")
     : `${escribirNumero(pesoKg)} kg × ${repeticiones}`;
 }
 
-export function escribirReps({ repsMin, repsMax }: EjercicioPlaneado, union = " a ") {
+export function escribirReps({ repsMin, repsMax }: Objetivo, union = " a ") {
   return repsMin === repsMax ? `${repsMin}` : `${repsMin}${union}${repsMax}`;
+}
+
+// "3 × 8–12"
+export function escribirMeta(objetivo: Objetivo) {
+  return `${objetivo.series} × ${escribirReps(objetivo, "–")}`;
 }
 
 // "3 series de 8 a 12"
@@ -40,7 +52,8 @@ export function escribirObjetivo(ejercicio: EjercicioPlaneado) {
 }
 
 // "5 ejercicios, 16 series"
-export function resumirPlan(ejercicios: EjercicioPlaneado[]) {
+export function resumirPlan(ejercicios: Objetivo[]) {
+  if (ejercicios.length === 0) return "Sin ejercicios";
   const series = ejercicios.reduce((suma, ejercicio) => suma + ejercicio.series, 0);
   return `${plural(ejercicios.length, "ejercicio")}, ${plural(series, "serie")}`;
 }
@@ -61,6 +74,11 @@ const MESES = [
   "noviembre",
   "diciembre",
 ];
+
+// De 1 a 7, como en la base: 1 da "lunes"
+export function nombreDelDia(diaSemana: number) {
+  return DIAS[diaSemana % 7];
+}
 
 // Un día como "2027-01-28" no tiene hora ni zona. JavaScript lo lee en UTC, así que
 // también hay que pedirle las partes en UTC: en hora de Bogotá saldría el día anterior.
