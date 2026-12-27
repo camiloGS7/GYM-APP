@@ -84,9 +84,9 @@
 }
 
 @media (min-width: 1024px) {
-  /* Llena la ventana sin pasar de 784. Los 156 son la cabecera del día y los márgenes. */
+  /* Llena la ventana sin pasar de 784. Los 180 son la cabecera del día y los márgenes. */
   .sesion {
-    min-height: min(784px, 100dvh - 156px);
+    min-height: min(784px, 100dvh - 180px);
     border: 1px solid var(--superficie-alta);
     border-radius: var(--radio);
   }

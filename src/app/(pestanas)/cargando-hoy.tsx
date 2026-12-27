@@ -20,6 +20,7 @@ function Esqueleto() {
           <span />
           <span />
           <span />
+          <span />
         </div>
         <div className={estilos.semana}>
           {Array.from({ length: 7 }, (_, i) => (

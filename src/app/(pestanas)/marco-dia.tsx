@@ -18,6 +18,7 @@ export function CabeceraDia({ hoy, titulo, detalle, detalleEnEscritorio = true }
   return (
     <header className={estilos.cabecera}>
       <div>
+        <Saludo nombre={hoy.usuario.nombre} />
         <p className="apoyo">
           {escribirFecha(hoy.fecha)}
           {hoy.esEjemplo && " · Ejemplo"}
@@ -41,6 +42,11 @@ export function CabeceraDia({ hoy, titulo, detalle, detalleEnEscritorio = true }
       </div>
     </header>
   );
+}
+
+// Para saber de un vistazo en qué cuenta estás
+export function Saludo({ nombre }: { nombre: string }) {
+  return <p className={estilos.saludo}>{`Hola, ${nombre}`}</p>;
 }
 
 // En el teléfono la racha ya está en la cabecera; en escritorio va en la columna derecha.
