@@ -30,10 +30,25 @@ enum Motivo {
   Otro       = "otro"
 }
 
+// ---------- Cuentas ----------
+
+// Cuatro modelos dicen de quién son con usuarioId: Ejercicio, Rutina, Entrenamiento y MotivoFalta.
+// Los demás cuelgan de ellos. La tabla de cuentas la crea y la cuida Better Auth; aquí solo se
+// nombra para poder señalarla, y Prisma nunca la toca.
+namespace auth {
+  model Usuario {
+    id String @id
+
+    @@map("user")
+    @@control(external)
+  }
+}
+
 // ---------- Catálogo ----------
 
 model Ejercicio {
   id          Uuid          @id @onCreate(uuid(7))
+  usuarioId   String
   nombre      String
   grupo       GrupoMuscular
   usaPeso     Boolean       @default(true)
@@ -43,11 +58,12 @@ model Ejercicio {
   esEjemplo   Boolean       @default(false)
   creadoEn    DateTime      @default(now())
 
+  usuario     auth.Usuario             @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
   enRutinas   EjercicioRutina[]
   realizados  EjercicioEntrenamiento[] @relation("Realizado")
   sustituidos EjercicioEntrenamiento[] @relation("Sustituido")
 
-  @@index(expression: sql`lower(nombre)`, unique: true, name: "ejercicio_nombre_unico")
+  @@index(expression: sql`"usuarioId", lower(nombre)`, unique: true, name: "ejercicio_nombre_unico")
   @@check(expression: sql`"saltoKg" > 0`, name: "ejercicio_salto_positivo")
   @@map("ejercicio")
 }
@@ -57,12 +73,15 @@ model Ejercicio {
 // Cada cambio de rutina crea una versión nueva; las anteriores no se tocan.
 model Rutina {
   id           Uuid     @id @onCreate(uuid(7))
-  vigenteDesde Date     @unique
+  usuarioId    String
+  vigenteDesde Date
   esEjemplo    Boolean  @default(false)
   creadoEn     DateTime @default(now())
 
-  dias DiaRutina[]
+  usuario auth.Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  dias    DiaRutina[]
 
+  @@unique([usuarioId, vigenteDesde])
   @@map("rutina")
 }
 
@@ -103,16 +122,20 @@ model EjercicioRutina {
 
 model Entrenamiento {
   id          Uuid      @id       // lo crea el teléfono
-  fecha       Date      @unique   // día en que entrenaste (Bogotá)
-  cubreFecha  Date      @unique   // día programado que cumple
+  usuarioId   String
+  fecha       Date                // día en que entrenaste (Bogotá)
+  cubreFecha  Date                // día programado que cumple
   nombre      String              // copia: "Pierna"
   iniciadoEn  DateTime?           // vacío si lo registraste después
   terminadoEn DateTime?
   esEjemplo   Boolean   @default(false)
   creadoEn    DateTime  @default(now())
 
+  usuario    auth.Usuario             @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
   ejercicios EjercicioEntrenamiento[]
 
+  @@unique([usuarioId, fecha])
+  @@unique([usuarioId, cubreFecha])
   @@check(expression: sql`"cubreFecha" <= fecha`, name: "entrenamiento_no_cubre_futuro")
   @@check(expression: sql`"terminadoEn" >= "iniciadoEn"`, name: "entrenamiento_fin_despues_de_inicio")
   @@map("entrenamiento")
@@ -160,10 +183,14 @@ model Serie {
 
 // Solo el motivo. Que hubo falta se calcula: día programado sin entrenamiento.
 model MotivoFalta {
-  fecha     Date    @id
+  usuarioId String
+  fecha     Date
   motivo    Motivo
   detalle   String?
   esEjemplo Boolean @default(false)
 
+  usuario auth.Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@id([usuarioId, fecha])
   @@map("motivo_falta")
 }

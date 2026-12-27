@@ -1,16 +1,20 @@
 "use client";
 
 import { startTransition, useActionState, useId, useState, type SubmitEvent } from "react";
-import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { Icono } from "@/componentes/icono";
 import { entrar } from "./acciones";
 import estilos from "./entrar.module.css";
 
-async function intentar(anterior: string | null, datos: FormData) {
+async function intentar(_anterior: string | null, datos: FormData) {
   try {
-    return await entrar(anterior, datos);
+    const error = await entrar(datos);
+    if (error !== null) return error;
+    // Carga la app desde cero, sin nada de quien haya entrado antes en este navegador, y sin dejar
+    // esta pantalla en el historial. Mientras tanto, el botón sigue en "Entrando…".
+    window.location.replace("/");
+    return await new Promise<never>(() => {});
   } catch (error) {
-    unstable_rethrow(error); // el salto a Hoy también llega por aquí, y ese es de Next.js
     if (unstable_isUnrecognizedActionError(error)) {
       window.location.reload(); // se publicó otra versión de la app con esta pantalla abierta
       return null;

@@ -1,12 +1,13 @@
 # App de gym
 
-PWA personal para registrar entrenamientos, de una sola persona. Quien la construye estudia ingeniería de software y quiere aprender: después de cada paso, explica qué se hizo, cómo probarlo y el concepto. Responde en español y sin emojis.
+PWA personal para registrar entrenamientos. Está lista para varias cuentas, aunque por ahora hay una. Quien la construye estudia ingeniería de software y quiere aprender: después de cada paso, explica qué se hizo, cómo probarlo y el concepto. Responde en español y sin emojis.
 
 ## Reglas técnicas
 
 - Primero móvil (iPhone 15 Pro, 393 x 852), con safe areas y botones de al menos 44 x 44.
 - Secretos solo en variables de entorno; nunca en el repositorio.
 - Valida los datos en el servidor y protege todas las rutas con sesión.
+- Cada dato tiene dueño: toda consulta filtra por el `id` que devuelve `exigirSesion()`. Si un id llega del navegador, comprueba que sea de esa persona antes de usarlo.
 - Guarda fechas en UTC y calcula el día con America/Bogota.
 - Pruebas para la lógica de qué toca hoy, faltas y racha.
 - Antes de usar una librería, revisa su documentación actual.

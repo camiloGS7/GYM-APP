@@ -1,5 +1,6 @@
 // Crea las tablas de Better Auth en el esquema "auth", o les agrega lo que pida una versión nueva.
-// Lo llama "pnpm db:migrar" después de las migraciones de Prisma. Nunca borra nada.
+// Lo llama "pnpm db:migrar" antes de las migraciones de Prisma, porque las tablas de la app señalan
+// la de las cuentas. Nunca borra nada.
 import { getMigrations } from "better-auth/db/migration";
 
 // Como las migraciones de Prisma, entra por la dirección directa. Va antes de importar la conexión.

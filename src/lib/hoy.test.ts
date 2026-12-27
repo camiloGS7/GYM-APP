@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { empezar, reducir, type EjercicioPlaneado } from "./entrenamiento";
-import { conEntrenamiento, type Hoy } from "./hoy";
+import { conEntrenamiento, esElMismoDia, type Hoy } from "./hoy";
 
 const prensa: EjercicioPlaneado = {
   id: "prensa",
@@ -16,6 +16,7 @@ const prensa: EjercicioPlaneado = {
 
 // Miércoles 13, de descanso, con el martes 12 por recuperar
 const miercoles: Hoy = {
+  usuario: { id: "ana", nombre: "Ana" },
   fecha: "2027-01-13",
   esEjemplo: false,
   racha: 3,
@@ -60,4 +61,10 @@ test("un entrenamiento normal marca el día de hoy como hecho", () => {
   };
   const normal = reducir(empezar("Pierna", [prensa]), confirmar);
   expect(conEntrenamiento(martes, normal, true).semana[0].estado).toBe("hecho");
+});
+
+test("lo que quedó en el navegador solo sirve si es del mismo día y de la misma persona", () => {
+  expect(esElMismoDia(miercoles, { ...miercoles, racha: 4 })).toBe(true);
+  expect(esElMismoDia(miercoles, { ...miercoles, fecha: "2027-01-14" })).toBe(false);
+  expect(esElMismoDia(miercoles, { ...miercoles, usuario: { id: "luz", nombre: "Ana" } })).toBe(false);
 });

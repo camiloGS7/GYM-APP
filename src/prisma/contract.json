@@ -35,10 +35,39 @@
     "serie": {
       "model": "Serie",
       "namespace": "public"
+    },
+    "user": {
+      "model": "Usuario",
+      "namespace": "auth"
     }
   },
   "domain": {
     "namespaces": {
+      "auth": {
+        "models": {
+          "Usuario": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                }
+              },
+              "namespaceId": "auth",
+              "table": "user"
+            }
+          }
+        }
+      },
       "public": {
         "enum": {
           "GrupoMuscular": {
@@ -294,6 +323,13 @@
                   "codecId": "pg/bool@1",
                   "kind": "scalar"
                 }
+              },
+              "usuarioId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -341,6 +377,22 @@
                   "model": "EjercicioEntrenamiento",
                   "namespace": "public"
                 }
+              },
+              "usuario": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "usuarioId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "auth"
+                }
               }
             },
             "storage": {
@@ -371,6 +423,9 @@
                 },
                 "usaPeso": {
                   "column": "usaPeso"
+                },
+                "usuarioId": {
+                  "column": "usuarioId"
                 }
               },
               "namespaceId": "public",
@@ -722,6 +777,13 @@
                     "precision": 3
                   }
                 }
+              },
+              "usuarioId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -738,6 +800,22 @@
                 "to": {
                   "model": "EjercicioEntrenamiento",
                   "namespace": "public"
+                }
+              },
+              "usuario": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "usuarioId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "auth"
                 }
               }
             },
@@ -766,6 +844,9 @@
                 },
                 "terminadoEn": {
                   "column": "terminadoEn"
+                },
+                "usuarioId": {
+                  "column": "usuarioId"
                 }
               },
               "namespaceId": "public",
@@ -807,9 +888,33 @@
                   "namespaceId": "public",
                   "plane": "domain"
                 }
+              },
+              "usuarioId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
-            "relations": {},
+            "relations": {
+              "usuario": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "usuarioId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "auth"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "detalle": {
@@ -823,6 +928,9 @@
                 },
                 "motivo": {
                   "column": "motivo"
+                },
+                "usuarioId": {
+                  "column": "usuarioId"
                 }
               },
               "namespaceId": "public",
@@ -855,6 +963,13 @@
                   "kind": "scalar"
                 }
               },
+              "usuarioId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "vigenteDesde": {
                 "nullable": false,
                 "type": {
@@ -878,6 +993,22 @@
                   "model": "DiaRutina",
                   "namespace": "public"
                 }
+              },
+              "usuario": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "usuarioId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "auth"
+                }
               }
             },
             "storage": {
@@ -890,6 +1021,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "usuarioId": {
+                  "column": "usuarioId"
                 },
                 "vigenteDesde": {
                   "column": "vigenteDesde"
@@ -1010,6 +1144,32 @@
   },
   "storage": {
     "namespaces": {
+      "auth": {
+        "entries": {
+          "table": {
+            "user": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "control": "external",
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            }
+          }
+        },
+        "id": "auth",
+        "kind": "postgres-schema"
+      },
       "public": {
         "entries": {
           "table": {
@@ -1188,15 +1348,49 @@
                     "value": true
                   },
                   "nullable": false
+                },
+                "usuarioId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
                 }
               },
-              "foreignKeys": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ejercicio_usuarioId_idx_5f01c7d6"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "usuarioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ejercicio"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
               "indexes": [
                 {
-                  "expression": "lower(nombre)",
-                  "name": "ejercicio_nombre_unico_05f93271",
+                  "expression": "\"usuarioId\", lower(nombre)",
+                  "name": "ejercicio_nombre_unico_78c504b0",
                   "prefix": "ejercicio_nombre_unico",
                   "unique": true
+                },
+                {
+                  "columns": [
+                    "usuarioId"
+                  ],
+                  "name": "ejercicio_usuarioId_idx_5f01c7d6",
+                  "prefix": "ejercicio_usuarioId_idx",
+                  "unique": false
                 }
               ],
               "primaryKey": {
@@ -1557,10 +1751,45 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "usuarioId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "entrenamiento_usuarioId_idx_5f01c7d6"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "usuarioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "entrenamiento"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "usuarioId"
+                  ],
+                  "name": "entrenamiento_usuarioId_idx_5f01c7d6",
+                  "prefix": "entrenamiento_usuarioId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -1569,11 +1798,13 @@
               "uniques": [
                 {
                   "columns": [
+                    "usuarioId",
                     "cubreFecha"
                   ]
                 },
                 {
                   "columns": [
+                    "usuarioId",
                     "fecha"
                   ]
                 }
@@ -1617,12 +1848,48 @@
                     "namespaceId": "public",
                     "plane": "storage"
                   }
+                },
+                "usuarioId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "motivo_falta_usuarioId_idx_5f01c7d6"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "usuarioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "motivo_falta"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "usuarioId"
+                  ],
+                  "name": "motivo_falta_usuarioId_idx_5f01c7d6",
+                  "prefix": "motivo_falta_usuarioId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
+                  "usuarioId",
                   "fecha"
                 ]
               },
@@ -1656,14 +1923,49 @@
                   "dataType": "pg/uuid",
                   "nullable": false
                 },
+                "usuarioId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
                 "vigenteDesde": {
                   "codecId": "pg/date-string@1",
                   "dataType": "pg/date",
                   "nullable": false
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "rutina_usuarioId_idx_5f01c7d6"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "usuarioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "rutina"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "usuarioId"
+                  ],
+                  "name": "rutina_usuarioId_idx_5f01c7d6",
+                  "prefix": "rutina_usuarioId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -1672,6 +1974,7 @@
               "uniques": [
                 {
                   "columns": [
+                    "usuarioId",
                     "vigenteDesde"
                   ]
                 }
@@ -1825,7 +2128,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "37b6eaf46f6307df41a53d87868bc79591a738e93f40bac348722f570fea30f1"
+    "storageHash": "0ec5dd836d0ca75a0fc86e59629988e0ba5839aee236948c7f5ab0ed3f29be0d"
   },
   "execution": {
     "executionHash": "1ba7186e464e4fd8f57fdcab104b7def1de334820b0efbf746ac82028007a9bd",

@@ -6,6 +6,7 @@ export type DiaPlaneado = { nombre: string; ejercicios: EjercicioPlaneado[] };
 
 // Todo lo que necesita la pantalla Hoy
 export type Hoy = {
+  usuario: { id: string; nombre: string }; // de quién es
   fecha: Fecha;
   esEjemplo: boolean;
   racha: number;
@@ -21,6 +22,11 @@ export type Hoy = {
     terminado: boolean;
   } | null; // null: hoy no has confirmado ninguna serie
 };
+
+// En el navegador puede quedar lo de ayer o, si entró otra cuenta, lo de otra persona.
+export function esElMismoDia(a: Hoy, b: Hoy): boolean {
+  return a.fecha === b.fecha && a.usuario.id === b.usuario.id;
+}
 
 // Lo que dice la base más lo que llevas hecho en el navegador.
 export function conEntrenamiento(hoy: Hoy, entrenamiento: Entrenamiento, terminado: boolean): Hoy {

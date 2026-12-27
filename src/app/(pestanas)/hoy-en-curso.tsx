@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { diaEnBogota } from "@/lib/fechas";
-import { conEntrenamiento, type Hoy } from "@/lib/hoy";
+import { conEntrenamiento, esElMismoDia, type Hoy } from "@/lib/hoy";
 import { useMemoria } from "./memoria";
 import { PantallaHoy } from "./pantalla-hoy";
 
@@ -24,11 +24,11 @@ export function HoyEnCurso({ hoy }: { hoy: Hoy }) {
     return () => document.removeEventListener("visibilitychange", revisar);
   }, [hoy.fecha, router]);
 
-  const esDeHoy = enCurso?.hoy.fecha === hoy.fecha;
+  const loEmpezaste = enCurso !== null && esElMismoDia(enCurso.hoy, hoy);
 
   return (
     <PantallaHoy
-      hoy={esDeHoy ? conEntrenamiento(hoy, enCurso.entrenamiento, enCurso.terminado) : hoy}
+      hoy={loEmpezaste ? conEntrenamiento(hoy, enCurso.entrenamiento, enCurso.terminado) : hoy}
       alEmpezar={() => despachar({ tipo: "empezar", hoy })}
     />
   );

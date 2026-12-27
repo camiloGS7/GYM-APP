@@ -5,17 +5,21 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "./auth.ts";
 
-// ¿Quien visita tiene una sesión que existe en la base y no ha vencido?
+export type Usuario = { id: string; nombre: string };
+
+// ¿De quién es esta visita? Null si no trae una sesión que exista en la base y no haya vencido.
 // Con "cache" se pregunta una sola vez por visita, aunque varias partes de la pantalla lo necesiten.
-export const haySesion = cache(async () => {
+export const quienVisita = cache(async (): Promise<Usuario | null> => {
   const visita = await headers(); // va primero: al construir la app no hay visita, y de aquí no pasa
-  return (await auth().api.getSession({ headers: visita })) !== null;
+  const sesion = await auth().api.getSession({ headers: visita });
+  return sesion && { id: sesion.user.id, nombre: sesion.user.name };
 });
 
-// La primera línea de todo lo que lea o cambie tus datos. "proxy.ts" ya frena a quien no trae
-// cookie, pero solo aquí se sabe si esa sesión sigue abierta.
-export async function exigirSesion() {
-  if (!(await haySesion())) redirect("/entrar");
+// La primera línea de todo lo que lea o cambie datos. "proxy.ts" ya frena a quien no trae cookie,
+// pero solo aquí se sabe si esa sesión sigue abierta y de quién es. Con el id que devuelve se filtra
+// cada consulta: así nadie ve ni cambia lo de otra cuenta.
+export async function exigirSesion(): Promise<Usuario> {
+  return (await quienVisita()) ?? redirect("/entrar");
 }
 
 const CUATROCIENTOS_DIAS = 400 * 24 * 60 * 60; // lo máximo que un navegador guarda una cookie

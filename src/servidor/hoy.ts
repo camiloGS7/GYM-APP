@@ -7,13 +7,14 @@ import { exigirSesion } from "./sesion";
 
 // Arma la pantalla Hoy con lo que hay en la base. Devuelve null si todavía no tienes rutina.
 export async function leerHoy(): Promise<Hoy | null> {
-  await exigirSesion(); // depende de quien visita, así que lo que sigue nunca se hace al construir la app
+  // Depende de quien visita, así que lo que sigue nunca se hace al construir la app.
+  const usuario = await exigirSesion();
   const hoy = diaEnBogota(new Date());
 
   // Una después de otra, para que las dos usen la conexión que ya abrió la revisión de la sesión.
   // A la vez necesitarían una segunda, y abrirla tarda más que la consulta.
-  const rutinas = await leerRutinas();
-  const entrenamientos = await leerEntrenamientos();
+  const rutinas = await leerRutinas(usuario.id);
+  const entrenamientos = await leerEntrenamientos(usuario.id);
   const diaHoy = planDe(rutinas, hoy);
   if (!diaHoy) return null;
 
@@ -28,6 +29,7 @@ export async function leerHoy(): Promise<Hoy | null> {
   const planFalta = diaFalta && planes.get(diaFalta.id);
 
   return {
+    usuario,
     fecha: hoy,
     esEjemplo: [...rutinas, ...entrenamientos].some(({ esEjemplo }) => esEjemplo),
     racha: contarRacha(registro),
@@ -39,22 +41,25 @@ export async function leerHoy(): Promise<Hoy | null> {
   };
 }
 
-function leerRutinas() {
-  return db.orm.public.Rutina.select("vigenteDesde", "esEjemplo")
+function leerRutinas(usuarioId: string) {
+  return db.orm.public.Rutina.where({ usuarioId })
+    .select("vigenteDesde", "esEjemplo")
     .include("dias", (dias) => dias.select("id", "diaSemana", "nombre", "esDescanso"))
     .orderBy((rutina) => rutina.vigenteDesde.asc())
     .all();
 }
 
 // Un entrenamiento cuenta cuando tiene al menos una serie.
-function leerEntrenamientos() {
-  return db.orm.public.Entrenamiento.select("fecha", "cubreFecha", "esEjemplo")
+function leerEntrenamientos(usuarioId: string) {
+  return db.orm.public.Entrenamiento.where({ usuarioId })
+    .select("fecha", "cubreFecha", "esEjemplo")
     .where((entrenamiento) => entrenamiento.ejercicios.some((ejercicio) => ejercicio.series.some()))
     .all();
 }
 
 // Los ejercicios de esos días, cada uno con sus series de la última vez que lo hiciste,
-// sin importar en qué día de la semana ni con qué rutina.
+// sin importar en qué día de la semana ni con qué rutina. No filtra por persona porque los días ya
+// salieron de tus rutinas, y de ellos solo cuelga lo tuyo.
 async function leerPlanes(ids: string[], hoy: Fecha): Promise<Map<string, DiaPlaneado>> {
   if (ids.length === 0) return new Map();
 

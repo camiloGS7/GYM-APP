@@ -1,6 +1,6 @@
 # Modelo de datos de la versión 1
 
-Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Este documento explica el porqué. El modelo completo, que es el que manda, está en [`src/prisma/contract.prisma`](../src/prisma/contract.prisma).
+Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Ese mismo día se le añadió el dueño de cada dato. Este documento explica el porqué. El modelo completo, que es el que manda, está en [`src/prisma/contract.prisma`](../src/prisma/contract.prisma).
 
 ## Las dos ideas centrales
 
@@ -14,10 +14,23 @@ Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Este documento
 
 **No guardar lo que se puede calcular.** Las faltas, la racha y la última marca salen de estas tablas cuando se necesitan. Si corriges un día pasado, una racha guardada quedaría mal; una calculada se corrige sola.
 
+## De quién es cada dato
+
+`Ejercicio`, `Rutina`, `Entrenamiento` y `MotivoFalta` llevan `usuarioId`, que señala una cuenta. Las otras cuatro tablas no lo repiten: cuelgan de una de esas, y así una fila nunca puede decir dos dueños distintos.
+
+- Lo que no se repite, no se repite dentro de una cuenta. Dos personas pueden tener su propia "Prensa" y entrenar el mismo día.
+- La base no guarda nada sin dueño ni deja borrar una cuenta que tenga datos.
+- La base no sabe quién pregunta. Que nadie vea lo de otra cuenta lo cuida el código: `exigirSesion()` dice quién eres y cada consulta filtra por ese `id`.
+- La base tampoco comprueba que un ejercicio puesto en tu rutina sea tuyo. Eso lo valida el código al guardar.
+
 ## Diagrama
 
 ```mermaid
 erDiagram
+  Usuario ||--o{ Rutina : "dueño de"
+  Usuario ||--o{ Ejercicio : "dueño de"
+  Usuario ||--o{ Entrenamiento : "dueño de"
+  Usuario ||--o{ MotivoFalta : "dueño de"
   Rutina ||--|{ DiaRutina : tiene
   DiaRutina ||--o{ EjercicioRutina : planea
   Ejercicio ||--o{ EjercicioRutina : "está en"
@@ -25,8 +38,12 @@ erDiagram
   Ejercicio |o--o{ EjercicioEntrenamiento : "sustituido en"
   Entrenamiento ||--o{ EjercicioEntrenamiento : incluye
   EjercicioEntrenamiento ||--o{ Serie : registra
+  Usuario {
+    texto id PK
+  }
   Rutina {
-    fecha vigenteDesde UK
+    texto usuarioId FK
+    fecha vigenteDesde UK "por cuenta"
   }
   DiaRutina {
     entero diaSemana
@@ -40,14 +57,16 @@ erDiagram
     entero repsMax
   }
   Ejercicio {
-    texto nombre UK
+    texto usuarioId FK
+    texto nombre UK "por cuenta"
     enum grupo
     decimal saltoKg
     texto nota
   }
   Entrenamiento {
-    fecha fecha UK
-    fecha cubreFecha UK
+    texto usuarioId FK
+    fecha fecha UK "por cuenta"
+    fecha cubreFecha UK "por cuenta"
     instante iniciadoEn
     instante terminadoEn
   }
@@ -65,6 +84,7 @@ erDiagram
     instante confirmadaEn
   }
   MotivoFalta {
+    texto usuarioId PK, FK
     fecha fecha PK
     enum motivo
     texto detalle
@@ -79,7 +99,7 @@ erDiagram
 - `archivadoEn` oculta un ejercicio sin perder su historial. La base impide borrar uno que ya usaste.
 - `saltoKg` es cuánto cambian el peso los botones − y +. Empieza en 2,5.
 - `usaPeso` en falso quita el campo de peso, por ejemplo en dominadas.
-- El nombre no se puede repetir, aunque cambien las mayúsculas.
+- El nombre no se puede repetir en tu cuenta, aunque cambien las mayúsculas.
 
 ### `Rutina`, `DiaRutina` y `EjercicioRutina`
 
@@ -91,7 +111,7 @@ erDiagram
 ### `Entrenamiento`
 
 - `fecha` es el día en que entrenaste y `cubreFecha`, el día programado que cumple. Solo son distintas cuando recuperas una falta.
-- Las dos son únicas: hay como máximo un entrenamiento por día y una falta no se recupera dos veces.
+- Las dos son únicas en cada cuenta: hay como máximo un entrenamiento por día y una falta no se recupera dos veces.
 - `nombre` copia el del plan ("Pierna"), para que el historial no dependa de la rutina.
 - "Empezar entrenamiento" crea la fila, pero el día solo cuenta cuando tiene al menos una serie.
 
@@ -160,14 +180,14 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste, sin imp
 
 ## Datos de ejemplo
 
-`Ejercicio`, `Rutina`, `Entrenamiento` y `MotivoFalta` tienen la marca `esEjemplo`. `pnpm ejemplos` los crea, salvo que ya haya datos tuyos. `pnpm ejemplos:borrar` elimina esas filas y lo que depende de ellas, con dos cuidados:
+`Ejercicio`, `Rutina`, `Entrenamiento` y `MotivoFalta` tienen la marca `esEjemplo`. `pnpm ejemplos` los crea en una cuenta, salvo que ya tenga datos propios. `pnpm ejemplos:borrar` elimina esas filas y lo que depende de ellas, con dos cuidados:
 
 - Un ejercicio de ejemplo que ya está en tu rutina o en un entrenamiento tuyo se queda y pasa a ser tuyo.
 - Si editas algo de ejemplo, también pasa a ser tuyo.
 
 ## Lo que queda fuera
 
-- **Usuarios y sesiones.** Los guarda Better Auth en su propio esquema, `auth`, dentro de la misma base: `user`, `account` (la huella de la contraseña), `session` y `verification`. No están en `contract.prisma`; las crea `scripts/tablas-acceso.ts`. Las tablas de este modelo no llevan `usuarioId` porque la app es para una sola persona; añadirlo después sería una migración.
+- **Usuarios y sesiones.** Los guarda Better Auth en su propio esquema, `auth`, dentro de la misma base: `user`, `account` (la huella de la contraseña), `session` y `verification`. Las crea `scripts/tablas-acceso.ts`. En `contract.prisma` solo se nombra `user`, para poder señalarla desde `usuarioId`, y Prisma nunca la cambia.
 - **Calentamiento, ejercicios por tiempo y libras.** Los descartaste para esta versión.
 - **Agua, avisos y peso corporal.** Llegan en versiones posteriores, cada uno con su tabla.
 
@@ -175,4 +195,5 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste, sin imp
 
 - La primera migración se aplicó desde cero en Neon, con PostgreSQL 18: primero en una rama temporal y después en la base real. Prisma confirma que las tablas coinciden con el modelo.
 - En la rama temporal pasaron 36 comprobaciones: los casos de la tabla anterior, la hora de Bogotá, el reenvío de una serie y los datos inválidos que la base debe rechazar.
+- La segunda migración, la del dueño, se ensayó en una copia de la base real y después se aplicó en ella. El contenido de las ocho tablas quedó idéntico y ninguna fila quedó sin dueño. Con dos cuentas de prueba, cada una ve, crea y borra solo lo suyo.
 - Better Auth 1.7.32 y Prisma 8 funcionan en la misma base sin tocarse, también en Neon. Al crear las tablas de acceso en la base real, las otras ocho quedaron idénticas.

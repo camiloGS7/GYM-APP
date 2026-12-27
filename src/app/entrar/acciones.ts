@@ -1,7 +1,6 @@
 "use server";
 
 import { headers } from "next/headers";
-import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/servidor/auth";
 import { copiarCookies } from "@/servidor/sesion";
@@ -9,9 +8,9 @@ import { variablesPorPoner } from "@/servidor/variables";
 
 const Datos = z.object({ correo: z.email().max(254), contrasena: z.string().min(1).max(128) });
 
-// Devuelve el mensaje de error, o te lleva a Hoy. El mensaje no dice cuál de los dos datos falló:
-// así nadie averigua qué correo tiene la cuenta.
-export async function entrar(_anterior: string | null, formulario: FormData): Promise<string> {
+// Devuelve el mensaje de error, o null si entraste. El mensaje no dice cuál de los dos datos falló:
+// así nadie averigua qué correos tienen cuenta.
+export async function entrar(formulario: FormData): Promise<string | null> {
   const datos = Datos.safeParse(Object.fromEntries(formulario));
   if (!datos.success) return "Escribe tu correo completo y tu contraseña.";
 
@@ -25,7 +24,7 @@ export async function entrar(_anterior: string | null, formulario: FormData): Pr
   }
 
   await copiarCookies(respuesta);
-  redirect("/", RedirectType.replace); // sin dejar esta pantalla en el historial
+  return null;
 }
 
 // Se le entrega a Better Auth como una visita y no como una función, porque solo a las visitas les

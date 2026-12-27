@@ -1,5 +1,5 @@
-// Configuración de Better Auth, la librería que guarda tu usuario, cifra la contraseña y lleva las
-// sesiones. También la usan los comandos de "scripts/", por eso importa con ruta relativa.
+// Configuración de Better Auth, la librería que guarda las cuentas, cifra las contraseñas y lleva
+// las sesiones. También la usan los comandos de "scripts/", por eso importa con ruta relativa.
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { PostgresDialect } from "kysely";
 import { conexiones } from "../prisma/db.ts";
@@ -20,7 +20,7 @@ export const opciones = {
   },
   emailAndPassword: {
     enabled: true,
-    disableSignUp: true, // nadie se registra: tu usuario lo crea "pnpm usuario"
+    disableSignUp: true, // nadie se registra: las cuentas las crea "pnpm usuario"
     minPasswordLength: CONTRASENA_MINIMA,
   },
   // Vence a los 90 días sin usar la app. Cada día que la abres, vuelve a contar.

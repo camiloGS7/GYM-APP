@@ -2,7 +2,7 @@
 
 import { createContext, use, useReducer, type ReactNode } from "react";
 import { empezar, reducir, type Accion, type Entrenamiento } from "@/lib/entrenamiento";
-import type { Hoy } from "@/lib/hoy";
+import { esElMismoDia, type Hoy } from "@/lib/hoy";
 
 // Lo que el navegador recuerda mientras la app está abierta. Al recargar la página se pierde.
 
@@ -32,7 +32,7 @@ function reducirMemoria(memoria: Memoria, accion: AccionMemoria): Memoria {
     const { hoy } = accion;
     const toca = hoy.plan ?? hoy.falta;
     // Si ya lo empezaste hoy, el mismo botón lo continúa.
-    if (!toca || enCurso?.hoy.fecha === hoy.fecha) return memoria;
+    if (!toca || (enCurso && esElMismoDia(enCurso.hoy, hoy))) return memoria;
     const recupera = hoy.plan ? null : hoy.falta?.fecha;
     const entrenamiento = empezar(toca.nombre, toca.ejercicios, recupera);
     return { ...memoria, enCurso: { hoy, entrenamiento, terminado: false } };

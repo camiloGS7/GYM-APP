@@ -1,14 +1,17 @@
-// Crea tu usuario. Si ya existe, lo reemplaza: así cambias el correo o una contraseña olvidada.
+// Crea una cuenta, o cambia el nombre, el correo o la contraseña de una que ya existe.
 //   pnpm usuario
 //
-// Es la única forma de tener cuenta, porque la app no tiene registro. La contraseña la escribes tú
-// aquí y no se ve; en la base queda solo su huella, de la que no se puede volver atrás.
+// Es la única forma, porque la app no tiene registro. Cada cuenta ve solo sus datos, y cambiarla no
+// los toca. La contraseña la escribes tú aquí y no se ve; en la base queda solo su huella, de la que
+// no se puede volver atrás.
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { betterAuth } from "better-auth";
 import { z } from "zod";
 import { conexiones } from "../src/prisma/db.ts";
 import { CONTRASENA_MINIMA, opciones, secreto } from "../src/servidor/auth.ts";
+
+type Cuenta = { id: string; name: string; email: string };
 
 let oculto = false; // mientras escribes la contraseña
 const pantalla = new Writable({
@@ -23,50 +26,91 @@ terminal.on("SIGINT", () => {
   process.exit(1);
 });
 
-// Repite la pregunta hasta que la respuesta sirva.
-async function preguntar(pregunta: string, regla: z.ZodType<string>, { secreta = false } = {}) {
+// Repite la pregunta hasta que la respuesta sirva. Si trae "igual", Enter deja lo que ya estaba.
+async function preguntar(
+  pregunta: string,
+  regla: z.ZodType<string>,
+  { secreta = false, igual }: { secreta?: boolean; igual?: string } = {},
+) {
   for (;;) {
     if (secreta) process.stdout.write(pregunta);
     oculto = secreta;
     const respuesta = await terminal.question(secreta ? "" : pregunta);
     oculto = false;
     if (secreta) console.log();
-    const { success, error } = regla.safeParse(respuesta);
-    if (success) return respuesta;
+    if (respuesta === "" && igual !== undefined) return igual;
+    const { success, data, error } = regla.safeParse(respuesta);
+    if (success) return data;
     console.log(`  ${error.issues[0].message}`);
   }
 }
 
-async function crearUsuario() {
+// La cuenta que vas a cambiar, o undefined si vas a crear una
+async function elegir(cuentas: Cuenta[]): Promise<Cuenta | undefined> {
+  if (cuentas.length === 0) return undefined;
+  console.log("Cuentas:");
+  for (const [i, { name, email }] of cuentas.entries()) console.log(`  ${i + 1}. ${name} (${email})`);
+  const numeros = cuentas.map((_, i) => `${i + 1}`);
+  const respuesta = await preguntar(
+    "Escribe el número de la que quieres cambiar, o «nueva» para crear otra: ",
+    z.string().trim().toLowerCase().pipe(z.enum([...numeros, "nueva"], "Escribe un número de la lista, o «nueva».")),
+  );
+  return cuentas[numeros.indexOf(respuesta)];
+}
+
+async function principal() {
   // La misma configuración de la app, pero con el registro abierto solo mientras corre este comando.
   const { api, $context } = betterAuth({
     ...opciones,
     secret: secreto(),
     emailAndPassword: { ...opciones.emailAndPassword, disableSignUp: false, autoSignIn: false },
   });
-  await $context; // si la configuración está mal, falla aquí y no después de borrar
+  const { internalAdapter, password } = await $context;
 
-  const { rows } = await conexiones.query<{ email: string }>(`select email from auth."user"`);
-  if (rows[0]) {
-    console.log(`Ya hay un usuario, ${rows[0].email}. Lo que escribas ahora lo reemplaza y cierra todas sus sesiones.`);
-    console.log("Para dejarlo como está, pulsa Ctrl + C.\n");
-  }
-
-  const correo = await preguntar("Correo: ", z.email("Ese correo no es válido."));
-  const contrasena = await preguntar(
-    `Contraseña, de ${CONTRASENA_MINIMA} caracteres o más (no se ve al escribirla): `,
-    z.string().min(CONTRASENA_MINIMA, `Debe tener al menos ${CONTRASENA_MINIMA} caracteres.`).max(128, "Máximo 128 caracteres."),
-    { secreta: true },
+  const { rows: cuentas } = await conexiones.query<Cuenta>(
+    `select id, name, email from auth."user" order by "createdAt"`,
   );
-  await preguntar("Repítela: ", z.literal(contrasena, "No es igual a la anterior."), { secreta: true });
+  const cuenta = await elegir(cuentas);
+  const actual = (valor?: string) => (valor ? ` [${valor}]` : "");
+  console.log(cuenta ? "\nPulsa Enter en lo que quieras dejar igual." : "\nCuenta nueva: empieza vacía y solo ve lo suyo.");
 
-  await conexiones.query(`delete from auth."user"`); // con él se van su contraseña y sus sesiones
-  await api.signUpEmail({ body: { name: correo, email: correo, password: contrasena } });
-  console.log(`\nListo. Ya puedes entrar a la app con ${correo}.`);
+  const nombre = await preguntar(
+    `Nombre, para el saludo${actual(cuenta?.name)}: `,
+    z.string().trim().min(1, "Escribe un nombre.").max(20, "Máximo 20 caracteres, para que quepa en el saludo."),
+    { igual: cuenta?.name },
+  );
+  const ajenos = cuentas.filter(({ id }) => id !== cuenta?.id).map(({ email }) => email);
+  const correo = await preguntar(
+    `Correo${actual(cuenta?.email)}: `,
+    z
+      .email("Ese correo no es válido.")
+      .toLowerCase()
+      .refine((escrito) => !ajenos.includes(escrito), "Ya hay otra cuenta con ese correo."),
+    { igual: cuenta?.email },
+  );
+  const contrasena = await preguntar(
+    `Contraseña${cuenta ? " nueva" : ""}, de ${CONTRASENA_MINIMA} caracteres o más (no se ve al escribirla): `,
+    z.string().min(CONTRASENA_MINIMA, `Debe tener al menos ${CONTRASENA_MINIMA} caracteres.`).max(128, "Máximo 128 caracteres."),
+    { secreta: true, igual: cuenta && "" },
+  );
+  if (contrasena) await preguntar("Repítela: ", z.literal(contrasena, "No es igual a la anterior."), { secreta: true });
+
+  if (!cuenta) {
+    await api.signUpEmail({ body: { name: nombre, email: correo, password: contrasena } });
+  } else {
+    // El id no cambia, y con él siguen siendo suyos la rutina y los entrenamientos.
+    await internalAdapter.updateUser(cuenta.id, { name: nombre, email: correo });
+    if (contrasena) {
+      await internalAdapter.updatePassword(cuenta.id, await password.hash(contrasena));
+      await internalAdapter.deleteUserSessions(cuenta.id);
+    }
+  }
+  console.log(`\nListo. ${nombre} entra a la app con ${correo}.`);
+  if (cuenta && contrasena) console.log("Sus sesiones se cerraron: hay que entrar otra vez, con la contraseña nueva.");
 }
 
 try {
-  await crearUsuario();
+  await principal();
 } catch (error) {
   const faltanTablas = error instanceof Error && "code" in error && error.code === "42P01";
   console.error(faltanTablas ? "Faltan las tablas de acceso. Ejecuta primero «pnpm db:migrar»." : error);
