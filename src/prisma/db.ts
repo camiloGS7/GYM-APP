@@ -1,9 +1,11 @@
+import { Socket } from "node:net";
 import postgres from "@prisma/orm-postgres/runtime";
 import { contractFromJson } from "@prisma/orm-postgres/static";
+import { Pool } from "pg";
 import type { Contract } from "./contract";
 import contractJson from "./contract.json" with { type: "json" };
 
-// Si en 10 segundos la base no conecta o no contesta, es mejor mostrar el error que esperar.
+// Si la base pasa 10 segundos en silencio, es mejor mostrar el error que esperar.
 const LIMITE = 10_000;
 
 function direccion() {
@@ -14,17 +16,31 @@ function direccion() {
     return undefined;
   }
   const url = new URL(valor);
-  url.searchParams.set("query_timeout", String(LIMITE));
   // Neon la entrega con sslmode=require. Con verify-full, además de cifrar, se comprueba que el
   // servidor sea de verdad Neon. Hoy pg hace lo mismo con los dos, pero avisa que va a cambiar.
   if (url.searchParams.get("sslmode") === "require") url.searchParams.set("sslmode", "verify-full");
   return url.href;
 }
 
-// Un solo cliente para toda la app: reutiliza las conexiones en vez de abrir una por visita.
+// El límite va en la conexión y no en cada consulta: la que se queda muda se cierra, y así la reserva
+// no se la presta a la siguiente visita.
+function conLimite() {
+  const conexion = new Socket();
+  return conexion.setTimeout(LIMITE, () => conexion.destroy(new Error("La base no contestó a tiempo.")));
+}
+
+// Una sola reserva de conexiones para toda la app: las reutiliza en vez de abrir una por visita.
 // Se conecta en la primera consulta, así que construir la app no necesita la base.
-export const db = postgres({
-  contract: contractFromJson<Contract>(contractJson),
-  url: direccion(),
-  poolOptions: { connectionTimeoutMillis: LIMITE },
+export const conexiones = new Pool({
+  connectionString: direccion(),
+  connectionTimeoutMillis: LIMITE,
+  idleTimeoutMillis: LIMITE - 1_000, // la que nadie usa se cierra antes de llegar al límite
+  stream: conLimite,
 });
+
+// Cuando una conexión se corta, su consulta ya falla por su lado y la reserva abre otra. Sin estas
+// líneas, Node además lo toma por un error que nadie atendió, y eso puede cerrar la app.
+conexiones.on("error", () => {});
+conexiones.on("connect", (conexion) => conexion.on("error", () => {}));
+
+export const db = postgres({ contract: contractFromJson<Contract>(contractJson), pg: conexiones });

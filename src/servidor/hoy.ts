@@ -1,16 +1,19 @@
 import "server-only"; // si una pantalla del navegador lo importa, la app no se construye
-import { io } from "next/cache";
 import { contarRacha, faltaPorRecuperar, planDe, semanaDe } from "@/lib/asistencia";
 import { diaEnBogota, sumarDias, type Fecha } from "@/lib/fechas";
 import type { DiaPlaneado, Hoy } from "@/lib/hoy";
 import { db } from "@/prisma/db";
+import { exigirSesion } from "./sesion";
 
 // Arma la pantalla Hoy con lo que hay en la base. Devuelve null si todavía no tienes rutina.
 export async function leerHoy(): Promise<Hoy | null> {
-  await io(); // lo que sigue se hace en cada visita, nunca al construir la app
+  await exigirSesion(); // depende de quien visita, así que lo que sigue nunca se hace al construir la app
   const hoy = diaEnBogota(new Date());
 
-  const [rutinas, entrenamientos] = await Promise.all([leerRutinas(), leerEntrenamientos()]);
+  // Una después de otra, para que las dos usen la conexión que ya abrió la revisión de la sesión.
+  // A la vez necesitarían una segunda, y abrirla tarda más que la consulta.
+  const rutinas = await leerRutinas();
+  const entrenamientos = await leerEntrenamientos();
   const diaHoy = planDe(rutinas, hoy);
   if (!diaHoy) return null;
 

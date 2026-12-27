@@ -1,0 +1,104 @@
+.entrar {
+  width: 100%;
+  max-width: 432px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  /* En una pantalla baja, o acostada, el contenido sube */
+  padding: calc(env(safe-area-inset-top) + min(100px, 12dvh)) 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 24px;
+  border-radius: var(--radio);
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.formulario label {
+  display: block;
+  margin-bottom: 8px;
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+.caja {
+  display: flex;
+  height: 56px;
+  overflow: hidden;
+  border: 1px solid var(--texto-tenue);
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+}
+
+.caja:has([aria-invalid="true"]) {
+  border-color: var(--error);
+}
+
+.caja:has(input:focus-visible) {
+  outline: 2px solid var(--texto);
+  outline-offset: 1px;
+}
+
+.caja input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 16px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit; /* con menos de 16px, el iPhone acerca la página al tocar el campo */
+}
+
+/* Al completar solo, el navegador pinta el campo de claro y no deja cambiarlo: se tapa por dentro */
+.caja input:autofill {
+  box-shadow: inset 0 0 0 100px var(--tarjeta);
+  -webkit-text-fill-color: var(--texto);
+}
+
+.ojo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  color: var(--texto-suave);
+}
+
+.ojo:focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--radio);
+}
+
+.error {
+  color: var(--error);
+  font: var(--letra-apoyo);
+}
+
+/* Mientras vuelve a preguntar, el error anterior ya no aplica */
+.formulario[aria-busy="true"] .error {
+  visibility: hidden;
+}
+
+.enviar {
+  margin-top: 8px;
+}
+
+@media (min-width: 1024px) {
+  .entrar {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+}

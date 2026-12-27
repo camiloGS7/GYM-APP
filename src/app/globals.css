@@ -17,6 +17,8 @@
   /* El acento, apagado: fondo de una serie ya hecha */
   --serie-hecha: #3d3618;
 
+  --error: #ff6b5e;
+
   --radio: 16px;
   --rebote: 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
 

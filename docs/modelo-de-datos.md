@@ -167,7 +167,7 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste, sin imp
 
 ## Lo que queda fuera
 
-- **Usuarios y sesiones.** Los guarda Better Auth en su propio esquema, `auth`, dentro de la misma base. Las tablas de este modelo no llevan `usuarioId` porque la app es para una sola persona; añadirlo después sería una migración.
+- **Usuarios y sesiones.** Los guarda Better Auth en su propio esquema, `auth`, dentro de la misma base: `user`, `account` (la huella de la contraseña), `session` y `verification`. No están en `contract.prisma`; las crea `scripts/tablas-acceso.ts`. Las tablas de este modelo no llevan `usuarioId` porque la app es para una sola persona; añadirlo después sería una migración.
 - **Calentamiento, ejercicios por tiempo y libras.** Los descartaste para esta versión.
 - **Agua, avisos y peso corporal.** Llegan en versiones posteriores, cada uno con su tabla.
 
@@ -175,4 +175,4 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste, sin imp
 
 - La primera migración se aplicó desde cero en Neon, con PostgreSQL 18: primero en una rama temporal y después en la base real. Prisma confirma que las tablas coinciden con el modelo.
 - En la rama temporal pasaron 36 comprobaciones: los casos de la tabla anterior, la hora de Bogotá, el reenvío de una serie y los datos inválidos que la base debe rechazar.
-- Better Auth 1.7.32 y Prisma 8 funcionan en la misma base sin tocarse. Falta repetirlo en Neon cuando llegue el inicio de sesión.
+- Better Auth 1.7.32 y Prisma 8 funcionan en la misma base sin tocarse, también en Neon. Al crear las tablas de acceso en la base real, las otras ocho quedaron idénticas.

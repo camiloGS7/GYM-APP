@@ -25,6 +25,20 @@ const TRAZOS = {
   chinche: <path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" />,
   lapiz: <path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8.5 19z" />,
   recargar: <path d="M18.6 14.5a7 7 0 1 1-1.65-7.45L20 10M20 5v5h-5" />,
+  salir: <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
+  ojo: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  ojoTachado: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M4 20L20 4" />
+    </>
+  ),
 };
 
 export type NombreIcono = keyof typeof TRAZOS;

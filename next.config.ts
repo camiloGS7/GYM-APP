@@ -7,6 +7,21 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // El botón de Next.js en desarrollo tapa la pestaña Hoy. Los errores se siguen viendo.
   devIndicators: false,
+  // No anuncia con qué está hecha la app.
+  poweredByHeader: false,
+  headers: async () => [
+    {
+      source: "/:ruta*",
+      headers: [
+        // Ninguna otra página puede mostrar la app por dentro para que toques sus botones sin saberlo.
+        { key: "X-Frame-Options", value: "DENY" },
+        // El navegador respeta el tipo de cada archivo en vez de adivinarlo.
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        // Al salir hacia otra página, no le cuenta de cuál vienes.
+        { key: "Referrer-Policy", value: "same-origin" },
+      ],
+    },
+  ],
 };
 
 export default nextConfig;

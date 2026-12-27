@@ -1,0 +1,91 @@
+"use client";
+
+import { startTransition, useActionState, useId, useState, type SubmitEvent } from "react";
+import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
+import { Icono } from "@/componentes/icono";
+import { entrar } from "./acciones";
+import estilos from "./entrar.module.css";
+
+async function intentar(anterior: string | null, datos: FormData) {
+  try {
+    return await entrar(anterior, datos);
+  } catch (error) {
+    unstable_rethrow(error); // el salto a Hoy también llega por aquí, y ese es de Next.js
+    if (unstable_isUnrecognizedActionError(error)) {
+      window.location.reload(); // se publicó otra versión de la app con esta pantalla abierta
+      return null;
+    }
+    return "No hay conexión. Revisa tu señal e inténtalo otra vez.";
+  }
+}
+
+export function Formulario() {
+  const [error, enviar, enviando] = useActionState(intentar, null);
+  const [visible, setVisible] = useState(false);
+  const id = useId();
+
+  // React vacía los campos al terminar una acción. Llamándola así se quedan, y puedes corregir la
+  // contraseña en vez de escribirla otra vez.
+  function alEnviar(evento: SubmitEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (enviando) return;
+    const datos = new FormData(evento.currentTarget);
+    setVisible(false);
+    startTransition(() => enviar(datos));
+  }
+
+  const campo = { required: true, "aria-invalid": error !== null, "aria-describedby": error ? `${id}-error` : undefined };
+
+  return (
+    <form className={estilos.formulario} action={enviar} onSubmit={alEnviar} aria-busy={enviando}>
+      <div>
+        <label htmlFor={`${id}-correo`}>Correo</label>
+        <div className={estilos.caja}>
+          <input
+            {...campo}
+            id={`${id}-correo`}
+            name="correo"
+            type="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor={`${id}-contrasena`}>Contraseña</label>
+        <div className={estilos.caja}>
+          <input
+            {...campo}
+            id={`${id}-contrasena`}
+            name="contrasena"
+            type={visible ? "text" : "password"}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+          />
+          <button type="button" className={`${estilos.ojo} pulsable`} onClick={() => setVisible(!visible)}>
+            <Icono nombre={visible ? "ojoTachado" : "ojo"} />
+            <span className="oculto">{visible ? "Ocultar" : "Mostrar"} contraseña</span>
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <p role="alert" id={`${id}-error`} className={estilos.error}>
+          {error}
+        </p>
+      )}
+
+      {/* No se desactiva al enviar: perdería el foco de quien usa teclado o lector de pantalla */}
+      <button className={`${estilos.enviar} boton pulsable`} aria-disabled={enviando}>
+        {enviando ? "Entrando…" : "Entrar"}
+      </button>
+    </form>
+  );
+}

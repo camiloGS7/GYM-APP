@@ -2,7 +2,7 @@
 
 App personal para registrar entrenamientos. Se instala en el iPhone y también funciona en el computador.
 
-Todavía no tiene inicio de sesión ni guarda lo que confirmas: muestra datos de ejemplo.
+Tiene inicio de sesión para una sola persona. Todavía no guarda lo que confirmas: muestra datos de ejemplo.
 
 ## Empezar
 
@@ -10,8 +10,10 @@ Hace falta Node 24, pnpm (`npm install -g pnpm@latest`) y una base de datos Post
 
 1. `pnpm install` instala las dependencias.
 2. `npm install -g neon@latest` y luego `neon link`. Pregunta el proyecto y la rama, y escribe las direcciones de la base en `.env.local`. Sin Neon, copia `.env.example` con ese nombre y complétalo.
-3. Si la base está vacía, `pnpm db:migrar` crea las tablas y `pnpm ejemplos` les pone datos de ejemplo.
-4. `pnpm dev` abre la app en http://localhost:3000.
+3. En `.env.local` añade `BETTER_AUTH_SECRET`. `.env.example` dice cómo crear el valor.
+4. Si la base está vacía, `pnpm db:migrar` crea las tablas y `pnpm ejemplos` les pone datos de ejemplo.
+5. `pnpm usuario` crea tu cuenta: pide el correo y la contraseña en la terminal.
+6. `pnpm dev` abre la app en http://localhost:3000.
 
 ## Comandos
 
@@ -22,6 +24,7 @@ Hace falta Node 24, pnpm (`npm install -g pnpm@latest`) y una base de datos Post
 | `pnpm lint` | Buscar errores en el código |
 | `pnpm build` | Construir la versión de producción; también revisa los tipos |
 | `pnpm start` | Abrir la versión construida |
+| `pnpm usuario` | Crear tu usuario, o cambiar el correo o la contraseña |
 | `pnpm ejemplos` | Crear los datos de ejemplo, o rehacerlos con las fechas de hoy |
 | `pnpm ejemplos:borrar` | Borrar los ejemplos sin tocar lo tuyo |
 | `pnpm db:generar`, `db:planear` y `db:migrar` | Cambiar el modelo de datos, como se explica abajo |
@@ -29,15 +32,27 @@ Hace falta Node 24, pnpm (`npm install -g pnpm@latest`) y una base de datos Post
 ## Dónde está cada cosa
 
 - `src/app`: las páginas. Cada carpeta es una dirección; las que llevan paréntesis solo agrupan.
+- `src/proxy.ts`: el portero. Decide qué se puede abrir sin sesión.
 - `src/app/globals.css`: colores, letra y medidas.
 - `src/app/icon.svg`: el icono. De él salen los PNG de `public` y `src/app/apple-icon.png`.
 - `src/componentes`: piezas que comparten varias páginas.
 - `src/lib`: las reglas, sin interfaz ni base de datos. Cada archivo `.test.ts` prueba al que tiene al lado.
-- `src/servidor`: lo que consulta la base. Nunca llega al navegador.
+- `src/servidor`: lo que consulta la base y comprueba la sesión. Nunca llega al navegador.
 - `src/prisma`: el modelo de datos (`contract.prisma`), los tipos que salen de él y la conexión.
 - `migrations`: los cambios que ha tenido la base, en orden.
-- `scripts/ejemplos.ts`: crea y borra los datos de ejemplo.
+- `scripts`: lo que hacen `pnpm usuario`, `pnpm ejemplos` y la segunda parte de `pnpm db:migrar`.
 - `docs/modelo-de-datos.md`: por qué el modelo es así.
+
+## La sesión
+
+La app no tiene registro. La única cuenta es la que crea `pnpm usuario`, y para cambiar el correo o una contraseña olvidada se vuelve a correr.
+
+Al entrar, la base guarda una sesión y tu navegador recibe una cookie firmada. Desde ahí hay dos controles:
+
+1. `src/proxy.ts` revisa la firma de la cookie en cada visita, sin ir a la base. Sin ella, te lleva a la pantalla para entrar. Una página nueva queda protegida sin hacer nada.
+2. `exigirSesion()` pregunta a la base si la sesión sigue abierta. **Toda función que lea o cambie datos empieza por ahí**, porque el portero no ve si una sesión se cerró, y una acción se puede llamar también desde una página abierta.
+
+La sesión vence a los 90 días sin usar la app. «Cerrar sesión», en Ajustes, solo cierra la de ese dispositivo. `pnpm usuario` las cierra todas, y cambiar `BETTER_AUTH_SECRET` también.
 
 ## La base de datos
 
@@ -45,6 +60,8 @@ Hace falta Node 24, pnpm (`npm install -g pnpm@latest`) y una base de datos Post
 
 - `DATABASE_URL` es la de la app. Pasa por un intermediario que reparte las conexiones.
 - `DATABASE_URL_UNPOOLED` es la directa, para las migraciones.
+
+Ahí viven dos grupos de tablas. Las de los entrenamientos las maneja Prisma. Las del usuario y las sesiones, en el esquema `auth`, las maneja Better Auth. `pnpm db:migrar` pone al día las dos.
 
 ### Cambiar el modelo
 
@@ -60,12 +77,14 @@ Una migración que ya se aplicó no se edita ni se borra. Para corregirla se cre
 1. En el computador: `pnpm build` y después `pnpm start --port 3001`.
 2. Con el iPhone en la misma red, abre en Safari `http://IP:3001`. La IP del computador es la «Dirección IPv4» que muestra `ipconfig`.
 
+Así la contraseña viaja sin cifrar por esa red, porque la dirección es `http`. Hazlo solo en la de tu casa.
+
 ## Publicar en Railway
 
-Hasta que exista el inicio de sesión, cualquiera con la dirección podría ver la app.
-
 1. En https://railway.com/new elige **Deploy from GitHub repo** y este repositorio.
-2. Abre el servicio y, en **Variables**, añade `DATABASE_URL` con el valor de `.env.local`.
+2. Abre el servicio y, en **Variables**, añade:
+   - `DATABASE_URL`, con el valor de `.env.local`.
+   - `BETTER_AUTH_SECRET`, con uno nuevo. Tu usuario es el mismo, porque está en la base.
 3. En **Settings**:
    - Elige la región US East (Virginia), la más cercana a Bogotá y a la base.
    - Añade un healthcheck de tipo HTTP con la ruta `/salud`.
@@ -78,3 +97,4 @@ Después, cada `git push` a `main` publica la versión nueva. Railway mantiene l
 1. Abre la dirección pública en Safari.
 2. Toca Compartir y luego Agregar a Inicio.
 3. Deja activado «Abrir como app web» y toca Agregar.
+4. Ábrela desde el icono. Es normal que pida entrar otra vez, porque la app instalada guarda su sesión aparte de Safari.

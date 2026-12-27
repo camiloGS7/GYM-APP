@@ -15,7 +15,8 @@
     "test": "vitest run",
     "db:generar": "prisma contract emit",
     "db:planear": "prisma migration plan",
-    "db:migrar": "prisma db migrate",
+    "db:migrar": "prisma db migrate && node --env-file-if-exists=.env.local scripts/tablas-acceso.ts",
+    "usuario": "node --env-file=.env.local scripts/usuario.ts",
     "ejemplos": "node --env-file=.env.local scripts/ejemplos.ts crear",
     "ejemplos:borrar": "node --env-file=.env.local scripts/ejemplos.ts borrar"
   },
@@ -25,12 +26,15 @@
     "@prisma/orm-postgres": "8.0.1",
     "@prisma/orm-target-postgres": "8.0.1",
     "@prisma/orm-toolchain": "8.0.1",
+    "better-auth": "1.7.32",
+    "kysely": "0.29.10",
     "motion": "15.0.3",
     "next": "16.5.3",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "temporal-polyfill": "1.0.9"
+    "temporal-polyfill": "1.0.9",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@neon/config": "1.20.0",

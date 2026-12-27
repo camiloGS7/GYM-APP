@@ -7,7 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { and, or } from "@prisma/orm-postgres/orm-client";
 import { diaDeLaSemana, diaEnBogota, lunesDe, sumarDias, type Fecha } from "../src/lib/fechas.ts";
-import { db } from "../src/prisma/db.ts";
+import { conexiones, db } from "../src/prisma/db.ts";
 
 type Tablas = typeof db.orm.public;
 
@@ -196,5 +196,5 @@ try {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
 } finally {
-  await db.close();
+  await conexiones.end();
 }

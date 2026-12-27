@@ -1,8 +1,11 @@
 # Tres complementos de ESLint funcionan con la versión 10, pero aún no lo declaran.
 # Lo documenta Next.js. Cuando lo declaren, esta regla sobra.
+# Better Auth pide Prisma 7 o anterior, pero solo para su adaptador de Prisma, que aquí no se usa.
 peerDependencyRules:
   allowedVersions:
     eslint: "10"
+    better-auth>prisma: "8"
+    "@better-auth/prisma-adapter>prisma": "8"
 
 # pnpm no deja que un paquete ejecute código al instalarse si no se le autoriza.
 # esbuild llega con el comando de Prisma y funciona sin hacerlo.
