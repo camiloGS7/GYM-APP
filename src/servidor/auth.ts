@@ -3,6 +3,7 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { PostgresDialect } from "kysely";
 import { conexiones } from "../prisma/db.ts";
+import { variable } from "./variables.ts";
 
 const MINUTO = 60;
 const DIA = 24 * 60 * MINUTO;
@@ -36,8 +37,8 @@ export const opciones = {
 
 // Con él se firman las cookies: quien lo tenga puede fabricar una.
 export function secreto() {
-  const valor = process.env.BETTER_AUTH_SECRET ?? "";
-  if (valor.length < 32) throw new Error("BETTER_AUTH_SECRET falta o es muy corto: nadie puede entrar.");
+  const valor = variable("BETTER_AUTH_SECRET");
+  if (!valor) throw new Error("BETTER_AUTH_SECRET falta o es muy corto: nadie puede entrar.");
   return valor;
 }
 

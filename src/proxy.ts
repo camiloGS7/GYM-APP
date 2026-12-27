@@ -1,6 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { constantTimeEqual, makeSignature } from "better-auth/crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { variable } from "./servidor/variables";
 
 // El portero: pasa por aquí toda visita antes de llegar a una pantalla. Lo que no está en esta
 // lista pide sesión, así que una pantalla nueva nace protegida.
@@ -30,7 +31,7 @@ export async function proxy(visita: NextRequest) {
 // rápido. Si esa sesión sigue abierta lo comprueba "exigirSesion", junto a los datos.
 async function traeCookieFirmada(visita: NextRequest) {
   const cookie = getSessionCookie(visita);
-  const secreto = process.env.BETTER_AUTH_SECRET;
+  const secreto = variable("BETTER_AUTH_SECRET");
   if (!cookie || !secreto) return false;
   const punto = cookie.lastIndexOf(".");
   return constantTimeEqual(cookie.slice(punto + 1), await makeSignature(cookie.slice(0, punto), secreto));

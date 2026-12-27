@@ -2,6 +2,7 @@ import { Socket } from "node:net";
 import postgres from "@prisma/orm-postgres/runtime";
 import { contractFromJson } from "@prisma/orm-postgres/static";
 import { Pool } from "pg";
+import { variable } from "../servidor/variables.ts";
 import type { Contract } from "./contract";
 import contractJson from "./contract.json" with { type: "json" };
 
@@ -9,8 +10,8 @@ import contractJson from "./contract.json" with { type: "json" };
 const LIMITE = 10_000;
 
 function direccion() {
-  const valor = process.env.DATABASE_URL ?? "";
-  if (!URL.canParse(valor)) {
+  const valor = variable("DATABASE_URL");
+  if (!valor) {
     // Solo avisa, porque para construir la app no hace falta. No muestra el valor: lleva la clave.
     console.warn("DATABASE_URL falta o no es una dirección válida: la app no podrá leer la base.");
     return undefined;

@@ -5,6 +5,7 @@ import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/servidor/auth";
 import { copiarCookies } from "@/servidor/sesion";
+import { variablesPorPoner } from "@/servidor/variables";
 
 const Datos = z.object({ correo: z.email().max(254), contrasena: z.string().min(1).max(128) });
 
@@ -17,7 +18,11 @@ export async function entrar(_anterior: string | null, formulario: FormData): Pr
   const respuesta = await pedirSesion(datos.data);
   if (respuesta?.status === 401) return "El correo y la contraseña no coinciden. Revísalos e inténtalo otra vez.";
   if (respuesta?.status === 429) return "Demasiados intentos seguidos. Espera un minuto e inténtalo otra vez.";
-  if (!respuesta?.ok) return "No se pudo comprobar tu cuenta. Espera un momento e inténtalo otra vez.";
+  if (!respuesta?.ok) {
+    return variablesPorPoner().length > 0
+      ? "Falta una variable en el servidor o está mal escrita. Abre /salud para ver cuál."
+      : "No se pudo comprobar tu cuenta. Espera un momento e inténtalo otra vez.";
+  }
 
   await copiarCookies(respuesta);
   redirect("/", RedirectType.replace); // sin dejar esta pantalla en el historial

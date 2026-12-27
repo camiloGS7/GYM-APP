@@ -82,15 +82,17 @@ Así la contraseña viaja sin cifrar por esa red, porque la dirección es `http`
 ## Publicar en Railway
 
 1. En https://railway.com/new elige **Deploy from GitHub repo** y este repositorio.
-2. Abre el servicio y, en **Variables**, añade:
-   - `DATABASE_URL`, con el valor de `.env.local`.
-   - `BETTER_AUTH_SECRET`, con uno nuevo. Tu usuario es el mismo, porque está en la base.
+2. Abre el servicio y, en **Variables**, añade estas dos y pulsa **Deploy**:
+   - `DATABASE_URL`, con el valor de `.env.local`, sin las comillas.
+   - `BETTER_AUTH_SECRET`, con uno nuevo, creado como dice `.env.example`. Tu usuario es el mismo, porque está en la base.
 3. En **Settings**:
    - Elige la región US East (Virginia), la más cercana a Bogotá y a la base.
    - Añade un healthcheck de tipo HTTP con la ruta `/salud`.
    - En **Networking**, pulsa **Generate Domain** para crear la dirección pública.
 
-Después, cada `git push` a `main` publica la versión nueva. Railway mantiene la anterior hasta que `/salud` responde en la nueva. Las migraciones no van incluidas: se aplican antes, con `pnpm db:migrar`.
+Si falta una variable o está mal escrita, `/salud` responde con un error que dice cuál. Con el healthcheck, esa versión no se publica y el motivo queda en sus **Deploy Logs**.
+
+Después, cada `git push` a `main` publica la versión nueva. Railway mantiene la anterior hasta que `/salud` responde bien en la nueva. Las migraciones no van incluidas: se aplican antes, con `pnpm db:migrar`.
 
 ## Instalar en el iPhone
 
