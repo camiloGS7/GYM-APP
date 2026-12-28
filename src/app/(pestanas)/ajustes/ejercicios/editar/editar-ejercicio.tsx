@@ -55,13 +55,17 @@ export function EditarEjercicio() {
 function Archivar({ ejercicio: { id, nombre, archivado } }: { ejercicio: Ejercicio }) {
   const { semana } = useAjustes();
   const { despachar } = useMemoria();
-  const { guardando, fallo, guardar } = useGuardar();
+  const { guardando, esperando, fallo, guardar } = useGuardar();
   const [confirmando, setConfirmando] = useState(false);
   const dias = semana
     .filter(({ esDescanso, ejercicios }) => !esDescanso && ejercicios.some(({ ejercicioId }) => ejercicioId === id))
     .map(({ diaSemana }) => `el ${nombreDelDia(diaSemana)}`);
 
   useAlSalir(() => setConfirmando(false));
+
+  function cerrar() {
+    if (!guardando || esperando) setConfirmando(false);
+  }
 
   function archivar() {
     guardar(async () => {
@@ -85,7 +89,7 @@ function Archivar({ ejercicio: { id, nombre, archivado } }: { ejercicio: Ejercic
         Archivar sin perder su historial
       </button>
       {!confirmando && <MensajeDeFallo fallo={fallo} />}
-      <Hoja abierta={confirmando} alCerrar={() => !guardando && setConfirmando(false)} titulo={`¿Archivar ${nombre}?`}>
+      <Hoja abierta={confirmando} alCerrar={cerrar} titulo={`¿Archivar ${nombre}?`}>
         <p className="apoyo">
           Está en tu rutina {unirConY(dias)}, y saldrá de ahí. Lo que ya hiciste con él se conserva, y puedes
           recuperarlo cuando quieras.
@@ -95,12 +99,8 @@ function Archivar({ ejercicio: { id, nombre, archivado } }: { ejercicio: Ejercic
           <button type="button" className="boton pulsable" onClick={archivar} aria-disabled={guardando}>
             {guardando ? "Archivando…" : "Archivar"}
           </button>
-          <button
-            type="button"
-            className="boton secundario pulsable"
-            onClick={() => !guardando && setConfirmando(false)}
-          >
-            Cancelar
+          <button type="button" className="boton secundario pulsable" onClick={cerrar}>
+            {esperando ? "Cerrar" : "Cancelar"}
           </button>
         </div>
       </Hoja>

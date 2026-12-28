@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   // Lo que depende del día o de la base de datos se calcula en cada visita.
   cacheComponents: true,
   partialPrefetching: true,
+  // Sin señal, cambiar de pantalla espera a que vuelva. Si no, saldría la página de error del navegador y
+  // se perdería lo que la app tiene en la memoria.
+  experimental: { useOffline: true },
   // El botón de Next.js en desarrollo tapa la pestaña Hoy. Los errores se siguen viendo.
   devIndicators: false,
   // No anuncia con qué está hecha la app.

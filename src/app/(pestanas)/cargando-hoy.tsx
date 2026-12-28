@@ -1,6 +1,7 @@
 "use client";
 
-import estilos from "./cargando-hoy.module.css";
+import estilos from "./esqueleto-dia.module.css";
+import { CabeceraCargando, ColumnasCargando } from "./esqueleto-dia";
 import { HoyEnCurso } from "./hoy-en-curso";
 import { useMemoria } from "./memoria";
 
@@ -13,25 +14,12 @@ export function CargandoHoy() {
 
 function Esqueleto() {
   return (
-    <main className={`${estilos.cargando} pantalla`} aria-busy="true">
+    <main className="pantalla cargando" aria-busy="true">
       <h1 className="oculto">Cargando tu día</h1>
-      <div className={estilos.cabecera}>
-        <div className={estilos.textos}>
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className={estilos.semana}>
-          {Array.from({ length: 7 }, (_, i) => (
-            <span key={i} />
-          ))}
-        </div>
-      </div>
-      <div className={estilos.columnas}>
-        <div className="tarjeta" />
-        <div className="tarjeta solo-escritorio" />
-      </div>
+      <CabeceraCargando />
+      <ColumnasCargando>
+        <div className={`${estilos.ejercicios} tarjeta`} />
+      </ColumnasCargando>
     </main>
   );
 }

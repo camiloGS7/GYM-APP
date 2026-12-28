@@ -33,7 +33,7 @@ export function PantallaDia({ diaSemana }: { diaSemana: number }) {
   const { semana } = useAjustes();
   const { borrador, antes, ahora, hayCambios, cambiar, descartar } = useDia(diaSemana);
   const { despachar } = useMemoria();
-  const { guardando, fallo, guardar } = useGuardar();
+  const { guardando, esperando, fallo, guardar } = useGuardar();
   const titulo = useRef<HTMLHeadingElement>(null);
   const id = useId();
   const [anadiendo, setAnadiendo] = useState(false);
@@ -173,7 +173,7 @@ export function PantallaDia({ diaSemana }: { diaSemana: number }) {
       <HojaGemelos
         gemelos={gemelos}
         dia={ahora}
-        alCerrar={() => !guardando && setGemelos([])}
+        alCerrar={() => (!guardando || esperando) && setGemelos([])}
         alGuardar={enviar}
         guardando={guardando}
         fallo={fallo}

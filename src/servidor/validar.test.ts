@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { diaEnBogota, sumarDias } from "../lib/fechas";
 import { EJERCICIOS_POR_DIA, LARGO_NOMBRE_DIA, SEMANA_VACIA, type Dia } from "../lib/rutina";
-import { Borradores, DatosDeEjercicio, Id } from "./validar";
+import { Borradores, CambioDelDia, DatosDeEjercicio, Id } from "./validar";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const prensa = { ejercicioId: uuid(1), series: 3, repsMin: 8, repsMax: 12 };
@@ -76,6 +77,65 @@ describe("un ejercicio", () => {
     expect(vale({ saltoKg: 3 })).toBe(false);
     expect(vale({ nota: "x".repeat(201) })).toBe(false);
     expect(vale({ usuarioId: "otra persona" })).toBe(false);
+  });
+});
+
+describe("un cambio del entrenamiento", () => {
+  const hora = "2027-01-12T23:00:00.000Z";
+  const serie = { id: uuid(9), pesoKg: 102.5, repeticiones: 10, rir: 2, confirmadaEn: hora };
+  const envio = {
+    usuarioId: "ana",
+    fecha: "2026-12-10", // jueves
+    cubreFecha: "2026-12-10",
+    nombre: "Pierna",
+    iniciadoEn: hora,
+    ejercicios: [prensa],
+    cambio: { tipo: "serie", ejercicioId: prensa.ejercicioId, serie },
+  };
+  const vale = (parte: object) => CambioDelDia.safeParse({ ...envio, ...parte }).success;
+  const conSerie = (parte: object) => vale({ cambio: { ...envio.cambio, serie: { ...serie, ...parte } } });
+
+  it("acepta lo que manda la pantalla", () => {
+    expect(vale({})).toBe(true);
+    expect(vale({ iniciadoEn: null })).toBe(true);
+    expect(vale({ cambio: { tipo: "quitar", serieId: serie.id } })).toBe(true);
+    expect(vale({ cambio: { tipo: "terminar", terminadoEn: hora } })).toBe(true);
+    expect(vale({ cambio: { tipo: "terminar", terminadoEn: null } })).toBe(true);
+    expect(conSerie({ pesoKg: null, rir: null })).toBe(true);
+    expect(conSerie({ pesoKg: 999, repeticiones: 100, rir: 4 })).toBe(true);
+  });
+
+  it("rechaza series imposibles", () => {
+    expect(conSerie({ id: "1" })).toBe(false);
+    expect(conSerie({ pesoKg: -1 })).toBe(false);
+    expect(conSerie({ pesoKg: 1000 })).toBe(false);
+    expect(conSerie({ pesoKg: "100" })).toBe(false);
+    expect(conSerie({ repeticiones: 0 })).toBe(false);
+    expect(conSerie({ repeticiones: 8.5 })).toBe(false);
+    expect(conSerie({ rir: 5 })).toBe(false);
+    expect(conSerie({ confirmadaEn: "ayer" })).toBe(false);
+  });
+
+  it("rechaza un día que no ha llegado o una falta de otra semana", () => {
+    const hoy = diaEnBogota(new Date());
+    const manana = sumarDias(hoy, 1);
+    expect(vale({ fecha: hoy, cubreFecha: hoy })).toBe(true);
+    expect(vale({ fecha: manana, cubreFecha: manana })).toBe(false);
+    expect(vale({ cubreFecha: "2026-12-07" })).toBe(true); // el lunes de esa semana
+    expect(vale({ cubreFecha: "2026-12-06" })).toBe(false); // el domingo anterior
+    expect(vale({ cubreFecha: "2026-12-11" })).toBe(false); // después del día en que entrenas
+    expect(vale({ fecha: "2026-02-30" })).toBe(false);
+  });
+
+  it("rechaza un ejercicio que no está en el plan y datos que no pedimos", () => {
+    expect(vale({ cambio: { ...envio.cambio, ejercicioId: uuid(2) } })).toBe(false);
+    expect(vale({ cambio: { tipo: "borrarTodo" } })).toBe(false);
+    expect(vale({ cambio: undefined })).toBe(false);
+    expect(vale({ nombre: "" })).toBe(false);
+    expect(vale({ nombre: "x".repeat(LARGO_NOMBRE_DIA + 1) })).toBe(false);
+    expect(vale({ iniciadoEn: "ayer" })).toBe(false);
+    expect(vale({ esEjemplo: true })).toBe(false);
+    expect(conSerie({ numero: 1 })).toBe(false);
   });
 });
 

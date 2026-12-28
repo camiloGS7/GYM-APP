@@ -11,6 +11,20 @@
   letter-spacing: -0.4px;
 }
 
+.sinConexion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  font: var(--letra-apoyo);
+}
+
+.sinConexion svg {
+  flex: none;
+}
+
 /* El contenido, a la derecha en escritorio */
 .seccion,
 .pantalla {
@@ -191,15 +205,11 @@
   font: var(--letra-apoyo);
 }
 
-/* Espera 400 ms antes de aparecer: si la base responde rápido, no se ve ningún parpadeo */
 .cargando {
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding-top: 48px;
-  animation:
-    aparecer 300ms 400ms backwards,
-    latir 900ms 700ms infinite alternate ease-in-out;
 }
 
 .cargando > :nth-child(2) {
@@ -213,23 +223,15 @@
   height: 320px;
 }
 
-@keyframes aparecer {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes latir {
-  to {
-    opacity: 0.5;
-  }
-}
-
 @media (min-width: 1024px) {
   .marco {
     display: grid;
     grid-template-columns: minmax(288px, 1fr) minmax(0, 2fr);
     align-items: start;
+  }
+
+  .sinConexion {
+    grid-column: 1 / -1;
   }
 
   .ajustes {

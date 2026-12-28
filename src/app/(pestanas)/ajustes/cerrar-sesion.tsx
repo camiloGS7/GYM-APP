@@ -2,31 +2,50 @@
 
 import { useState, useTransition } from "react";
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
+import { useOffline } from "next/offline";
+import { useAlSalir } from "@/componentes/al-salir";
 import { Icono } from "@/componentes/icono";
+import { faltaGuardar } from "@/lib/cola";
+import { useMemoria } from "../memoria";
 import { salir } from "./acciones";
 import estilos from "./ajustes.module.css";
 
 export function CerrarSesion() {
-  const [cerrando, empezar] = useTransition();
-  const [fallo, setFallo] = useState(false);
+  const { cola } = useMemoria();
+  const sinConexion = useOffline();
+  const [, empezar] = useTransition();
+  const [intento, setIntento] = useState<"espera" | "cerrando" | "fallo" | null>(null);
+  const cerrando = intento === "cerrando";
 
-  function cerrar() {
+  const impedimento = sinConexion
+    ? "Tu sesión no se puede cerrar hasta que vuelva la conexión."
+    : faltaGuardar(cola) && "Hay series sin guardar. Podrás cerrar la sesión cuando se guarden.";
+  const fallo = intento === "fallo" && "No se pudo cerrar la sesión. Inténtalo otra vez en un momento.";
+  const aviso = intento && (impedimento || fallo);
+
+  async function cerrar() {
     if (cerrando) return;
+    if (impedimento) return setIntento("espera");
+    setIntento("cerrando");
     // Al volver atrás, el navegador puede mostrar esta página como la dejaste, con tus datos en la
     // memoria: que la pida otra vez.
     window.onpageshow = () => window.location.reload();
-    empezar(async () => {
-      try {
-        await salir();
-        window.location.replace("/entrar"); // carga desde cero, sin nada tuyo en la memoria
-      } catch (error) {
+    try {
+      await salir();
+      window.location.replace("/entrar"); // carga desde cero, sin nada tuyo en la memoria
+    } catch (error) {
+      // Se publicó otra versión de la app con esta pantalla abierta
+      if (unstable_isUnrecognizedActionError(error)) return window.location.reload();
+      empezar(() => {
         unstable_rethrow(error); // la sesión ya no estaba, y Next.js te está llevando a Entrar
-        // Se publicó otra versión de la app con esta pantalla abierta
-        if (unstable_isUnrecognizedActionError(error)) window.location.reload();
-        else setFallo(true);
-      }
-    });
+        setIntento("fallo");
+      });
+    }
   }
+
+  useAlSalir(() => {
+    if (!cerrando) setIntento(null);
+  });
 
   return (
     <section>
@@ -37,9 +56,9 @@ export function CerrarSesion() {
           {cerrando ? "Cerrando sesión…" : "Cerrar sesión"}
         </button>
       </div>
-      {fallo && !cerrando && (
+      {aviso && (
         <p role="alert" className={estilos.error}>
-          No se pudo cerrar la sesión. Revisa tu conexión e inténtalo otra vez.
+          {aviso}
         </p>
       )}
     </section>

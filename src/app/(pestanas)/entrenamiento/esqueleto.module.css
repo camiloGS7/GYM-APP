@@ -1,0 +1,28 @@
+.sesion {
+  justify-content: space-between;
+}
+
+.series {
+  display: grid;
+  gap: 8px;
+  padding: calc(max(8px, env(safe-area-inset-top)) + 72px) 16px 0;
+}
+
+.series span {
+  height: 56px;
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+}
+
+/* El nombre del ejercicio */
+.series span:first-child {
+  width: 60%;
+  height: 32px;
+  margin-bottom: 20px;
+}
+
+.panel {
+  height: var(--alto-panel);
+  border-radius: var(--radio) var(--radio) 0 0;
+  background: var(--tarjeta);
+}

@@ -51,6 +51,10 @@
   color: var(--texto);
 }
 
+.aviso:not(:empty) {
+  padding: 16px 16px 0;
+}
+
 /* Un tramo por ejercicio. --parte va de 0 a 1 */
 .avance {
   display: grid;

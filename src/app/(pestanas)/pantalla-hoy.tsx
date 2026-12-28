@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { EstadoVacio } from "@/componentes/estado-vacio";
 import { Icono } from "@/componentes/icono";
-import type { EjercicioPlaneado } from "@/lib/entrenamiento";
+import { contarSeries, type EjercicioPlaneado, type Entrenamiento } from "@/lib/entrenamiento";
 import { diaDeLaSemana } from "@/lib/fechas";
 import { escribirMeta, escribirNumero, nombreDelDia, partesDelDia, plural, resumirPlan, unirConO } from "@/lib/formato";
 import type { DiaPlaneado, Hoy } from "@/lib/hoy";
@@ -10,12 +10,16 @@ import { RUTAS } from "@/lib/rutina";
 import { CabeceraDia, Columnas } from "./marco-dia";
 import estilos from "./pantalla-hoy.module.css";
 
-type Props = { hoy: Hoy; alEmpezar: () => void };
+type Props = {
+  hoy: Hoy;
+  aviso: ReactNode;
+  alEmpezar: () => void;
+  alRetomar: () => void; // uno que ya habías terminado
+};
 
 // Solo dibuja lo que recibe: no sabe de dónde salen los datos.
-export function PantallaHoy({ hoy, alEmpezar }: Props) {
+export function PantallaHoy({ hoy, aviso, alEmpezar, alRetomar }: Props) {
   const { plan, falta, sinEjercicios, entrenamiento } = hoy;
-  const terminado = entrenamiento?.terminado ?? false;
 
   return (
     <main className="pantalla">
@@ -25,10 +29,11 @@ export function PantallaHoy({ hoy, alEmpezar }: Props) {
         detalle={describir(hoy)}
         detalleEnEscritorio={!plan}
       />
+      {aviso}
       <Columnas racha={hoy.racha}>
         <div className={estilos.bloques}>
-          {terminado ? (
-            <Terminado hoy={hoy} />
+          {entrenamiento?.terminadoEn ? (
+            <Terminado entrenamiento={entrenamiento} manana={hoy.manana} alRetomar={alRetomar} />
           ) : plan ? (
             <Plan hoy={hoy} plan={plan} alEmpezar={alEmpezar} />
           ) : falta ? (
@@ -45,15 +50,20 @@ export function PantallaHoy({ hoy, alEmpezar }: Props) {
 }
 
 function describir({ plan, falta, sinEjercicios, manana, entrenamiento }: Hoy) {
-  if (entrenamiento?.terminado) return "Entrenamiento terminado";
-  if (entrenamiento) return `${entrenamiento.hechas} de ${plural(entrenamiento.total, "serie")} hechas`;
+  if (entrenamiento?.terminadoEn) return "Entrenamiento terminado";
+  if (entrenamiento) {
+    const { hechas, total } = contarSeries(entrenamiento);
+    return `${hechas} de ${plural(total, "serie")} hechas`;
+  }
   if (plan) return resumirPlan(plan.ejercicios);
   if (sinEjercicios) return "Sin ejercicios todavía";
   if (falta) return manana ? `Mañana toca ${manana.nombre}` : "Mañana también descansas";
   return "Hoy no toca nada";
 }
 
-function Plan({ hoy, plan, alEmpezar }: Props & { plan: DiaPlaneado }) {
+type PropsPlan = Pick<Props, "hoy" | "alEmpezar"> & { plan: DiaPlaneado };
+
+function Plan({ hoy, plan, alEmpezar }: PropsPlan) {
   return (
     <Bloque
       boton={
@@ -93,7 +103,10 @@ function escribirPeso({ anteriores }: EjercicioPlaneado) {
   return pesoKg === null ? "sin peso" : `${escribirNumero(pesoKg)} kg`;
 }
 
-function Falta({ hoy, falta, alEmpezar }: Props & { falta: NonNullable<Hoy["falta"]> }) {
+type PropsFalta = Pick<Props, "hoy" | "alEmpezar"> & { falta: NonNullable<Hoy["falta"]> };
+
+function Falta({ hoy, falta, alEmpezar }: PropsFalta) {
+  const { nombre } = partesDelDia(falta.fecha);
   const descansos = hoy.semana
     .filter(({ fecha, estado }) => fecha > hoy.fecha && estado === "descanso")
     .map(({ fecha }) => `el ${partesDelDia(fecha).nombre}`);
@@ -108,10 +121,12 @@ function Falta({ hoy, falta, alEmpezar }: Props & { falta: NonNullable<Hoy["falt
     >
       <div>
         <h2>
-          Te falta {falta.nombre} del {partesDelDia(falta.fecha).nombre}
+          {hoy.entrenamiento ? "Recuperas" : "Te falta"} {falta.nombre} del {nombre}
         </h2>
         <p className="apoyo">
-          Puedes recuperarlo {unirConO(["hoy", ...descansos])}. Así tu racha sigue.
+          {hoy.entrenamiento
+            ? `El ${nombre} ya cuenta para tu racha.`
+            : `Puedes recuperarlo ${unirConO(["hoy", ...descansos])}. Así tu racha sigue.`}
         </p>
       </div>
       <ListaCorta ejercicios={falta.ejercicios} />
@@ -147,10 +162,11 @@ function Descanso({ manana }: { manana: DiaPlaneado | null }) {
   );
 }
 
-function Terminado({ hoy }: { hoy: Hoy }) {
-  const { entrenamiento, manana } = hoy;
-  if (!entrenamiento) return null;
-  const { nombre, recupera, hechas, total } = entrenamiento;
+type PropsTerminado = Pick<Props, "alRetomar"> & Pick<Hoy, "manana"> & { entrenamiento: Entrenamiento };
+
+function Terminado({ entrenamiento, manana, alRetomar }: PropsTerminado) {
+  const { nombre, recupera } = entrenamiento;
+  const { hechas, total } = contarSeries(entrenamiento);
 
   return (
     <>
@@ -167,6 +183,9 @@ function Terminado({ hoy }: { hoy: Hoy }) {
             </p>
           </div>
         </div>
+        <Link href="/entrenamiento" className="boton secundario pulsable" onClick={alRetomar}>
+          Volver al entrenamiento
+        </Link>
       </Bloque>
       <Bloque>
         <div className={estilos.manana}>

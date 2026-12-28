@@ -121,7 +121,7 @@ model EjercicioRutina {
 // ---------- Lo que pasó ----------
 
 model Entrenamiento {
-  id          Uuid      @id       // lo crea el teléfono
+  id          Uuid      @id
   usuarioId   String
   fecha       Date                // día en que entrenaste (Bogotá)
   cubreFecha  Date                // día programado que cumple
@@ -147,7 +147,7 @@ model EjercicioEntrenamiento {
   ejercicioId     Uuid    // el que hiciste de verdad
   sustituyeAId    Uuid?   // el planeado, si lo cambiaste
   orden           Int
-  seriesObjetivo  Int     // copia del plan al empezar
+  seriesObjetivo  Int     // copia del plan, con la primera serie
   repsMin         Int
   repsMax         Int
   nota            String? // de ese día: "me molestó el hombro"

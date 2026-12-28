@@ -114,16 +114,17 @@ erDiagram
 - `fecha` es el día en que entrenaste y `cubreFecha`, el día programado que cumple. Solo son distintas cuando recuperas una falta.
 - Las dos son únicas en cada cuenta: hay como máximo un entrenamiento por día y una falta no se recupera dos veces.
 - `nombre` copia el del plan ("Pierna"), para que el historial no dependa de la rutina.
-- "Empezar entrenamiento" crea la fila, pero el día solo cuenta cuando tiene al menos una serie.
+- La fila se crea con la primera serie que confirmas y se borra si quitas la última. Tocar "Empezar entrenamiento" no guarda nada.
 
 ### `EjercicioEntrenamiento`
 
 - `ejercicioId` es el que hiciste y `sustituyeAId`, el que estaba planeado. Cada ejercicio conserva sus propias marcas y la rutina no se toca.
-- Las series y repeticiones objetivo se copian al empezar, para que un cambio de rutina no altere un entrenamiento en curso.
+- Con la primera serie se copian todos los ejercicios del día, con sus series y repeticiones objetivo. Así un cambio de rutina no altera un entrenamiento en curso.
 
 ### `Serie`
 
 - El teléfono crea el `id`. Si falla la señal y la envía dos veces, la base reconoce el `id` y no la duplica. Eso se llama idempotencia.
+- `numero` solo da el orden. Si quitas la segunda de tres quedan la 1 y la 3, y la pantalla las muestra como 1 y 2.
 - `pesoKg` es un decimal exacto, así que sumar pesos no acumula errores de redondeo.
 - `pesoKg` y `rir` pueden quedar vacíos. Vacío significa "no lo anoté", que no es lo mismo que cero.
 
@@ -171,13 +172,23 @@ Está en [`src/servidor/rutina.ts`](../src/servidor/rutina.ts). La pantalla env�
 2. Compara el día que veías con el que hay ahora. Si ya no es el mismo, no guarda nada: la app te avisa, pone tus cambios encima de lo más reciente y te deja revisarlos. Eso se llama control de concurrencia optimista.
 3. Escribe la versión completa, con sus siete días, en una sola transacción. Si algo falla a mitad de camino, queda la versión anterior.
 
+### Guardar una serie
+
+La pantalla no espera al servidor: muestra la serie confirmada y la envía por detrás. Eso se llama interfaz optimista. Los cambios sin guardar esperan en una cola ([`src/lib/cola.ts`](../src/lib/cola.ts)) y el servidor los recibe en [`src/servidor/entrenamiento.ts`](../src/servidor/entrenamiento.ts).
+
+1. Bloquea la fila de tu cuenta, igual que al guardar la rutina. Si confirmas a la vez en dos dispositivos, quedan las dos series.
+2. Busca el entrenamiento de ese día. Si no existe, lo crea con el plan que manda la pantalla, después de comprobar que los ejercicios sean tuyos.
+3. Si ya hay una serie con ese `id`, la corrige. Si no, la añade al final de su ejercicio.
+
+Repetir un envío deja la base igual, así que la app puede insistir cuando no sabe si llegó. Al leer otra vez la base, manda lo que diga ella y encima van los cambios que siguen en la cola ([`src/lib/sincronizar.ts`](../src/lib/sincronizar.ts)).
+
 ### Copiar un cambio a otro día
 
 Si otro día tiene el mismo nombre, como dos días de "Pierna", la app ofrece hacer ahí el mismo cambio y muestra qué quedaría distinto. Copia solo lo que acabas de editar: si el jueves ya tenía otras series o un ejercicio de más, los conserva. La regla está en [`src/lib/rutina.ts`](../src/lib/rutina.ts).
 
 ### Precarga
 
-Cada ejercicio muestra las series de la última fecha en que lo hiciste, sin importar el día de la semana ni la rutina.
+Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de hoy, sin importar el día de la semana ni la rutina.
 
 ## Casos difíciles
 
@@ -190,6 +201,8 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste, sin imp
 | Registras el lunes lo que recuperaste el domingo | La falta pasa a recuperada y la racha se corrige sola. |
 | Entrenas un día de descanso sin deber nada | Se ve en el calendario, pero no suma a la racha. |
 | Archivas un ejercicio que está en tu rutina | Sale de la versión nueva y del catálogo. Las versiones anteriores y tu historial lo conservan. |
+| Quitas la única serie que habías confirmado | El entrenamiento se borra y el día vuelve a estar sin hacer. |
+| Cambias la rutina a mitad de un entrenamiento | Hoy sigues con el plan que copiaste al empezar. El cambio vale desde mañana. |
 | Un día se llama "Pierna" y todavía no tiene ejercicios | Cuenta como descanso: no suma a la racha ni la corta. |
 | Borras los datos de ejemplo | Se van los ejemplos y se queda todo lo que usaste tú. |
 
@@ -203,7 +216,7 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste, sin imp
 
 ## Lo que queda fuera
 
-- **Usuarios y sesiones.** Los guarda Better Auth en su propio esquema, `auth`, dentro de la misma base: `user`, `account` (la huella de la contraseña), `session` y `verification`. Las crea `scripts/tablas-acceso.ts`. En `contract.prisma` solo se nombra `user`, para poder señalarla desde `usuarioId`, y Prisma nunca la cambia.
+- **Usuarios y sesiones.** Los guarda Better Auth en su propio esquema, `auth`, dentro de la misma base: `user`, `account` (la huella de la contraseña), `session` y `verification`. Las crea `scripts/migrar.ts`. En `contract.prisma` solo se nombra `user`, para poder señalarla desde `usuarioId`, y Prisma nunca la cambia.
 - **Calentamiento, ejercicios por tiempo y libras.** Los descartaste para esta versión.
 - **Agua, avisos y peso corporal.** Llegan en versiones posteriores, cada uno con su tabla.
 
@@ -213,4 +226,6 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste, sin imp
 - En la rama temporal pasaron 36 comprobaciones: los casos de la tabla anterior, la hora de Bogotá, el reenvío de una serie y los datos inválidos que la base debe rechazar.
 - La segunda migración, la del dueño, se ensayó en una copia de la base real y después se aplicó en ella. El contenido de las ocho tablas quedó idéntico y ninguna fila quedó sin dueño. Con dos cuentas de prueba, cada una ve, crea y borra solo lo suyo.
 - Guardar a la vez se ensayó en otra copia de la base real. Con dos días distintos quedaron los dos cambios, y con el mismo día el segundo recibió el aviso. Sin el bloqueo, uno de los dos fallaba.
+- Guardar series se ensayó en otra copia de la base real. Diez a la vez quedaron todas, numeradas; la misma enviada cinco veces quedó una; y la primera del día desde dos dispositivos creó un solo entrenamiento.
+- En otra copia se borraron datos a propósito y se restauró una copia de seguridad. La base quedó idéntica a la real.
 - Better Auth 1.7.32 y Prisma 8 funcionan en la misma base sin tocarse, también en Neon. Al crear las tablas de acceso en la base real, las otras ocho quedaron idénticas.

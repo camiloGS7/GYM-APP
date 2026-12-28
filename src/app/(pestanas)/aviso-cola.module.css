@@ -1,0 +1,29 @@
+.aviso {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  font: var(--letra-apoyo);
+}
+
+.aviso svg {
+  flex: none;
+}
+
+.aviso p {
+  flex: 1;
+}
+
+.aviso :is(a, button) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--texto);
+  font-weight: 600;
+  text-decoration: none;
+}

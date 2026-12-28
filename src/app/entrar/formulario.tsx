@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useId, useState, type SubmitEvent } from "react";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
+import { useOffline } from "next/offline";
 import { Icono } from "@/componentes/icono";
 import { entrar } from "./acciones";
 import estilos from "./entrar.module.css";
@@ -19,13 +20,14 @@ async function intentar(_anterior: string | null, datos: FormData) {
       window.location.reload(); // se publicó otra versión de la app con esta pantalla abierta
       return null;
     }
-    return "No hay conexión. Revisa tu señal e inténtalo otra vez.";
+    return "No se pudo entrar. Espera un momento e inténtalo otra vez.";
   }
 }
 
 export function Formulario() {
   const [error, enviar, enviando] = useActionState(intentar, null);
   const [visible, setVisible] = useState(false);
+  const esperando = useOffline() && enviando; // Next.js lo envía cuando vuelve la conexión
   const id = useId();
 
   // React vacía los campos al terminar una acción. Llamándola así se quedan, y puedes corregir la
@@ -80,9 +82,14 @@ export function Formulario() {
         </div>
       </div>
 
-      {error && (
-        <p role="alert" id={`${id}-error`} className={estilos.error}>
-          {error}
+      {(error || esperando) && (
+        <p
+          role="alert"
+          id={`${id}-error`}
+          className={estilos.error}
+          data-anterior={(enviando && !esperando) || undefined}
+        >
+          {esperando ? "Sin conexión. Entrarás cuando vuelva." : error}
         </p>
       )}
 

@@ -3,6 +3,7 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
+import { useOffline } from "next/offline";
 import { Icono, type NombreIcono } from "@/componentes/icono";
 import { plural } from "@/lib/formato";
 import estilos from "./ajustes.module.css";
@@ -29,13 +30,20 @@ const SECCIONES: Seccion[] = [
 
 // En el teléfono se ve el menú o la sección que abriste. En escritorio, los dos lado a lado; ahí
 // "/ajustes" ya muestra la rutina, que es la primera sección.
-export function Marco({ children }: { children: ReactNode }) {
+export function Marco({ esDesarrollo, children }: { esDesarrollo: boolean; children: ReactNode }) {
   const seccion = useSelectedLayoutSegment(); // null en "/ajustes"
   const enMenu = seccion === null;
   const Titulo = enMenu ? "h1" : "p"; // cada pantalla tiene un solo título principal
+  const sinConexion = useOffline();
 
   return (
     <main className={`${estilos.marco} pantalla`}>
+      {sinConexion && (
+        <div className={estilos.sinConexion}>
+          <Icono nombre="alerta" lado={20} />
+          <p role="alert">Sin conexión. Lo que abras o guardes espera a que vuelva.</p>
+        </div>
+      )}
       <div className={`${estilos.menu} ${enMenu ? "" : "solo-escritorio"}`}>
         <Titulo className={estilos.ajustes}>Ajustes</Titulo>
         <nav aria-label="Ajustes">
@@ -59,10 +67,11 @@ export function Marco({ children }: { children: ReactNode }) {
               </li>
             ))}
           </ul>
-          <p className={estilos.nota}>
-            Tu rutina y tus ejercicios se guardan. Las series que confirmas al entrenar, todavía no: se
-            pierden al recargar la página.
-          </p>
+          {esDesarrollo && (
+            <p className={estilos.nota}>
+              Estás en la base de desarrollo. Lo que guardes aquí no llega a la app publicada.
+            </p>
+          )}
         </nav>
         <CerrarSesion />
       </div>

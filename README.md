@@ -2,17 +2,18 @@
 
 App personal para registrar entrenamientos. Se instala en el iPhone y también funciona en el computador.
 
-Cada cuenta ve solo sus datos. En Ajustes creas tus ejercicios y armas tu rutina. Lo que confirmas al entrenar todavía no se guarda.
+Cada cuenta ve solo sus datos. En Ajustes creas tus ejercicios y armas tu rutina. Al entrenar, cada serie se guarda cuando la confirmas.
 
 ## Empezar
 
 Hace falta Node 24, pnpm (`npm install -g pnpm@latest`) y una base de datos PostgreSQL 18. Esta app usa Neon.
 
 1. `pnpm install` instala las dependencias.
-2. `npm install -g neon@latest` y luego `neon link`. Pregunta el proyecto y la rama, y escribe las direcciones de la base en `.env.local`. Sin Neon, copia `.env.example` con ese nombre y complétalo.
-3. En `.env.local` añade `BETTER_AUTH_SECRET`. `.env.example` dice cómo crear el valor.
-4. Si la base está vacía, `pnpm db:migrar` crea las tablas, `pnpm usuario` crea tu cuenta y `pnpm ejemplos` le pone datos de ejemplo.
-5. `pnpm dev` abre la app en http://localhost:3000.
+2. `npm install -g neon@latest` y luego `neon link`, que pregunta cuál es tu proyecto.
+3. `neon checkout desarrollo --create` crea la base de desarrollo, si no existe, y escribe sus direcciones en `.env.local`. Sin Neon, copia `.env.example` con ese nombre y complétalo.
+4. En `.env.local` añade `BETTER_AUTH_SECRET`. `.env.example` dice cómo crear el valor.
+5. Si la base está vacía, `pnpm db:migrar` crea las tablas, `pnpm usuario` crea tu cuenta y `pnpm ejemplos` le pone datos de ejemplo.
+6. `pnpm dev` abre la app en http://localhost:3000.
 
 ## Comandos
 
@@ -24,13 +25,18 @@ Hace falta Node 24, pnpm (`npm install -g pnpm@latest`) y una base de datos Post
 | `pnpm build` | Construir la versión de producción; también revisa los tipos |
 | `pnpm start` | Abrir la versión construida |
 | `pnpm usuario` | Crear una cuenta, o cambiar el nombre, el correo o la contraseña de una |
+| `pnpm copia` | Guardar una copia de la base real |
+| `pnpm copia:restaurar copias/<archivo>.json` | Volver a una copia |
 | `pnpm ejemplos` | Crear los datos de ejemplo, o rehacerlos con las fechas de hoy |
 | `pnpm ejemplos:borrar` | Borrar los ejemplos sin tocar lo tuyo |
 | `pnpm db:generar`, `db:planear` y `db:migrar` | Cambiar el modelo de datos, como se explica abajo |
 
+Estos comandos usan la base de desarrollo. Con `--produccion` al final, usan la real: `pnpm usuario --produccion`. La excepción es `pnpm copia`, que siempre copia la real.
+
 ## Dónde está cada cosa
 
 - `src/app`: las páginas. Cada carpeta es una dirección; las que llevan paréntesis solo agrupan.
+- `src/app/api/entrenamiento`: adonde la pantalla envía cada serie.
 - `src/proxy.ts`: el portero. Decide qué se puede abrir sin sesión.
 - `src/app/globals.css`: colores, letra y medidas.
 - `src/app/icon.svg`: el icono. De él salen los PNG de `public` y `src/app/apple-icon.png`.
@@ -39,12 +45,12 @@ Hace falta Node 24, pnpm (`npm install -g pnpm@latest`) y una base de datos Post
 - `src/servidor`: lo que lee y guarda en la base, valida los datos y comprueba la sesión. Nunca llega al navegador.
 - `src/prisma`: el modelo de datos (`contract.prisma`), los tipos que salen de él y la conexión.
 - `migrations`: los cambios que ha tenido la base, en orden.
-- `scripts`: lo que hacen `pnpm usuario`, `pnpm ejemplos` y la primera parte de `pnpm db:migrar`.
+- `scripts`: lo que hacen `pnpm usuario`, `pnpm copia`, `pnpm ejemplos` y `pnpm db:migrar`.
 - `docs/modelo-de-datos.md`: por qué el modelo es así.
 
 ## Las cuentas
 
-La app no tiene registro. Las cuentas se crean con `pnpm usuario`, en la terminal. El mismo comando cambia el nombre, el correo o una contraseña olvidada, sin tocar los datos.
+La app no tiene registro. Las cuentas se crean en la terminal: con `pnpm usuario --produccion`, las de la app publicada. El mismo comando cambia el nombre, el correo o una contraseña olvidada, sin tocar los datos.
 
 Cada cuenta ve solo lo suyo. `exigirSesion()` devuelve quién eres, y con ese `id` se filtra cada consulta. La base no filtra sola: una consulta sin él mostraría los datos de todas las cuentas.
 
@@ -59,32 +65,70 @@ La sesión vence a los 90 días sin usar la app. «Cerrar sesión», en Ajustes,
 
 ## Cómo se guarda un cambio
 
+### En Ajustes
+
 Un botón de Guardar llama a una acción del servidor, en `src/app/(pestanas)/ajustes/acciones.ts`. Cualquiera puede llamarla con datos inventados, sin pasar por la pantalla, así que todas siguen el mismo orden:
 
 1. `exigirSesion()` dice de quién es la sesión.
 2. `src/servidor/validar.ts` comprueba la forma de los datos: que haya de 1 a 20 series, que no sobre ni falte ningún campo.
 3. Una función de `src/servidor` comprueba que lo que se va a cambiar sea de esa cuenta y lo guarda.
-4. `refresh()` manda en la misma respuesta la pantalla con los datos nuevos.
+4. La pantalla pide los datos nuevos y los muestra a la vez que el aviso de que quedó guardado. De eso se encarga `ajustes/guardar.tsx`.
+
+Sin conexión, Next.js espera y envía el cambio cuando vuelve. La pantalla lo avisa, y mientras tanto puedes irte a otra.
 
 `pnpm test` falla si a una acción nueva se le olvida el primer paso.
 
+### Al entrenar
+
+Una serie se ve confirmada al instante y se guarda por detrás, para no hacerte esperar a la red:
+
+1. La pantalla le pone un `id` y la añade a una cola, que envía los cambios de a uno y en orden. Está en `src/lib/cola.ts`.
+2. `PUT /api/entrenamiento` la recibe, con los mismos tres primeros pasos de arriba. Cada envío lleva el plan del día, porque con la primera serie se crea el entrenamiento.
+3. Si no se pudo guardar, la serie queda marcada y la app la envía otra vez cuando vuelve la conexión. Enviarla dos veces no la duplica, porque el `id` es el mismo.
+
+Al volver a la app se lee la base otra vez, así que también ves lo que hiciste en otro dispositivo. Encima van los cambios que todavía no llegan. Eso está en `src/lib/sincronizar.ts`.
+
+La cola vive en la memoria: si cierras la app con series sin guardar, se pierden. Por eso avisa, y no deja cerrar la sesión hasta que se guarden.
+
 ## La base de datos
 
-`.env.local` tiene dos direcciones de la misma base. Llevan la contraseña, así que ese archivo nunca se sube:
+Hay dos, en el mismo proyecto de Neon. En la de desarrollo puedes probar lo que quieras sin tocar tus datos.
+
+| Base | Rama en Neon | Archivo | Quién la usa |
+| --- | --- | --- | --- |
+| De desarrollo | `desarrollo` | `.env.local` | La app en tu computador y los comandos |
+| Real | `production` | `.env.produccion` | `pnpm copia` y los comandos con `--produccion`. La app publicada tiene la dirección en Railway |
+
+`neon checkout desarrollo` escribe el primer archivo. `neon env pull --branch production --file .env.produccion`, el segundo. Llevan la contraseña de la base, así que nunca se suben. Cada uno tiene dos direcciones:
 
 - `DATABASE_URL` es la de la app. Pasa por un intermediario que reparte las conexiones.
 - `DATABASE_URL_UNPOOLED` es la directa, para las migraciones.
 
-Ahí viven dos grupos de tablas. Las de los entrenamientos las maneja Prisma. Las de las cuentas y las sesiones, en el esquema `auth`, las maneja Better Auth. `pnpm db:migrar` pone al día las dos.
+`neon branches reset desarrollo --parent` vuelve a llenar la de desarrollo con los datos reales y borra lo que hayas probado en ella.
+
+En cada base viven dos grupos de tablas. Las de los entrenamientos las maneja Prisma. Las de las cuentas y las sesiones, en el esquema `auth`, las maneja Better Auth. `pnpm db:migrar` pone al día las dos.
 
 ### Cambiar el modelo
 
 1. Edita `src/prisma/contract.prisma` y corre `pnpm db:generar`, que actualiza los tipos.
 2. `pnpm db:planear --name agregar-agua` escribe la migración en `migrations`. Al final muestra el SQL: léelo.
-3. `neon checkout ensayo --create` crea una copia de la base y apunta `.env.local` a ella. Corre ahí `pnpm db:migrar` y prueba la app. La copia se borra sola a los 7 días.
-4. `neon checkout production` vuelve a la base real. Corre otra vez `pnpm db:migrar`, cuando nadie esté usando la app: durante unos segundos puede tardar o mostrar un error.
+3. `pnpm db:migrar` la aplica en la base de desarrollo. Prueba ahí la app.
+4. `pnpm db:migrar --produccion` guarda una copia de la base real y la aplica en ella. Hazlo cuando nadie esté usando la app: durante unos segundos puede tardar o mostrar un error.
 
 Una migración que ya se aplicó no se edita ni se borra. Para corregirla se crea otra.
+
+### Copias de seguridad
+
+Neon solo deja volver 6 horas atrás. `pnpm copia` guarda en `copias/` las cuentas y todos los datos de la base real.
+
+Una copia tiene correos y huellas de contraseñas: no la compartas. Git ignora esa carpeta, así que las copias están solo en este computador. Guarda alguna también en otro sitio que sea tuyo.
+
+Para volver a una:
+
+1. `pnpm copia:restaurar copias/<archivo>.json` la pone en la base de desarrollo. Abre la app en tu computador y mira que esté lo que buscas.
+2. El mismo comando con `--produccion` la pone en la real. Pide confirmarlo y antes guarda otra copia.
+
+Restaurar cambia todo lo que hay en la base por lo que hay en la copia, y después toca entrar otra vez en cada dispositivo. Una base nueva necesita primero sus tablas: `pnpm db:migrar`.
 
 ## Verla en el iPhone sin publicarla
 
@@ -97,7 +141,7 @@ Así la contraseña viaja sin cifrar por esa red, porque la dirección es `http`
 
 1. En https://railway.com/new elige **Deploy from GitHub repo** y este repositorio.
 2. Abre el servicio y, en **Variables**, añade estas dos y pulsa **Deploy**:
-   - `DATABASE_URL`, con el valor de `.env.local`, sin las comillas.
+   - `DATABASE_URL`, con el valor de `.env.produccion`, sin las comillas.
    - `BETTER_AUTH_SECRET`, con uno nuevo, creado como dice `.env.example`. Tu cuenta es la misma, porque está en la base.
 3. En **Settings**:
    - Elige la región US East (Virginia), la más cercana a Bogotá y a la base.
@@ -106,7 +150,7 @@ Así la contraseña viaja sin cifrar por esa red, porque la dirección es `http`
 
 Si falta una variable o está mal escrita, `/salud` responde con un error que dice cuál. Con el healthcheck, esa versión no se publica y el motivo queda en sus **Deploy Logs**.
 
-Después, cada `git push` a `main` publica la versión nueva. Railway mantiene la anterior hasta que `/salud` responde bien en la nueva. Las migraciones no van incluidas: se aplican antes, con `pnpm db:migrar`.
+Después, cada `git push` a `main` publica la versión nueva. Railway mantiene la anterior hasta que `/salud` responde bien en la nueva. Las migraciones no van incluidas: se aplican antes, con `pnpm db:migrar --produccion`.
 
 ## Instalar en el iPhone
 

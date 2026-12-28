@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { empezar, reducir, type EjercicioPlaneado } from "./entrenamiento";
+import { empezar, reducir, type Accion, type EjercicioPlaneado } from "./entrenamiento";
 import { conEntrenamiento, esElMismoDia, type Hoy } from "./hoy";
 
 const prensa: EjercicioPlaneado = {
@@ -18,6 +18,7 @@ const prensa: EjercicioPlaneado = {
 const miercoles: Hoy = {
   usuario: { id: "ana", nombre: "Ana" },
   fecha: "2027-01-13",
+  leidoEn: 0,
   esEjemplo: false,
   racha: 3,
   semana: [
@@ -31,25 +32,34 @@ const miercoles: Hoy = {
   entrenamiento: null,
 };
 
-const confirmar = { tipo: "confirmar", serie: { pesoKg: 100, repeticiones: 10, rir: null } } as const;
-const sinSeries = empezar("Pierna", [prensa], "2027-01-12");
+const ahora = "2027-01-13T23:00:00.000Z";
+const confirmar: Accion = { tipo: "confirmar", serie: { pesoKg: 100, repeticiones: 10, rir: null }, id: "una", ahora };
+const sinSeries = empezar("Pierna", [prensa], "2027-01-12", ahora);
 const conUna = reducir(sinSeries, confirmar);
+const normal = reducir(empezar("Pierna", [prensa], null, ahora), confirmar);
 
 test("empezar sin confirmar nada no cambia el día", () => {
-  expect(conEntrenamiento(miercoles, sinSeries, false)).toBe(miercoles);
+  expect(conEntrenamiento(miercoles, sinSeries)).toEqual(miercoles);
+  expect(conEntrenamiento(miercoles, null)).toEqual(miercoles);
 });
 
-test("a medias se ve el avance, pero la racha espera", () => {
-  const hoy = conEntrenamiento(miercoles, conUna, false);
-  expect(hoy.entrenamiento).toMatchObject({ hechas: 1, total: 2, terminado: false });
-  expect(hoy.racha).toBe(3);
-  expect(hoy.semana).toEqual(miercoles.semana);
-});
-
-test("al terminar suma a la racha y marca el día que cumple, no el de hoy", () => {
-  const hoy = conEntrenamiento(miercoles, conUna, true);
+test("la primera serie suma a la racha y marca el día que cumple, no el de hoy", () => {
+  const hoy = conEntrenamiento(miercoles, conUna);
   expect(hoy.racha).toBe(4);
   expect(hoy.semana.map((dia) => dia.estado)).toEqual(["recuperado", "descanso"]);
+  expect(hoy.entrenamiento).toBe(conUna);
+});
+
+test("terminar no vuelve a sumar", () => {
+  const terminado = reducir(conUna, { tipo: "terminar", ahora });
+  expect(conEntrenamiento(miercoles, terminado).racha).toBe(4);
+});
+
+test("quitar la única serie deja el día como estaba", () => {
+  const sinElla = [{ tipo: "corregir", posicion: 0 }, { tipo: "quitar" }] satisfies Accion[];
+  const despues = sinElla.reduce(reducir, conUna);
+  expect(conEntrenamiento(miercoles, despues)).toEqual(miercoles);
+  expect(conEntrenamiento({ ...miercoles, entrenamiento: conUna }, despues)).toEqual(miercoles); // la base aún no lo sabe
 });
 
 test("un entrenamiento normal marca el día de hoy como hecho", () => {
@@ -60,16 +70,18 @@ test("un entrenamiento normal marca el día de hoy como hecho", () => {
     plan: { nombre: "Pierna", ejercicios: [prensa] },
     falta: null,
   };
-  const normal = reducir(empezar("Pierna", [prensa]), confirmar);
-  expect(conEntrenamiento(martes, normal, true).semana[0].estado).toBe("hecho");
+  expect(conEntrenamiento(martes, normal)).toMatchObject({ racha: 4, semana: [{ estado: "hecho" }] });
+});
+
+test("si después conviertes hoy en descanso, sigue hecho pero no suma", () => {
+  expect(conEntrenamiento(miercoles, normal)).toMatchObject({ racha: 3, semana: [{ estado: "recuperar" }, { estado: "hecho" }] });
 });
 
 test("si cambias la rutina a mitad del entrenamiento, hoy sigue siendo lo que empezaste", () => {
-  const normal = reducir(empezar("Pierna", [prensa]), confirmar);
   const cambiado: Hoy = { ...miercoles, plan: { nombre: "Brazo", ejercicios: [] }, falta: null };
-  expect(conEntrenamiento(cambiado, normal, false)).toMatchObject({ plan: { nombre: "Pierna", ejercicios: [{ id: "prensa" }] }, falta: null });
+  expect(conEntrenamiento(cambiado, normal)).toMatchObject({ plan: { nombre: "Pierna", ejercicios: [{ id: "prensa" }] }, falta: null });
   // Recuperabas el martes y convertiste el miércoles, que era descanso, en un día de entrenamiento
-  expect(conEntrenamiento(cambiado, conUna, false)).toMatchObject({ plan: null, falta: { nombre: "Pierna", fecha: "2027-01-12" } });
+  expect(conEntrenamiento(cambiado, conUna)).toMatchObject({ plan: null, falta: { nombre: "Pierna", fecha: "2027-01-12" } });
 });
 
 test("lo que quedó en el navegador solo sirve si es del mismo día y de la misma persona", () => {

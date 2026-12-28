@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Icono } from "@/componentes/icono";
 import {
   contarSeries,
+  LIMITES_SERIE,
   posicionActiva,
   precargar,
   serieAnterior,
@@ -14,6 +15,7 @@ import {
   type Serie,
 } from "@/lib/entrenamiento";
 import { escribirNumero, escribirObjetivo, leerNumero, plural } from "@/lib/formato";
+import { nuevoId } from "@/lib/id";
 import estilos from "./panel.module.css";
 
 type Props = {
@@ -27,7 +29,8 @@ export function Panel({ entrenamiento, despachar, alTerminar }: Props) {
   const { ejercicios, actual, corrigiendo } = entrenamiento;
   const ejercicio = ejercicios[actual];
   const posicion = posicionActiva(entrenamiento);
-  const registrando = posicion < ejercicio.series;
+  const corregida = corrigiendo === null ? null : ejercicio.hechas[corrigiendo];
+  const registrando = corregida !== null || posicion < ejercicio.series;
   const pendiente = siguientePendiente(entrenamiento);
 
   const [recienGuardada, setRecienGuardada] = useState(false);
@@ -49,7 +52,8 @@ export function Panel({ entrenamiento, despachar, alTerminar }: Props) {
     if (recienGuardada) return; // un toque doble no confirma dos series
 
     if (registrando) {
-      despachar({ tipo: "confirmar", serie: leerSerie(new FormData(evento.currentTarget)) });
+      const serie = leerSerie(new FormData(evento.currentTarget));
+      despachar({ tipo: "confirmar", serie, id: nuevoId(), ahora: new Date().toISOString() });
       setRecienGuardada(true);
       boton.current?.focus({ preventScroll: true });
     } else if (pendiente >= 0) {
@@ -64,7 +68,7 @@ export function Panel({ entrenamiento, despachar, alTerminar }: Props) {
       {registrando ? (
         // Con otra "key", React crea los campos de nuevo y toman los valores de esa serie.
         <Campos
-          key={`${ejercicio.id}-${posicion}`}
+          key={corregida?.id ?? `${ejercicio.id}-${posicion}`}
           inicial={precargar(ejercicio, corrigiendo)}
           anterior={serieAnterior(ejercicio, posicion)}
           usaPeso={ejercicio.usaPeso}
@@ -97,7 +101,7 @@ export function Panel({ entrenamiento, despachar, alTerminar }: Props) {
             {recienGuardada ? (
               <>
                 <Icono nombre="chulo" lado={28} grosor={3} />
-                <span className="oculto">Serie guardada</span>
+                <span className="oculto">Serie confirmada</span>
               </>
             ) : (
               texto
@@ -109,11 +113,10 @@ export function Panel({ entrenamiento, despachar, alTerminar }: Props) {
   );
 }
 
-// Los mismos límites que tiene la base
-const LIMITES = { pesoKg: [0, 999], repeticiones: [1, 100] } as const;
+type Campo = "pesoKg" | "repeticiones";
 
-function limitar(campo: keyof typeof LIMITES, valor: number) {
-  const [minimo, maximo] = LIMITES[campo];
+function limitar(campo: Campo, valor: number) {
+  const [minimo, maximo] = LIMITES_SERIE[campo];
   return Math.min(maximo, Math.max(minimo, valor));
 }
 
@@ -162,7 +165,7 @@ function Campos({ inicial, anterior, usaPeso, saltoKg, pidePeso }: PropsCampos) 
 }
 
 type PropsControl = {
-  nombre: keyof typeof LIMITES;
+  nombre: Campo;
   etiqueta: string;
   unidad: string;
   inicial: number;

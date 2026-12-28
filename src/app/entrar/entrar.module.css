@@ -86,7 +86,7 @@
 }
 
 /* Mientras vuelve a preguntar, el error anterior ya no aplica */
-.formulario[aria-busy="true"] .error {
+.error[data-anterior] {
   visibility: hidden;
 }
 

@@ -30,18 +30,26 @@ function conLimite() {
   return conexion.setTimeout(LIMITE, () => conexion.destroy(new Error("La base no contestó a tiempo.")));
 }
 
-// Una sola reserva de conexiones para toda la app: las reutiliza en vez de abrir una por visita.
 // Se conecta en la primera consulta, así que construir la app no necesita la base.
-export const conexiones = new Pool({
-  connectionString: direccion(),
-  connectionTimeoutMillis: LIMITE,
-  idleTimeoutMillis: LIMITE - 1_000, // la que nadie usa se cierra antes de llegar al límite
-  stream: conLimite,
-});
+function abrirReserva() {
+  const reserva = new Pool({
+    connectionString: direccion(),
+    connectionTimeoutMillis: LIMITE,
+    idleTimeoutMillis: LIMITE - 1_000, // la que nadie usa se cierra antes de llegar al límite
+    stream: conLimite,
+  });
 
-// Cuando una conexión se corta, su consulta ya falla por su lado y la reserva abre otra. Sin estas
-// líneas, Node además lo toma por un error que nadie atendió, y eso puede cerrar la app.
-conexiones.on("error", () => {});
-conexiones.on("connect", (conexion) => conexion.on("error", () => {}));
+  // Cuando una conexión se corta, su consulta ya falla por su lado y la reserva abre otra. Sin estas
+  // líneas, Node además lo toma por un error que nadie atendió, y eso puede cerrar la app.
+  reserva.on("error", () => {});
+  reserva.on("connect", (conexion) => conexion.on("error", () => {}));
+  return reserva;
+}
+
+// Una sola reserva de conexiones para toda la app: las reutiliza en vez de abrir una por visita. Next
+// carga este archivo una vez para las pantallas y otra para "api/", así que la reserva se guarda en
+// "globalThis", lo único que comparten las dos copias.
+const compartido = globalThis as typeof globalThis & { conexiones?: Pool };
+export const conexiones = (compartido.conexiones ??= abrirReserva());
 
 export const db = postgres({ contract: contractFromJson<Contract>(contractJson), pg: conexiones });

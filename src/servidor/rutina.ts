@@ -2,10 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { diaEnBogota } from "@/lib/fechas";
 import { comoSeGuarda, inicioDelCambio, mismoDia, SEMANA_VACIA, type Borrador, type Dia } from "@/lib/rutina";
-import { db } from "@/prisma/db";
+import { enTurno, type Tablas } from "./turno";
 
-type Tablas = typeof db.orm.public;
-type Transaccion = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Rutina = Awaited<ReturnType<typeof leerRutina>>;
 
 // Así se llama en la base un descanso al que nunca le pusiste nombre.
@@ -59,18 +57,10 @@ async function escribirVersion(t: Tablas, usuarioId: string, { ultima, desde }: 
   if (ejercicios.length > 0) await t.EjercicioRutina.createAndCount(ejercicios);
 }
 
-// Dos cambios a la vez (el teléfono y el computador, o dos toques seguidos) se harían encima de la
-// misma versión y uno borraría al otro. Con esto el segundo espera a que termine el primero.
-async function esperarTurno(tx: Transaccion, usuarioId: string) {
-  await tx.orm.auth.Usuario.where({ id: usuarioId }).forNoKeyUpdate().first();
-}
-
 // Guarda todos esos días o ninguno. Responde "cambio" si alguno ya no está como lo veías al editarlo
 // o si usa un ejercicio que no está en tu catálogo.
 export async function guardarDias(usuarioId: string, borradores: Borrador[]): Promise<"guardado" | "cambio"> {
-  return db.transaction(async (tx) => {
-    await esperarTurno(tx, usuarioId);
-    const t = tx.orm.public;
+  return enTurno(usuarioId, async (t) => {
     const rutina = await leerRutina(t, usuarioId);
     if (borradores.some(({ antes }) => !mismoDia(antes, rutina.semana[antes.diaSemana - 1]))) return "cambio";
 
@@ -94,9 +84,7 @@ export async function guardarDias(usuarioId: string, borradores: Borrador[]): Pr
 
 // Lo saca de la rutina de aquí en adelante y lo esconde del catálogo. Lo que hiciste con él sigue ahí.
 export async function archivarEjercicio(usuarioId: string, id: string) {
-  await db.transaction(async (tx) => {
-    await esperarTurno(tx, usuarioId);
-    const t = tx.orm.public;
+  await enTurno(usuarioId, async (t) => {
     const rutina = await leerRutina(t, usuarioId);
     const semana = rutina.semana.map((dia) => {
       return { ...dia, ejercicios: dia.ejercicios.filter(({ ejercicioId }) => ejercicioId !== id) };

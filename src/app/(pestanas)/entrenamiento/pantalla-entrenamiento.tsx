@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { MotionConfig } from "motion/react";
 import { Hoja } from "@/componentes/hoja";
 import { Icono } from "@/componentes/icono";
-import { contarSeries, type Accion, type Entrenamiento } from "@/lib/entrenamiento";
+import { contarSeries, cuantasSeries, type Accion, type Entrenamiento } from "@/lib/entrenamiento";
 import { plural } from "@/lib/formato";
 import type { Hoy } from "@/lib/hoy";
 import { CabeceraDia, Columnas } from "../marco-dia";
@@ -16,11 +16,14 @@ import estilos from "./pantalla-entrenamiento.module.css";
 type Props = {
   hoy: Hoy;
   entrenamiento: Entrenamiento;
+  sinGuardar: Set<string>; // los id de las series que la base todavía no tiene
+  aviso: ReactNode;
   despachar: (accion: Accion) => void;
   alTerminar: () => void;
 };
 
-export function PantallaEntrenamiento({ hoy, entrenamiento, despachar, alTerminar }: Props) {
+export function PantallaEntrenamiento(props: Props) {
+  const { hoy, entrenamiento, sinGuardar, aviso, despachar, alTerminar } = props;
   const [preguntando, setPreguntando] = useState(false);
   const { nombre, ejercicios, actual } = entrenamiento;
   const { hechas, total } = contarSeries(entrenamiento);
@@ -52,7 +55,7 @@ export function PantallaEntrenamiento({ hoy, entrenamiento, despachar, alTermina
                 {ejercicios.map((ejercicio) => (
                   <span
                     key={ejercicio.id}
-                    style={{ "--parte": ejercicio.hechas.length / ejercicio.series } as CSSProperties}
+                    style={{ "--parte": ejercicio.hechas.length / cuantasSeries(ejercicio) } as CSSProperties}
                   />
                 ))}
               </div>
@@ -62,9 +65,12 @@ export function PantallaEntrenamiento({ hoy, entrenamiento, despachar, alTermina
               </p>
             </header>
 
+            <div className={estilos.aviso}>{aviso}</div>
             <EjercicioActual
               entrenamiento={entrenamiento}
+              sinGuardar={sinGuardar}
               alCorregir={(posicion) => despachar({ tipo: "corregir", posicion })}
+              alQuitar={() => despachar({ tipo: "quitar" })}
             />
             <Panel entrenamiento={entrenamiento} despachar={despachar} alTerminar={alTerminar} />
           </section>
@@ -95,7 +101,7 @@ function preguntar(hechas: number, total: number) {
   if (hechas < total) {
     return [
       `¿Terminar con ${hechas} de ${plural(total, "serie")}?`,
-      "El día queda hecho y tu racha sigue. Las series que faltan no se guardan.",
+      "El día ya cuenta para tu racha. Las que faltan quedan sin hacer.",
     ];
   }
   return [`Hiciste ${plural(total, "serie")}`, "Si hace falta, corrige alguna antes de terminar."];

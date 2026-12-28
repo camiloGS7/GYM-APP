@@ -172,6 +172,26 @@ button:disabled {
   }
 }
 
+/* Las piezas de una pantalla que espera a la base. Tardan 400 ms en aparecer: si responde rápido, no se
+   ve ningún parpadeo. */
+.cargando {
+  animation:
+    aparecer 300ms 400ms backwards,
+    latir 900ms 700ms infinite alternate ease-in-out;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes latir {
+  to {
+    opacity: 0.5;
+  }
+}
+
 /* Texto que solo oyen los lectores de pantalla */
 .oculto {
   position: absolute;

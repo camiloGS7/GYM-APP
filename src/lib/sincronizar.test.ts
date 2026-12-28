@@ -1,0 +1,122 @@
+import { describe, expect, test } from "vitest";
+import { COLA_VACIA, crearEnvio, encolar, reducirCola, type Cola } from "./cola";
+import { cambioDe, empezar, reducir, type Accion, type EjercicioPlaneado, type Entrenamiento } from "./entrenamiento";
+import type { Hoy } from "./hoy";
+import { sincronizar } from "./sincronizar";
+
+const ejercicio = (id: string): EjercicioPlaneado => {
+  return { id, nombre: id, series: 3, repsMin: 8, repsMax: 12, usaPeso: true, saltoKg: 2.5, nota: null, anteriores: [] };
+};
+
+const hora = (texto: string) => `2027-01-12T${texto}:00.000Z`;
+const confirmar = (id: string, repeticiones = 10): Accion => {
+  return { tipo: "confirmar", serie: { pesoKg: 100, repeticiones, rir: null }, id, ahora: hora("23:00") };
+};
+const hacer = (inicio: Entrenamiento, ...acciones: Accion[]) => acciones.reduce(reducir, inicio);
+
+const vacio = empezar("Pierna", [ejercicio("prensa"), ejercicio("curl")], null, hora("22:55"));
+const conUna = hacer(vacio, confirmar("a"));
+const conDos = hacer(conUna, confirmar("b"));
+
+// Martes 12. Lo que se leyó de la base a la hora 100 del servidor
+const martes: Hoy = {
+  usuario: { id: "ana", nombre: "Ana" },
+  fecha: "2027-01-12",
+  leidoEn: 100,
+  esEjemplo: false,
+  racha: 3,
+  semana: [],
+  plan: { nombre: "Pierna", ejercicios: vacio.ejercicios },
+  sinEjercicios: null,
+  falta: null,
+  manana: null,
+  entrenamiento: null,
+};
+
+const guardadoA = (guardadoEn: number): Cola => ({ ...COLA_VACIA, guardadoEn });
+const pendiente = (antes: Entrenamiento, accion: Accion) => {
+  return encolar(guardadoA(50), crearEnvio(martes, antes, cambioDe(antes, accion)!));
+};
+const ids = (enCurso: ReturnType<typeof sincronizar>) => {
+  return enCurso?.entrenamiento.ejercicios.map(({ hechas }) => hechas.map(({ id }) => id));
+};
+
+describe("al llegar datos de la base", () => {
+  test("sin nada abierto, retoma lo que estaba guardado", () => {
+    expect(sincronizar(null, COLA_VACIA, { ...martes, entrenamiento: conDos })?.entrenamiento).toBe(conDos);
+    expect(sincronizar(null, COLA_VACIA, martes)).toBeNull();
+  });
+
+  test("lo que hiciste en otro dispositivo aparece aquí", () => {
+    const junto = sincronizar({ hoy: martes, entrenamiento: conUna }, guardadoA(50), { ...martes, entrenamiento: conDos });
+    expect(ids(junto)).toEqual([["a", "b"], []]);
+  });
+
+  test("lo que todavía no llega a la base se conserva encima", () => {
+    const cola = pendiente(conUna, confirmar("mía"));
+    const abierto = { hoy: martes, entrenamiento: hacer(conUna, confirmar("mía")) };
+    expect(ids(sincronizar(abierto, cola, { ...martes, entrenamiento: conDos }))).toEqual([["a", "b", "mía"], []]);
+    // Todavía no hay nada en la base: era la primera serie
+    const primera = { hoy: martes, entrenamiento: hacer(vacio, confirmar("mía")) };
+    expect(ids(sincronizar(primera, pendiente(vacio, confirmar("mía")), martes))).toEqual([["mía"], []]);
+  });
+
+  test("una serie que ya se guardó, pero cuya respuesta no llegó, no sale dos veces", () => {
+    const cola = pendiente(conUna, confirmar("b"));
+    expect(ids(sincronizar({ hoy: martes, entrenamiento: conDos }, cola, { ...martes, entrenamiento: conDos }))).toEqual([["a", "b"], []]);
+  });
+
+  test("si se leyó antes de guardar tu último cambio, manda lo de aquí", () => {
+    const abierto = { hoy: martes, entrenamiento: conDos };
+    const viejo = { ...martes, racha: 9, entrenamiento: conUna };
+    expect(sincronizar(abierto, guardadoA(101), viejo)).toEqual({ hoy: viejo, entrenamiento: conDos });
+    expect(ids(sincronizar(abierto, guardadoA(100), viejo))).toEqual([["a"], []]);
+  });
+
+  test("si quitaste todas las series en otro dispositivo, aquí también se quitan", () => {
+    const junto = sincronizar({ hoy: martes, entrenamiento: conDos }, guardadoA(50), martes);
+    expect(ids(junto)).toEqual([[], []]);
+  });
+
+  test("sigues en el mismo ejercicio y corrigiendo la misma serie", () => {
+    const abierto = { hoy: martes, entrenamiento: hacer(conDos, { tipo: "corregir", posicion: 1 }) };
+    const sinLaPrimera = hacer(conDos, { tipo: "corregir", posicion: 0 }, { tipo: "quitar" });
+    const enCurl = { ...sinLaPrimera, actual: 1 };
+    const junto = sincronizar(abierto, guardadoA(50), { ...martes, entrenamiento: enCurl });
+    expect(junto?.entrenamiento).toMatchObject({ actual: 0, corrigiendo: 0 });
+
+    const sinEsa = hacer(conDos, { tipo: "corregir", posicion: 1 }, { tipo: "quitar" });
+    expect(sincronizar(abierto, guardadoA(50), { ...martes, entrenamiento: sinEsa })?.entrenamiento.corrigiendo).toBeNull();
+  });
+});
+
+test("si la base tiene otro entrenamiento, sin el ejercicio que veías, queda ese", () => {
+  // Quitaste aquí todas las series, y con el otro dispositivo cambiaste la rutina y empezaste de nuevo
+  const otro = empezar("Brazo", [ejercicio("martillo")], null, hora("23:30"));
+  const junto = sincronizar({ hoy: martes, entrenamiento: vacio }, guardadoA(50), { ...martes, entrenamiento: otro });
+  expect(junto?.entrenamiento).toBe(otro);
+});
+
+describe("al día siguiente", () => {
+  const abierto = { hoy: martes, entrenamiento: conDos };
+  const miercoles = (texto: string) => ({ ...martes, fecha: "2027-01-13", leidoEn: Date.parse(texto) });
+
+  test("si pasaste de medianoche entrenando, sigue abierto", () => {
+    // La última serie fue a las 23:00 UTC
+    expect(sincronizar(abierto, COLA_VACIA, miercoles("2027-01-13T02:59:00Z"))).toBe(abierto);
+  });
+
+  test("si te fuiste sin terminar, ya no", () => {
+    expect(sincronizar(abierto, COLA_VACIA, miercoles("2027-01-13T03:01:00Z"))).toBeNull();
+  });
+
+  test("el de hoy reemplaza al de ayer", () => {
+    const deHoy = { ...miercoles("2027-01-13T01:00:00Z"), entrenamiento: conUna };
+    expect(sincronizar(abierto, COLA_VACIA, deHoy)?.entrenamiento).toBe(conUna);
+  });
+});
+
+test("un fallo no borra nada: la serie sigue ahí aunque lleguen datos nuevos", () => {
+  const cola = reducirCola(pendiente(conUna, confirmar("b")), { tipo: "fallo", fallo: "conexion" });
+  expect(ids(sincronizar({ hoy: martes, entrenamiento: conDos }, cola, { ...martes, entrenamiento: conUna }))).toEqual([["a", "b"], []]);
+});

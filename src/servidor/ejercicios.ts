@@ -2,6 +2,7 @@ import "server-only";
 import type { z } from "zod";
 import { NOMBRE_REPETIDO, type Ejercicio, type ErrorEjercicio } from "@/lib/ejercicios";
 import { db } from "@/prisma/db";
+import { esRepetido } from "./turno";
 import type { DatosDeEjercicio } from "./validar";
 
 export async function leerCatalogo(usuarioId: string): Promise<Ejercicio[]> {
@@ -46,15 +47,10 @@ export async function guardarEjercicio(
     if (guardados === 0) throw new Error("Ese ejercicio no está en el catálogo de esta cuenta.");
     return { id };
   } catch (error) {
+    // Preguntar antes si el nombre está libre no basta: entre la pregunta y el guardado puede llegar otro igual.
     if (esRepetido(error)) return { error: NOMBRE_REPETIDO };
     throw error;
   }
-}
-
-// La base no deja dos con el mismo nombre. Preguntar antes no basta: entre la pregunta y el guardado
-// puede llegar otro igual.
-function esRepetido(error: unknown) {
-  return error instanceof Error && "sqlState" in error && error.sqlState === "23505";
 }
 
 export async function recuperarEjercicio(usuarioId: string, id: string) {

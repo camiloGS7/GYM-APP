@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Icono } from "@/componentes/icono";
 import {
   contarSeries,
+  cuantasSeries,
   posicionActiva,
   serieAnterior,
   type EjercicioEnCurso,
@@ -15,10 +16,12 @@ import estilos from "./ejercicio-actual.module.css";
 
 type Props = {
   entrenamiento: Entrenamiento;
+  sinGuardar: Set<string>;
   alCorregir: (posicion: number) => void;
+  alQuitar: () => void; // la que se corrige
 };
 
-export function EjercicioActual({ entrenamiento, alCorregir }: Props) {
+export function EjercicioActual({ entrenamiento, ...resto }: Props) {
   const { nombre, recupera, ejercicios, actual } = entrenamiento;
   const ejercicio = ejercicios[actual];
   const sinEmpezar = contarSeries(entrenamiento).hechas === 0;
@@ -61,7 +64,7 @@ export function EjercicioActual({ entrenamiento, alCorregir }: Props) {
               : "Primera vez. Anota cuántas repeticiones haces."}
           </p>
         </Plegable>
-        <Series ejercicio={ejercicio} activa={posicionActiva(entrenamiento)} alCorregir={alCorregir} />
+        <Series ejercicio={ejercicio} activa={posicionActiva(entrenamiento)} {...resto} />
       </motion.div>
     </AnimatePresence>
   );
@@ -85,32 +88,51 @@ function Plegable({ visible, children }: { visible: boolean; children: ReactNode
   );
 }
 
-type PropsSeries = {
-  ejercicio: EjercicioEnCurso;
-  activa: number;
-  alCorregir: (posicion: number) => void;
-};
+type PropsSeries = Omit<Props, "entrenamiento"> & { ejercicio: EjercicioEnCurso; activa: number };
 
-function Series({ ejercicio, activa, alCorregir }: PropsSeries) {
+function Series({ ejercicio, activa, sinGuardar, alCorregir, alQuitar }: PropsSeries) {
   const lista = useRef<HTMLOListElement>(null);
 
-  // Si no caben todas, desplaza lo justo para que se vea la que toca.
+  // Si no caben todas, desplaza lo justo para que se vea la que toca. Lo revisa otra vez si cambia el
+  // espacio, porque aparece un aviso o giras el teléfono.
   useEffect(() => {
-    lista.current?.children[activa]?.scrollIntoView({ block: "nearest" });
+    const contenido = lista.current?.parentElement;
+    const sesion = contenido?.parentElement;
+    const serie = lista.current?.children[activa];
+    if (!contenido || !sesion || !serie) return;
+    const vigia = new ResizeObserver(() => serie.scrollIntoView({ block: "nearest" }));
+    vigia.observe(contenido); // en el teléfono, un aviso le quita sitio
+    vigia.observe(sesion); // en escritorio alarga la página
+    return () => vigia.disconnect();
   }, [activa]);
 
+  function quitar() {
+    alQuitar();
+    lista.current?.focus({ preventScroll: true }); // el botón desaparece: que el teclado siga aquí
+  }
+
   return (
-    <ol ref={lista} className={estilos.series} aria-label="Series">
-      {Array.from({ length: ejercicio.series }, (_, posicion) => (
-        <li key={posicion} aria-current={posicion === activa ? "step" : undefined}>
-          <Fila
-            ejercicio={ejercicio}
-            posicion={posicion}
-            esActiva={posicion === activa}
-            alCorregir={() => alCorregir(posicion)}
-          />
-        </li>
-      ))}
+    <ol ref={lista} className={estilos.series} aria-label="Series" tabIndex={-1}>
+      {Array.from({ length: cuantasSeries(ejercicio) }, (_, posicion) => {
+        const hecha = ejercicio.hechas.at(posicion);
+        const esActiva = posicion === activa;
+        return (
+          <li key={posicion} aria-current={esActiva ? "step" : undefined}>
+            <Fila
+              ejercicio={ejercicio}
+              posicion={posicion}
+              esActiva={esActiva}
+              sinGuardar={hecha !== undefined && sinGuardar.has(hecha.id)}
+              alCorregir={() => alCorregir(posicion)}
+            />
+            {esActiva && hecha && (
+              <button type="button" className={`${estilos.quitar} pulsable`} onClick={quitar}>
+                Quitar <span className="oculto">la serie {posicion + 1}</span>
+              </button>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -119,19 +141,21 @@ type PropsFila = {
   ejercicio: EjercicioEnCurso;
   posicion: number;
   esActiva: boolean;
+  sinGuardar: boolean;
   alCorregir: () => void;
 };
 
-function Fila({ ejercicio, posicion, esActiva, alCorregir }: PropsFila) {
-  const hecha = ejercicio.hechas[posicion];
+function Fila({ ejercicio, posicion, esActiva, sinGuardar, alCorregir }: PropsFila) {
+  const hecha = ejercicio.hechas.at(posicion);
   const anterior = serieAnterior(ejercicio, posicion);
   const guia = hecha ?? anterior;
   const marca = guia ? escribirSerie(guia) : `${escribirReps(ejercicio)} reps`;
   const estaLista = Boolean(hecha) && !esActiva;
 
   let extra = "";
-  if (hecha) extra = esActiva ? "corrigiendo" : hecha.rir === null ? "" : `RIR ${hecha.rir}`;
-  else if (anterior) extra = "última vez";
+  if (!hecha) extra = anterior ? "última vez" : "";
+  else if (sinGuardar) extra = "sin guardar";
+  else if (hecha.rir !== null) extra = `RIR ${hecha.rir}`;
 
   return (
     <button
@@ -144,16 +168,17 @@ function Fila({ ejercicio, posicion, esActiva, alCorregir }: PropsFila) {
       {estaLista && <span className="oculto">Corregir serie</span>}
       <span className={estilos.numero}>{posicion + 1}</span>
       <span className={estilos.marca}>{marca}</span>
-      <span className="apoyo">{extra}</span>
+      {!(esActiva && hecha) && <span className="apoyo">{extra}</span>}
       <AnimatePresence initial={false}>
         {estaLista && (
           <motion.span
-            className={estilos.chulo}
+            key={sinGuardar ? "reloj" : "chulo"}
+            className={sinGuardar ? estilos.reloj : estilos.chulo}
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 500, damping: 24 }}
           >
-            <Icono nombre="chulo" lado={16} grosor={3} />
+            {sinGuardar ? <Icono nombre="reloj" /> : <Icono nombre="chulo" lado={16} grosor={3} />}
           </motion.span>
         )}
       </AnimatePresence>

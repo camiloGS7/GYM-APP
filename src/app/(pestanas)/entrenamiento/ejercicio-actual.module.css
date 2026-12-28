@@ -64,6 +64,7 @@
 
 /* El margen que queda al desplazar la lista hasta una serie */
 .series li {
+  position: relative;
   scroll-margin: 16px;
 }
 
@@ -109,12 +110,26 @@
   flex: 1;
 }
 
+/* Un botón no puede ir dentro de otro: va encima de la fila, a la derecha */
+.quitar {
+  position: absolute;
+  inset: 0 0 0 auto;
+  padding: 0 16px;
+  color: var(--error);
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+.reloj,
 .chulo {
   display: grid;
   flex: none;
   place-items: center;
   width: 24px;
   height: 24px;
+}
+
+.chulo {
   border-radius: 50%;
   background: var(--acento);
   color: var(--sobre-acento);

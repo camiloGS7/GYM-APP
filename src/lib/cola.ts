@@ -1,0 +1,96 @@
+import type { Cambio, Entrenamiento } from "./entrenamiento";
+import type { Fecha } from "./fechas";
+import type { Hoy } from "./hoy";
+import type { EjercicioDelDia } from "./rutina";
+
+// La cola de lo que falta por llegar a la base. Cada cambio se ve en la pantalla al instante y espera
+// aquí hasta que el servidor responde que lo guardó. Se envían de a uno y en orden.
+
+// Un cambio con todo lo que hace falta para guardarlo, aunque sea el primero del día.
+export type Envio = {
+  usuarioId: string; // de quién es
+  fecha: Fecha; // el día en que entrenas
+  cubreFecha: Fecha; // el día programado que cumples
+  nombre: string;
+  iniciadoEn: string | null;
+  ejercicios: EjercicioDelDia[]; // el plan, tal como lo ves
+  cambio: Cambio;
+};
+
+export type Fallo =
+  | "conexion" // no llegó o el servidor no pudo: se vuelve a intentar solo
+  | "sesion" // hay que entrar otra vez
+  | "rechazo"; // llegó, pero no se puede guardar: repetirlo no sirve
+
+export type Cola = {
+  envios: Envio[]; // el primero es el que se está enviando
+  enviando: boolean;
+  tarda: boolean;
+  fallo: Fallo | null; // del último intento
+  guardadoEn: number; // a qué hora del servidor se guardó el último, para comparar con lo que se lee
+};
+
+// Lo que va pasando con el envío
+export type AccionCola =
+  | { tipo: "recibido"; envio: Envio; guardadoEn: number }
+  | { tipo: "fallo"; fallo: Fallo }
+  | { tipo: "tarda" }
+  | { tipo: "reintentar" };
+
+export const COLA_VACIA: Cola = { envios: [], enviando: false, tarda: false, fallo: null, guardadoEn: 0 };
+
+export function crearEnvio({ usuario, fecha }: Hoy, entrenamiento: Entrenamiento, cambio: Cambio): Envio {
+  const { nombre, recupera, iniciadoEn, ejercicios } = entrenamiento;
+  return {
+    usuarioId: usuario.id,
+    fecha,
+    cubreFecha: recupera ?? fecha,
+    nombre,
+    iniciadoEn,
+    ejercicios: ejercicios.map(({ id, series, repsMin, repsMax }) => ({ ejercicioId: id, series, repsMin, repsMax })),
+    cambio,
+  };
+}
+
+// Si el envío anterior había fallado, esto también lo reintenta.
+export function encolar(cola: Cola, envio: Envio): Cola {
+  return { ...cola, envios: [...cola.envios, envio], enviando: true };
+}
+
+export function reducirCola(cola: Cola, accion: AccionCola): Cola {
+  switch (accion.tipo) {
+    case "recibido": {
+      const envios = cola.envios.filter((envio) => envio !== accion.envio);
+      const quedan = envios.length > 0;
+      // Los que quedan siguen marcados hasta que les toque: ya habías visto que faltaban.
+      const tarda = quedan && (cola.tarda || cola.fallo !== null);
+      return { envios, enviando: quedan, tarda, fallo: null, guardadoEn: accion.guardadoEn };
+    }
+
+    case "fallo":
+      return { ...cola, enviando: false, fallo: accion.fallo };
+
+    case "tarda":
+      return { ...cola, tarda: true };
+
+    case "reintentar":
+      return { ...cola, enviando: cola.envios.length > 0 };
+  }
+}
+
+// Los cambios de ese día que la base todavía no tiene
+export function porEnviar({ envios }: Cola, fecha: Fecha) {
+  return envios.filter((envio) => envio.fecha === fecha).map(({ cambio }) => cambio);
+}
+
+// Si hay cambios que todavía pueden llegar a la base. Al cerrar la sesión se perderían.
+export function faltaGuardar({ envios, fallo }: Cola) {
+  return envios.length > 0 && (fallo === null || fallo === "conexion");
+}
+
+// Las series que hay que marcar como "sin guardar". Lo normal es que se guarden en menos de un segundo,
+// así que solo se marcan si tardan o si algo falló.
+export function sinGuardar({ envios, tarda, fallo }: Cola): Set<string> {
+  if (!tarda && !fallo) return new Set();
+  return new Set(envios.flatMap(({ cambio }) => (cambio.tipo === "serie" ? [cambio.serie.id] : [])));
+}
