@@ -1,0 +1,80 @@
+/* Las hojas de Entrenamiento */
+
+.textos {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.despues {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 72px;
+  margin-top: 16px;
+  padding: 8px 16px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  font: var(--letra-fuerte);
+  text-align: left;
+}
+
+.despues svg {
+  flex: none;
+  color: var(--acento);
+}
+
+.grupo {
+  margin-top: 16px;
+  color: var(--texto-suave);
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+.lista {
+  margin: 8px 0 16px;
+}
+
+.lista li {
+  border-top: 1px solid var(--borde);
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 0;
+  font: var(--letra-fuerte);
+  text-align: left;
+}
+
+.opcion svg {
+  flex: none;
+  color: var(--texto-suave);
+}
+
+.vacia {
+  margin: 8px 0 16px;
+}
+
+.notas,
+.botones {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.notas label span {
+  display: block;
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.botones {
+  gap: 8px;
+  margin-top: 24px;
+}

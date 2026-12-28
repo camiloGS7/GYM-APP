@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useAlSalir } from "@/componentes/al-salir";
+import campos from "@/componentes/campos.module.css";
 import { Icono } from "@/componentes/icono";
 import { Interruptor } from "@/componentes/interruptor";
 import { conMayuscula, nombreDelDia, unirConY } from "@/lib/formato";
@@ -93,7 +94,7 @@ export function PantallaDia({ diaSemana }: { diaSemana: number }) {
         </p>
       ) : (
         <>
-          <div className={estilos.campo}>
+          <div className={campos.texto}>
             <label htmlFor={`${id}-nombre`}>Nombre</label>
             <input
               id={`${id}-nombre`}

@@ -120,6 +120,9 @@ erDiagram
 
 - `ejercicioId` es el que hiciste y `sustituyeAId`, el que estaba planeado. Cada ejercicio conserva sus propias marcas y la rutina no se toca.
 - Con la primera serie se copian todos los ejercicios del día, con sus series y repeticiones objetivo. Así un cambio de rutina no altera un entrenamiento en curso.
+- Si lo cambias cuando ya llevabas series, quedan los dos: el primero, con las que hiciste, y el otro, con las que faltaban.
+- `orden` es el orden en que los haces. Cambia si dejas uno para después.
+- `nota` es la de ese día.
 
 ### `Serie`
 
@@ -141,7 +144,7 @@ erDiagram
 
 ## Reglas que calcula el código
 
-Las tres primeras están en [`src/lib/asistencia.ts`](../src/lib/asistencia.ts), con sus pruebas al lado.
+Las tres primeras están en [`src/lib/asistencia.ts`](../src/lib/asistencia.ts) y las de cambiar, posponer y resumir, en [`src/lib/entrenamiento.ts`](../src/lib/entrenamiento.ts). Cada archivo tiene sus pruebas al lado.
 
 ### Estado de un día
 
@@ -159,6 +162,8 @@ Gana la primera condición que se cumpla:
 Se recorre hacia atrás desde hoy. Cada día programado hecho o recuperado suma 1. Se saltan los descansos, lo pendiente y lo que aún puedes recuperar. El primer día perdido la corta.
 
 Ejemplo: faltas el lunes, no lo recuperas y entrenas martes, jueves, viernes y sábado. Hasta el domingo la racha sigue intacta. El lunes siguiente la falta vence y la racha queda en 4.
+
+La mejor racha recorre todos los días desde tu primera rutina y se queda con la cuenta más larga.
 
 ### Recuperación
 
@@ -180,7 +185,24 @@ La pantalla no espera al servidor: muestra la serie confirmada y la envía por d
 2. Busca el entrenamiento de ese día. Si no existe, lo crea con el plan que manda la pantalla, después de comprobar que los ejercicios sean tuyos.
 3. Si ya hay una serie con ese `id`, la corrige. Si no, la añade al final de su ejercicio.
 
+Los otros cambios del entrenamiento van por la misma cola:
+
+- **Plan**, cuando cambias un ejercicio o dejas uno para después. El servidor deja los ejercicios como los ves. Quita los que ya no están, salvo que tengan series hechas en otro dispositivo: esos quedan al final.
+- **Nota**. La fija se guarda en el ejercicio y la del día, en el entrenamiento. Si aún no hay series, la del día espera a la primera.
+- **Terminar**, y volver a abrirlo.
+
 Repetir un envío deja la base igual, así que la app puede insistir cuando no sabe si llegó. Al leer otra vez la base, manda lo que diga ella y encima van los cambios que siguen en la cola ([`src/lib/sincronizar.ts`](../src/lib/sincronizar.ts)).
+
+El navegador guarda una copia de lo que falta por enviar ([`src/lib/recuerdo.ts`](../src/lib/recuerdo.ts)). Así, una recarga a mitad del entrenamiento no pierde nada. La copia es de cada cuenta: si en ese navegador entra otra, ni la ve ni la envía.
+
+### Cambiar un ejercicio
+
+La app ofrece los de tu catálogo que trabajan el mismo músculo, si no están ya en el entrenamiento ni archivados. Primero, el que estaba planeado; luego, los que ya has hecho.
+
+### Resumen
+
+- Los minutos van desde que empiezas hasta la última serie. Si terminas en la casa, el camino no cuenta.
+- Los kilos en total suman peso por repeticiones. Si nada llevaba peso, se cuentan las repeticiones.
 
 ### Copiar un cambio a otro día
 
@@ -197,6 +219,8 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 | En marzo el lunes cambia de pierna a brazo | Los lunes de febrero usan la versión anterior y siguen mostrando pierna. |
 | Faltas el jueves y recuperas el domingo | Se guarda un entrenamiento con `fecha` domingo y `cubreFecha` jueves. El jueves queda recuperado y suma a la racha. |
 | La prensa está ocupada y haces sentadilla hack | Las series son de la hack y `sustituyeAId` apunta a la prensa. El próximo día de prensa ves tu última marca de prensa. |
+| Llevas una serie de prensa y te pasas a la hack | La prensa queda con una serie y la hack, con las dos que faltaban. El día sigue teniendo las mismas. |
+| La prensa está ocupada y prefieres esperar | Pasa a ir después del que sigue, y la app te la recuerda. La rutina no cambia. |
 | "Asiento en 4" y "hoy me molestó el hombro" | La primera nota es del ejercicio y sale siempre. La segunda es solo de ese entrenamiento. |
 | Registras el lunes lo que recuperaste el domingo | La falta pasa a recuperada y la racha se corrige sola. |
 | Entrenas un día de descanso sin deber nada | Se ve en el calendario, pero no suma a la racha. |
@@ -227,5 +251,6 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 - La segunda migración, la del dueño, se ensayó en una copia de la base real y después se aplicó en ella. El contenido de las ocho tablas quedó idéntico y ninguna fila quedó sin dueño. Con dos cuentas de prueba, cada una ve, crea y borra solo lo suyo.
 - Guardar a la vez se ensayó en otra copia de la base real. Con dos días distintos quedaron los dos cambios, y con el mismo día el segundo recibió el aviso. Sin el bloqueo, uno de los dos fallaba.
 - Guardar series se ensayó en otra copia de la base real. Diez a la vez quedaron todas, numeradas; la misma enviada cinco veces quedó una; y la primera del día desde dos dispositivos creó un solo entrenamiento.
+- Cambiar, reordenar y confirmar a la vez desde varios dispositivos se ensayó en otra copia de la base real. Cada entrenamiento quedó con un solo orden y con todas sus series.
 - En otra copia se borraron datos a propósito y se restauró una copia de seguridad. La base quedó idéntica a la real.
 - Better Auth 1.7.32 y Prisma 8 funcionan en la misma base sin tocarse, también en Neon. Al crear las tablas de acceso en la base real, las otras ocho quedaron idénticas.

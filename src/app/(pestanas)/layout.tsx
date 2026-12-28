@@ -1,4 +1,7 @@
+import { Suspense } from "react";
 import { Navegacion } from "@/componentes/navegacion";
+import { quienVisita } from "@/servidor/sesion";
+import { Cuenta } from "./cuenta";
 import estilos from "./layout.module.css";
 import { ProveedorMemoria } from "./memoria";
 
@@ -7,10 +10,19 @@ import { ProveedorMemoria } from "./memoria";
 export default function LayoutPestanas({ children }: LayoutProps<"/">) {
   return (
     <ProveedorMemoria>
+      <Suspense fallback={null}>
+        <DeQuien />
+      </Suspense>
       <div className={estilos.marco}>
         {children}
         <Navegacion />
       </div>
     </ProveedorMemoria>
   );
+}
+
+// No exige la sesión: de eso se encarga cada pantalla. Un error aquí se llevaría también las pestañas.
+async function DeQuien() {
+  const usuario = await quienVisita().catch(() => null);
+  return usuario && <Cuenta id={usuario.id} />;
 }

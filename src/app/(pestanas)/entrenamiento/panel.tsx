@@ -26,7 +26,7 @@ type Props = {
 
 // El panel de abajo: registra la serie que toca y, al acabar el ejercicio, lleva al siguiente.
 export function Panel({ entrenamiento, despachar, alTerminar }: Props) {
-  const { ejercicios, actual, corrigiendo } = entrenamiento;
+  const { ejercicios, actual, corrigiendo, despues } = entrenamiento;
   const ejercicio = ejercicios[actual];
   const posicion = posicionActiva(entrenamiento);
   const corregida = corrigiendo === null ? null : ejercicio.hechas[corrigiendo];
@@ -77,7 +77,9 @@ export function Panel({ entrenamiento, despachar, alTerminar }: Props) {
         />
       ) : pendiente >= 0 ? (
         <div className={estilos.aviso}>
-          <p className="apoyo">Sigue</p>
+          <p className="apoyo">
+            {despues.includes(ejercicios[pendiente].id) ? "Sigue el que dejaste para después" : "Sigue"}
+          </p>
           <h3>{ejercicios[pendiente].nombre}</h3>
           <p className="apoyo">{escribirObjetivo(ejercicios[pendiente])}</p>
         </div>

@@ -3,6 +3,7 @@ import {
   contarRacha,
   estadoDe,
   faltaPorRecuperar,
+  mejorRacha,
   planDe,
   semanaDe,
   type Registro,
@@ -153,6 +154,30 @@ describe("racha", () => {
 
   test("sin rutina es cero", () => {
     expect(contarRacha(registro("2026-02-10", { rutinas: [] }))).toBe(0);
+  });
+});
+
+describe("la mejor racha", () => {
+  test("es la más larga, aunque ya se haya cortado", () => {
+    // Del 9 al 14 son cinco seguidos; falta el 16 y lleva dos desde el 17
+    const datos = registro("2026-02-23", { hechos: [9, 10, 12, 13, 14, 17, 19] });
+    expect(mejorRacha(datos)).toBe(5);
+    expect(contarRacha(registro("2026-02-19", { hechos: [9, 10, 12, 13, 14, 17, 19] }))).toBe(7);
+    expect(contarRacha(datos)).toBe(0);
+  });
+
+  test("cuando la de ahora es la mejor, son iguales", () => {
+    const datos = registro("2026-02-17", { hechos: [10, 12, 13, 14, 16, 17] });
+    expect([mejorRacha(datos), contarRacha(datos)]).toEqual([6, 6]);
+  });
+
+  test("lo pendiente ni la corta ni suma, y el descanso tampoco", () => {
+    const datos = registro("2026-02-15", { hechos: [9, 10, 11, 13, 14] }); // falta el jueves 12, aún recuperable
+    expect(mejorRacha(datos)).toBe(4);
+  });
+
+  test("sin rutina es cero", () => {
+    expect(mejorRacha(registro("2026-02-10", { rutinas: [] }))).toBe(0);
   });
 });
 

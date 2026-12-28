@@ -131,44 +131,6 @@
   color: var(--acento);
 }
 
-.campo label {
-  display: block;
-  margin-bottom: 8px;
-  font: var(--letra-apoyo);
-  font-weight: 600;
-}
-
-.campo :is(input, textarea) {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  padding: 11px 16px;
-  border: 1px solid var(--texto-tenue);
-  border-radius: var(--radio);
-  background: var(--fondo);
-  color: inherit;
-  font: var(--letra-texto); /* con menos de 16px, el iPhone acerca la página al tocar el campo */
-  appearance: none;
-}
-
-.campo input {
-  font: var(--letra-fuerte);
-}
-
-.campo textarea {
-  resize: vertical;
-}
-
-.campo ::placeholder {
-  color: var(--texto-tenue);
-  font-weight: 400;
-  opacity: 1;
-}
-
-.campo [aria-invalid="true"] {
-  border-color: var(--error);
-}
-
 /* El botón de guardar queda a la vista aunque la lista sea larga, y tapa lo que pasa por debajo */
 .pie {
   position: sticky;

@@ -133,7 +133,9 @@ button:disabled {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 56px;
+  min-height: 56px; /* crece si el texto no cabe en una línea */
+  padding: 8px 16px;
+  text-align: center;
   border-radius: var(--radio);
   background: var(--acento);
   color: var(--sobre-acento);

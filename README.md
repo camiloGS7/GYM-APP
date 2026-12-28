@@ -2,7 +2,7 @@
 
 App personal para registrar entrenamientos. Se instala en el iPhone y también funciona en el computador.
 
-Cada cuenta ve solo sus datos. En Ajustes creas tus ejercicios y armas tu rutina. Al entrenar, cada serie se guarda cuando la confirmas.
+Cada cuenta ve solo sus datos. En Ajustes creas tus ejercicios y armas tu rutina. Al entrenar, cada serie se guarda cuando la confirmas, y puedes cambiar un ejercicio por otro, dejarlo para después o anotar algo.
 
 ## Empezar
 
@@ -88,7 +88,9 @@ Una serie se ve confirmada al instante y se guarda por detrás, para no hacerte 
 
 Al volver a la app se lee la base otra vez, así que también ves lo que hiciste en otro dispositivo. Encima van los cambios que todavía no llegan. Eso está en `src/lib/sincronizar.ts`.
 
-La cola vive en la memoria: si cierras la app con series sin guardar, se pierden. Por eso avisa, y no deja cerrar la sesión hasta que se guarden.
+Cambiar un ejercicio, reordenarlos, anotar y terminar van por la misma cola.
+
+El navegador guarda una copia de la cola y del entrenamiento abierto, aparte para cada cuenta. Si la página se cierra o se recarga antes de guardar, al volver se recuperan y se envían. De eso se encarga `src/lib/recuerdo.ts`. No es un modo sin conexión: sin señal, la app todavía no abre. Tampoco deja cerrar la sesión hasta que todo esté guardado.
 
 ## La base de datos
 

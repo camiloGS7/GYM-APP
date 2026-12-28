@@ -1,9 +1,40 @@
 import { porEnviar, type Cola } from "./cola";
-import { aplicar, type Cambio, type Entrenamiento } from "./entrenamiento";
+import { aplicar, contarSeries, empezar, estaCompleto, type Cambio, type Entrenamiento } from "./entrenamiento";
 import { esElMismoDia, type Hoy } from "./hoy";
+import type { Recuerdo } from "./recuerdo";
 
 // El entrenamiento que tienes abierto y su día
 export type EnCurso = { hoy: Hoy; entrenamiento: Entrenamiento };
+
+// Lo que estaba abierto la última vez, si todavía vale. Si le falta algo por enviar, vale siempre: la base no
+// lo tiene completo.
+export function retomar({ enCurso, envios }: Recuerdo, ahora: number): EnCurso | null {
+  if (!enCurso || envios.some(({ fecha }) => fecha === enCurso.hoy.fecha)) return enCurso;
+  return quedoAbandonado(enCurso.entrenamiento, ahora) ? null : enCurso;
+}
+
+// Al tocar "Empezar entrenamiento". Si hoy ya hiciste alguna serie, sigues con ese.
+export function abrir(enCurso: EnCurso | null, cola: Cola, hoy: Hoy, ahora: string): EnCurso | null {
+  const toca = hoy.plan ?? hoy.falta;
+  if (!toca) return enCurso;
+
+  if (enCurso && esElMismoDia(enCurso.hoy, hoy)) {
+    const { entrenamiento } = enCurso;
+    if (contarSeries(entrenamiento).hechas > 0) return enCurso;
+    // Lo abriste, le cambiaste algo y te saliste antes de la primera serie. Si no le cambiaste nada empieza de
+    // nuevo, por si en ese rato editaste la rutina.
+    const { despues, ejercicios } = entrenamiento;
+    const loCambiaste =
+      despues.length > 0 || ejercicios.some(({ sustituyeA, notaDeHoy }) => sustituyeA !== null || notaDeHoy !== null);
+    if (loCambiaste || hoy.leidoEn < cola.guardadoEn) {
+      return { hoy, entrenamiento: { ...entrenamiento, iniciadoEn: ahora } };
+    }
+  }
+
+  const recupera = hoy.plan ? null : (hoy.falta?.fecha ?? null);
+  const nuevo = empezar(toca.nombre, toca.ejercicios, recupera, ahora);
+  return { hoy, entrenamiento: porEnviar(cola, hoy.fecha).reduce(aplicar, nuevo) };
+}
 
 // Qué queda abierto cuando llegan datos de la base. Manda la base, y encima van los cambios que todavía no
 // le han llegado: así ves lo que hiciste en otro dispositivo sin perder lo de este.
@@ -33,12 +64,16 @@ function juntar(guardado: Entrenamiento | null, abierto: Entrenamiento | null, p
   if (actual < 0) return junto;
   const corregida = abierto.corrigiendo === null ? null : hechas[abierto.corrigiendo].id;
   const posicion = junto.ejercicios[actual].hechas.findIndex((serie) => serie.id === corregida);
-  return { ...junto, actual, corrigiendo: posicion < 0 ? null : posicion };
+  // Los que dejaste para después solo se saben aquí. Quita los que ya no estén o ya hayas terminado.
+  const despues = abierto.despues.filter((dejado) => {
+    return dejado !== id && junto.ejercicios.some((ejercicio) => ejercicio.id === dejado && !estaCompleto(ejercicio));
+  });
+  return { ...junto, actual, corrigiendo: posicion < 0 ? null : posicion, despues };
 }
 
 function sinSeries(entrenamiento: Entrenamiento): Entrenamiento {
   const ejercicios = entrenamiento.ejercicios.map((ejercicio) => ({ ...ejercicio, hechas: [] }));
-  return { ...entrenamiento, ejercicios };
+  return { ...entrenamiento, ejercicios, terminadoEn: null };
 }
 
 const PAUSA_MAXIMA = 4 * 60 * 60 * 1000;

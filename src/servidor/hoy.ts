@@ -1,9 +1,9 @@
 import "server-only"; // si una pantalla del navegador lo importa, la app no se construye
-import { contarRacha, faltaPorRecuperar, planDe, semanaDe } from "@/lib/asistencia";
-import { reabrir, type EjercicioPlaneado, type Entrenamiento } from "@/lib/entrenamiento";
+import { contarRacha, faltaPorRecuperar, mejorRacha, planDe, semanaDe } from "@/lib/asistencia";
+import type { Grupo } from "@/lib/ejercicios";
+import { reabrir, type EjercicioConocido, type Entrenamiento } from "@/lib/entrenamiento";
 import { diaEnBogota, sumarDias, type Fecha } from "@/lib/fechas";
 import type { DiaPlaneado, Hoy } from "@/lib/hoy";
-import type { Objetivo } from "@/lib/rutina";
 import { db } from "@/prisma/db";
 import { exigirSesion } from "./sesion";
 import type { Tablas } from "./turno";
@@ -35,6 +35,7 @@ export async function leerHoy(): Promise<Hoy | null> {
   const planes = await leerPlanes(dias.filter(({ esDescanso }) => !esDescanso).map(({ id }) => id), hoy);
   const planHoy = planes.get(diaHoy.id);
   const planFalta = diaFalta && planes.get(diaFalta.id);
+  const paraEntrenar = [entrenamiento, planHoy, planFalta].flatMap((dia) => dia?.ejercicios ?? []);
 
   return {
     usuario,
@@ -42,12 +43,14 @@ export async function leerHoy(): Promise<Hoy | null> {
     leidoEn: ahora.getTime(),
     esEjemplo: [...rutinas, ...entrenamientos].some(({ esEjemplo }) => esEjemplo),
     racha: contarRacha(registro),
+    mejorRacha: mejorRacha(registro),
     semana: semanaDe(registro),
     plan: planHoy && planHoy.ejercicios.length > 0 ? planHoy : null,
     sinEjercicios: planHoy && planHoy.ejercicios.length === 0 ? planHoy.nombre : null,
     falta: fechaFalta && planFalta ? { ...planFalta, fecha: fechaFalta } : null,
     manana: (diaManana && planes.get(diaManana.id)) ?? null,
     entrenamiento,
+    alternativas: await leerAlternativas(usuario.id, new Set(paraEntrenar.map(({ grupo }) => grupo)), hoy),
   };
 }
 
@@ -73,7 +76,7 @@ function leerEntrenamientos(usuarioId: string) {
 // semana ni con qué rutina
 function conUltimaVez(hoy: Fecha) {
   return (ejercicio: Pick<Tablas["Ejercicio"], "select">) =>
-    ejercicio.select("id", "nombre", "usaPeso", "saltoKg", "nota").include("realizados", (realizados) =>
+    ejercicio.select("id", "nombre", "grupo", "usaPeso", "saltoKg", "nota").include("realizados", (realizados) =>
       realizados
         .select("id")
         .where((realizado) => realizado.series.some())
@@ -94,9 +97,17 @@ const conPeso = <Fila extends { pesoKg: string | null }>({ pesoKg, ...serie }: F
 };
 
 // El ejercicio nunca es null: la clave foránea no deja borrar uno que está en una rutina o en un entrenamiento.
-function planear(ejercicio: FilaEjercicio | null, objetivo: Objetivo): EjercicioPlaneado {
+function conocer(ejercicio: FilaEjercicio | null): EjercicioConocido {
   const { saltoKg, realizados, ...datos } = ejercicio!;
-  return { ...datos, ...objetivo, saltoKg: Number(saltoKg), anteriores: (realizados[0]?.series ?? []).map(conPeso) };
+  return { ...datos, saltoKg: Number(saltoKg), anteriores: (realizados[0]?.series ?? []).map(conPeso) };
+}
+
+async function leerAlternativas(usuarioId: string, grupos: Set<Grupo>, hoy: Fecha) {
+  if (grupos.size === 0) return [];
+  const ejercicios = await conUltimaVez(hoy)(
+    db.orm.public.Ejercicio.where({ usuarioId, archivadoEn: null }).where(({ grupo }) => grupo.in([...grupos])),
+  ).all();
+  return ejercicios.map(conocer);
 }
 
 async function leerEntrenamiento(usuarioId: string, hoy: Fecha): Promise<Entrenamiento | null> {
@@ -104,9 +115,10 @@ async function leerEntrenamiento(usuarioId: string, hoy: Fecha): Promise<Entrena
     .select("nombre", "cubreFecha", "iniciadoEn", "terminadoEn")
     .include("ejercicios", (realizados) =>
       realizados
-        .select("seriesObjetivo", "repsMin", "repsMax")
+        .select("seriesObjetivo", "repsMin", "repsMax", "nota")
         .orderBy((realizado) => realizado.orden.asc())
         .include("ejercicio", conUltimaVez(hoy))
+        .include("sustituyeA", (planeado) => planeado.select("id", "nombre"))
         .include("series", (series) =>
           series.select("id", "pesoKg", "repeticiones", "rir", "confirmadaEn").orderBy((serie) => serie.numero.asc()),
         ),
@@ -120,8 +132,12 @@ async function leerEntrenamiento(usuarioId: string, hoy: Fecha): Promise<Entrena
     recupera: cubreFecha === hoy ? null : cubreFecha,
     iniciadoEn: iniciadoEn?.toISOString() ?? null,
     terminadoEn: terminadoEn?.toISOString() ?? null,
-    ejercicios: guardado.ejercicios.map(({ ejercicio, series, seriesObjetivo, ...reps }) => ({
-      ...planear(ejercicio, { ...reps, series: seriesObjetivo }),
+    ejercicios: guardado.ejercicios.map(({ ejercicio, sustituyeA, series, seriesObjetivo, nota, ...reps }) => ({
+      ...conocer(ejercicio),
+      ...reps,
+      series: seriesObjetivo,
+      sustituyeA,
+      notaDeHoy: nota,
       hechas: series.map(({ confirmadaEn, ...serie }) => ({
         ...conPeso(serie),
         confirmadaEn: confirmadaEn.toISOString(),
@@ -148,7 +164,7 @@ async function leerPlanes(ids: string[], hoy: Fecha): Promise<Map<string, DiaPla
   return new Map(
     dias.map(({ id, nombre, ejercicios }) => [
       id,
-      { nombre, ejercicios: ejercicios.map(({ ejercicio, ...objetivo }) => planear(ejercicio, objetivo)) },
+      { nombre, ejercicios: ejercicios.map(({ ejercicio, ...objetivo }) => ({ ...conocer(ejercicio), ...objetivo })) },
     ]),
   );
 }

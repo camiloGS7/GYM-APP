@@ -5,6 +5,7 @@ import { conEntrenamiento, esElMismoDia, type Hoy } from "./hoy";
 const prensa: EjercicioPlaneado = {
   id: "prensa",
   nombre: "Prensa",
+  grupo: "cuadriceps",
   series: 2,
   repsMin: 8,
   repsMax: 12,
@@ -21,6 +22,7 @@ const miercoles: Hoy = {
   leidoEn: 0,
   esEjemplo: false,
   racha: 3,
+  mejorRacha: 5,
   semana: [
     { fecha: "2027-01-12", estado: "recuperar" },
     { fecha: "2027-01-13", estado: "descanso" },
@@ -30,6 +32,7 @@ const miercoles: Hoy = {
   falta: { fecha: "2027-01-12", nombre: "Pierna", ejercicios: [prensa] },
   manana: null,
   entrenamiento: null,
+  alternativas: [],
 };
 
 const ahora = "2027-01-13T23:00:00.000Z";

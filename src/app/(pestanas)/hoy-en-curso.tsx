@@ -1,6 +1,5 @@
 "use client";
 
-import { startTransition } from "react";
 import { conEntrenamiento, esElMismoDia, type Hoy } from "@/lib/hoy";
 import { AvisoCola } from "./aviso-cola";
 import { useLlegada } from "./llegada";
@@ -19,8 +18,6 @@ export function HoyEnCurso({ hoy }: { hoy: Hoy }) {
       hoy={conEntrenamiento(hoy, entrenamiento)}
       aviso={<AvisoCola />}
       alEmpezar={() => despachar({ tipo: "empezar", hoy, ahora: new Date().toISOString() })}
-      // En la misma transición que el cambio de pantalla, para que no se vea un paso intermedio
-      alRetomar={() => startTransition(() => despachar({ tipo: "retomar" }))}
     />
   );
 }

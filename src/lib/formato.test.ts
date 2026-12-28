@@ -55,6 +55,6 @@ test("los días van del 1 al 7, de lunes a domingo", () => {
 });
 
 test("un día se escribe igual en cualquier zona horaria", () => {
-  expect(escribirFecha("2027-01-28")).toBe("Jueves 28 de enero");
+  expect(escribirFecha("2027-01-28")).toBe("jueves 28 de enero");
   expect(partesDelDia("2027-01-27").letra).toBe("Mi");
 });

@@ -10,25 +10,22 @@ import { EJERCICIOS_POR_DIA, LARGO_NOMBRE_DIA, LIMITES } from "../lib/rutina";
 const entre = ([minimo, maximo]: readonly [number, number]) => z.int().min(minimo).max(maximo);
 const sinRepetir = <T>(lista: T[]) => new Set(lista).size === lista.length;
 
-const EjerciciosDelDia = z
-  .array(
-    z
-      .strictObject({
-        ejercicioId: z.uuid(),
-        series: entre(LIMITES.series),
-        repsMin: entre(LIMITES.repeticiones),
-        repsMax: entre(LIMITES.repeticiones),
-      })
-      .refine(({ repsMin, repsMax }) => repsMin <= repsMax),
-  )
-  .max(EJERCICIOS_POR_DIA)
-  .refine((ejercicios) => sinRepetir(ejercicios.map(({ ejercicioId }) => ejercicioId)));
+const EjercicioDelDia = z.strictObject({
+  ejercicioId: z.uuid(),
+  series: entre(LIMITES.series),
+  repsMin: entre(LIMITES.repeticiones),
+  repsMax: entre(LIMITES.repeticiones),
+});
+const repsEnOrden = ({ repsMin, repsMax }: z.infer<typeof EjercicioDelDia>) => repsMin <= repsMax;
+const sinRepetirEjercicio = (ejercicios: z.infer<typeof EjercicioDelDia>[]) => {
+  return sinRepetir(ejercicios.map(({ ejercicioId }) => ejercicioId));
+};
 
 const Dia = z.strictObject({
   diaSemana: entre([1, 7]),
   nombre: z.string().max(LARGO_NOMBRE_DIA),
   esDescanso: z.boolean(),
-  ejercicios: EjerciciosDelDia,
+  ejercicios: z.array(EjercicioDelDia.refine(repsEnOrden)).max(EJERCICIOS_POR_DIA).refine(sinRepetirEjercicio),
 });
 
 export const Borradores = z
@@ -56,12 +53,35 @@ const Serie = z.strictObject({
   confirmadaEn: Instante,
 });
 
+const Nota = z
+  .string()
+  .trim()
+  .max(LARGO_NOTA)
+  .transform((texto) => texto || null)
+  .nullable();
+
+// Los dos últimos no los envía una app abierta desde antes de que se pudiera cambiar un ejercicio.
+const EjercicioDelEntrenamiento = EjercicioDelDia.extend({
+  sustituyeAId: z.uuid().nullable().default(null),
+  nota: Nota.default(null),
+})
+  .refine(repsEnOrden)
+  .refine(({ ejercicioId, sustituyeAId }) => sustituyeAId !== ejercicioId);
+
 const Cambio = z.discriminatedUnion("tipo", [
   z.strictObject({ tipo: z.literal("serie"), ejercicioId: z.uuid(), serie: Serie }),
   z.strictObject({ tipo: z.literal("quitar"), serieId: z.uuid() }),
+  z.strictObject({ tipo: z.literal("plan") }), // los ejercicios que vienen en el envío
+  z.strictObject({
+    tipo: z.literal("nota"),
+    ejercicioId: z.uuid(),
+    siempre: Nota.optional(),
+    hoy: Nota.optional(),
+  }),
   z.strictObject({ tipo: z.literal("terminar"), terminadoEn: Instante.nullable() }),
 ]);
 
+export type CambioDelDia = z.infer<typeof CambioDelDia>;
 export const CambioDelDia = z
   .strictObject({
     usuarioId: z.string(),
@@ -69,12 +89,13 @@ export const CambioDelDia = z
     cubreFecha: z.iso.date(),
     nombre: z.string().min(1).max(LARGO_NOMBRE_DIA),
     iniciadoEn: Instante.nullable(),
-    ejercicios: EjerciciosDelDia,
+    // Caben más que en la rutina: si cambias uno a medias, quedan los dos.
+    ejercicios: z.array(EjercicioDelEntrenamiento).max(2 * EJERCICIOS_POR_DIA).refine(sinRepetirEjercicio),
     cambio: Cambio,
   })
   .refine(({ fecha }) => fecha <= diaEnBogota(new Date()))
   // Una falta se recupera en la misma semana
   .refine(({ fecha, cubreFecha }) => cubreFecha <= fecha && lunesDe(cubreFecha) === lunesDe(fecha))
   .refine(({ ejercicios, cambio }) => {
-    return cambio.tipo !== "serie" || ejercicios.some(({ ejercicioId }) => ejercicioId === cambio.ejercicioId);
+    return !("ejercicioId" in cambio) || ejercicios.some(({ ejercicioId }) => ejercicioId === cambio.ejercicioId);
   });

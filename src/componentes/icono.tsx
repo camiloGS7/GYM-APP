@@ -24,6 +24,7 @@ const TRAZOS = {
   derecha: <path d="M9 5l7 7-7 7" />,
   izquierda: <path d="M15 5l-7 7 7 7" />,
   mover: <path d="M5 9h14M5 15h14" />,
+  cambiar: <path d="M4 8h15l-4-4M20 16H5l4 4" />,
   archivar: <path d="M4 5h16v4H4zM6 9v10h12V9M10 13h4" />,
   alerta: (
     <>

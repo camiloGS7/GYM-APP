@@ -1,4 +1,6 @@
+import type { Grupo } from "./ejercicios";
 import type { Fecha } from "./fechas";
+import type { Objetivo } from "./rutina";
 
 // Las reglas de un entrenamiento en curso. Son funciones puras: reciben datos, devuelven
 // datos nuevos y no tocan nada más. Por eso se pueden probar sin abrir la app.
@@ -15,29 +17,38 @@ export const LIMITES_SERIE = { pesoKg: [0, 999], repeticiones: [1, 100], rir: [0
 // El id lo crea el teléfono. Si envía la serie dos veces, la base reconoce que es la misma.
 export type SerieHecha = Serie & { id: string; confirmadaEn: string };
 
-export type EjercicioPlaneado = {
+// Uno de tu catálogo, con lo que hiciste la última vez
+export type EjercicioConocido = {
   id: string;
   nombre: string;
-  series: number;
-  repsMin: number;
-  repsMax: number;
+  grupo: Grupo;
   usaPeso: boolean;
   saltoKg: number; // cuánto cambian el peso los botones − y +
-  nota: string | null;
-  anteriores: Serie[]; // las de la última vez; vacío si nunca lo has hecho
+  nota: string | null; // la fija: sale siempre que lo haces
+  anteriores: Serie[]; // vacío si nunca lo has hecho
 };
 
-export type EjercicioEnCurso = EjercicioPlaneado & { hechas: SerieHecha[] };
+export type EjercicioPlaneado = EjercicioConocido & Objetivo;
+
+export type EjercicioEnCurso = EjercicioPlaneado & {
+  sustituyeA: { id: string; nombre: string } | null; // el planeado, si hoy haces este en su lugar
+  notaDeHoy: string | null;
+  hechas: SerieHecha[];
+};
 
 export type Entrenamiento = {
   nombre: string;
   recupera: Fecha | null; // el día perdido que cumple, si recuperas una falta
-  ejercicios: EjercicioEnCurso[];
+  ejercicios: EjercicioEnCurso[]; // en el orden en que los haces
   iniciadoEn: string | null;
   terminadoEn: string | null; // null: sigue en curso
   actual: number; // posición del ejercicio en pantalla
   corrigiendo: number | null; // posición de la serie que se corrige
+  despues: string[]; // los ejercicios que dejaste para después, el primero que retomas va primero
 };
+
+// Solo trae la que cambió. Null: la borraste.
+type Notas = { siempre?: string | null; hoy?: string | null };
 
 // Lo que haces en la pantalla. La hora y el id de una serie nueva vienen de fuera, porque una función
 // pura no puede inventarlos.
@@ -46,6 +57,10 @@ export type Accion =
   | { tipo: "corregir"; posicion: number }
   | { tipo: "quitar" } // la serie que corriges
   | { tipo: "siguiente" }
+  | { tipo: "cambiar"; por: EjercicioConocido } // hacer otro en lugar del que está en pantalla
+  | { tipo: "posponer" }
+  | { tipo: "volver"; id: string } // a uno que dejaste para después
+  | ({ tipo: "anotar" } & Notas)
   | { tipo: "terminar"; ahora: string }
   | { tipo: "retomar" };
 
@@ -53,6 +68,8 @@ export type Accion =
 export type Cambio =
   | { tipo: "serie"; ejercicioId: string; serie: SerieHecha } // nueva o corregida
   | { tipo: "quitar"; serieId: string }
+  | { tipo: "plan"; ejercicios: Omit<EjercicioEnCurso, "hechas">[] } // qué haces hoy y en qué orden
+  | ({ tipo: "nota"; ejercicioId: string } & Notas)
   | { tipo: "terminar"; terminadoEn: string | null };
 
 export function empezar(
@@ -61,8 +78,8 @@ export function empezar(
   recupera: Fecha | null,
   iniciadoEn: string,
 ): Entrenamiento {
-  const ejercicios = planeados.map((ejercicio) => ({ ...ejercicio, hechas: [] }));
-  return { nombre, recupera, ejercicios, iniciadoEn, terminadoEn: null, actual: 0, corrigiendo: null };
+  const ejercicios = planeados.map((planeado) => ({ ...planeado, sustituyeA: null, notaDeHoy: null, hechas: [] }));
+  return { nombre, recupera, ejercicios, iniciadoEn, terminadoEn: null, actual: 0, corrigiendo: null, despues: [] };
 }
 
 export function estaCompleto(ejercicio: EjercicioEnCurso) {
@@ -80,9 +97,10 @@ export function siguientePendiente({ ejercicios }: Pick<Entrenamiento, "ejercici
 }
 
 // Lo que hay en la base, listo para seguir en el primer ejercicio que falte. Si no falta ninguno, en el último.
-export function reabrir(guardado: Omit<Entrenamiento, "actual" | "corrigiendo">): Entrenamiento {
+export function reabrir(guardado: Omit<Entrenamiento, "actual" | "corrigiendo" | "despues">): Entrenamiento {
   const pendiente = siguientePendiente(guardado);
-  return { ...guardado, actual: pendiente < 0 ? guardado.ejercicios.length - 1 : pendiente, corrigiendo: null };
+  const actual = pendiente < 0 ? guardado.ejercicios.length - 1 : pendiente;
+  return { ...guardado, actual, corrigiendo: null, despues: [] };
 }
 
 // Las del plan, o las que hiciste si son más. Puede pasar si confirmas en dos dispositivos.
@@ -97,10 +115,27 @@ export function contarSeries({ ejercicios }: Entrenamiento) {
   };
 }
 
+// Las cifras del resumen
+export function resumir({ ejercicios, iniciadoEn }: Entrenamiento) {
+  const series = ejercicios.flatMap(({ hechas }) => hechas);
+  // Hasta la última serie y no hasta que tocas Terminar, por si se te olvidó.
+  const fin = Math.max(...series.map(({ confirmadaEn }) => Date.parse(confirmadaEn)));
+  const minutos = iniciadoEn && series.length > 0 ? Math.round((fin - Date.parse(iniciadoEn)) / 60_000) : null;
+  return {
+    minutos: minutos === null ? null : Math.max(1, minutos),
+    kg: series.reduce((suma, { pesoKg, repeticiones }) => suma + (pesoKg ?? 0) * repeticiones, 0),
+    repeticiones: series.reduce((suma, { repeticiones }) => suma + repeticiones, 0),
+  };
+}
+
 // Null si no cambia nada en la base: moverse entre ejercicios es cosa de la pantalla.
-export function cambioDe({ ejercicios, actual, corrigiendo }: Entrenamiento, accion: Accion): Cambio | null {
+export function cambioDe(estado: Entrenamiento, accion: Accion): Cambio | null {
+  const { ejercicios, actual, corrigiendo } = estado;
   const ejercicio = ejercicios[actual];
   const corregida = corrigiendo === null ? undefined : ejercicio.hechas[corrigiendo];
+  // El entrenamiento se crea en la base con la primera serie, que lleva el plan entero. Antes de ella no hay
+  // qué cambiar allá.
+  const existe = contarSeries(estado).hechas > 0;
 
   switch (accion.tipo) {
     case "confirmar": {
@@ -109,12 +144,30 @@ export function cambioDe({ ejercicios, actual, corrigiendo }: Entrenamiento, acc
       const { id, confirmadaEn } = corregida ?? { id: accion.id, confirmadaEn: accion.ahora };
       return { tipo: "serie", ejercicioId: ejercicio.id, serie: { ...accion.serie, id, confirmadaEn } };
     }
+
     case "quitar":
       return corregida ? { tipo: "quitar", serieId: corregida.id } : null;
+
+    case "cambiar":
+    case "posponer":
+    case "volver": {
+      const nuevo = reducir(estado, accion);
+      return existe && nuevo !== estado ? { tipo: "plan", ejercicios: nuevo.ejercicios } : null;
+    }
+
+    case "anotar": {
+      const { siempre } = accion;
+      const hoy = existe ? accion.hoy : undefined;
+      if (siempre === undefined && hoy === undefined) return null;
+      return { tipo: "nota", ejercicioId: ejercicio.id, siempre, hoy };
+    }
+
     case "terminar":
       return { tipo: "terminar", terminadoEn: accion.ahora };
+
     case "retomar":
       return { tipo: "terminar", terminadoEn: null };
+
     default:
       return null;
   }
@@ -122,34 +175,187 @@ export function cambioDe({ ejercicios, actual, corrigiendo }: Entrenamiento, acc
 
 // Hace el cambio sobre lo que hay. Repetirlo da lo mismo que hacerlo una vez.
 export function aplicar(estado: Entrenamiento, cambio: Cambio): Entrenamiento {
-  if (cambio.tipo === "terminar") return { ...estado, terminadoEn: cambio.terminadoEn };
+  switch (cambio.tipo) {
+    case "serie":
+      return conEjercicio(estado, cambio.ejercicioId, ({ hechas }) => {
+        const posicion = hechas.findIndex(({ id }) => id === cambio.serie.id);
+        return { hechas: posicion < 0 ? [...hechas, cambio.serie] : hechas.with(posicion, cambio.serie) };
+      });
 
+    case "quitar": {
+      const suyo = estado.ejercicios.find(({ hechas }) => hechas.some(({ id }) => id === cambio.serieId));
+      if (!suyo) return estado;
+      return conEjercicio(estado, suyo.id, ({ hechas }) => {
+        return { hechas: hechas.filter(({ id }) => id !== cambio.serieId) };
+      });
+    }
+
+    case "plan": {
+      const enElPlan = cambio.ejercicios.map((planeado) => {
+        return { ...planeado, hechas: estado.ejercicios.find(({ id }) => id === planeado.id)?.hechas ?? [] };
+      });
+      // Los que ya no están se quitan, salvo que en otro dispositivo les hayas hecho alguna serie.
+      const conSeries = estado.ejercicios.filter(({ id, hechas }) => {
+        return hechas.length > 0 && !cambio.ejercicios.some((planeado) => planeado.id === id);
+      });
+      return { ...estado, ejercicios: [...enElPlan, ...conSeries] };
+    }
+
+    case "nota": {
+      const { siempre, hoy } = cambio;
+      return conEjercicio(estado, cambio.ejercicioId, ({ nota, notaDeHoy }) => {
+        return { nota: siempre === undefined ? nota : siempre, notaDeHoy: hoy === undefined ? notaDeHoy : hoy };
+      });
+    }
+
+    case "terminar":
+      return { ...estado, terminadoEn: cambio.terminadoEn };
+  }
+}
+
+function conEjercicio(
+  estado: Entrenamiento,
+  id: string,
+  cambiar: (ejercicio: EjercicioEnCurso) => Partial<EjercicioEnCurso>,
+): Entrenamiento {
   const ejercicios = estado.ejercicios.map((ejercicio) => {
-    const { hechas } = ejercicio;
-    if (cambio.tipo === "quitar") return { ...ejercicio, hechas: hechas.filter(({ id }) => id !== cambio.serieId) };
-    if (ejercicio.id !== cambio.ejercicioId) return ejercicio;
-    const posicion = hechas.findIndex(({ id }) => id === cambio.serie.id);
-    return { ...ejercicio, hechas: posicion < 0 ? [...hechas, cambio.serie] : hechas.with(posicion, cambio.serie) };
+    return ejercicio.id === id ? { ...ejercicio, ...cambiar(ejercicio) } : ejercicio;
   });
   return { ...estado, ejercicios };
 }
 
 // Recibe el estado y lo que pasó, y devuelve el estado siguiente.
 export function reducir(estado: Entrenamiento, accion: Accion): Entrenamiento {
-  const cambio = cambioDe(estado, accion);
-  if (cambio) return { ...aplicar(estado, cambio), corrigiendo: null };
+  const { ejercicios, actual } = estado;
 
-  if (accion.tipo === "corregir" && estado.ejercicios[estado.actual].hechas[accion.posicion]) {
-    return { ...estado, corrigiendo: accion.posicion };
+  switch (accion.tipo) {
+    case "corregir":
+      return ejercicios[actual].hechas[accion.posicion] ? { ...estado, corrigiendo: accion.posicion } : estado;
+
+    case "siguiente": {
+      const pendiente = siguientePendiente(estado);
+      return pendiente < 0 ? estado : pasarA(estado, ejercicios[pendiente], ejercicios);
+    }
+
+    case "cambiar":
+      return sustituir(estado, accion.por);
+
+    case "posponer":
+      return posponer(estado);
+
+    case "volver":
+      return volver(estado, accion.id);
+
+    case "anotar": {
+      const { siempre, hoy } = accion;
+      return aplicar(estado, { tipo: "nota", ejercicioId: ejercicios[actual].id, siempre, hoy });
+    }
+
+    default: {
+      const cambio = cambioDe(estado, accion);
+      return cambio ? { ...aplicar(estado, cambio), corrigiendo: null } : estado;
+    }
   }
-  const pendiente = siguientePendiente(estado);
-  if (accion.tipo === "siguiente" && pendiente >= 0) return { ...estado, actual: pendiente, corrigiendo: null };
-  return estado;
+}
+
+// Deja los ejercicios en ese orden y pone este en la pantalla. Si lo habías dejado para después, ya no.
+function pasarA(estado: Entrenamiento, ejercicio: EjercicioEnCurso, ejercicios: EjercicioEnCurso[]): Entrenamiento {
+  return {
+    ...estado,
+    ejercicios,
+    actual: ejercicios.indexOf(ejercicio),
+    corrigiendo: null,
+    despues: estado.despues.filter((id) => id !== ejercicio.id),
+  };
+}
+
+// El que harías si dejas para después el que está en pantalla. Undefined si no falta ningún otro.
+export function siguienteSiPospones({ ejercicios, actual, despues }: Entrenamiento) {
+  const otros = ejercicios.filter((ejercicio, i) => i !== actual && !estaCompleto(ejercicio));
+  return otros.find(({ id }) => !despues.includes(id)) ?? otros.find(({ id }) => id === despues[0]);
+}
+
+// Los que dejas para después van justo detrás del que haces: al terminarlo, sigue el primero de ellos.
+function posponer(estado: Entrenamiento): Entrenamiento {
+  const { ejercicios, actual } = estado;
+  const este = ejercicios[actual];
+  const siguiente = siguienteSiPospones(estado);
+  if (!siguiente || estaCompleto(este)) return estado;
+
+  const despues = [...estado.despues.filter((id) => id !== siguiente.id), este.id];
+  return pasarA({ ...estado, despues }, siguiente, enOrden(ejercicios, [siguiente.id, ...despues]));
+}
+
+// Vuelve a uno que habías dejado. El que estaba en pantalla queda justo detrás.
+function volver(estado: Entrenamiento, id: string): Entrenamiento {
+  const { ejercicios, actual, despues } = estado;
+  const ejercicio = ejercicios.find((otro) => otro.id === id);
+  if (!ejercicio || ejercicio === ejercicios[actual] || estaCompleto(ejercicio)) return estado;
+  return pasarA(estado, ejercicio, enOrden(ejercicios, [id, ejercicios[actual].id, ...despues]));
+}
+
+// Primero los que ya terminaste, después estos y al final los demás, que siguen como estaban.
+function enOrden(ejercicios: EjercicioEnCurso[], ids: string[]) {
+  const lugar = (ejercicio: EjercicioEnCurso) => {
+    if (estaCompleto(ejercicio)) return -1;
+    return ids.includes(ejercicio.id) ? ids.indexOf(ejercicio.id) : ids.length;
+  };
+  return ejercicios.toSorted((a, b) => lugar(a) - lugar(b));
+}
+
+// El de tu rutina: él mismo o el que sustituye
+function planeadoDe({ id, nombre, sustituyeA }: EjercicioEnCurso) {
+  return sustituyeA ?? { id, nombre };
+}
+
+// Los que puedes hacer en lugar del que está en pantalla: del mismo músculo y que no estén ya en el día.
+// Primero el de tu rutina, si ya lo habías cambiado; después, los que has hecho alguna vez.
+export function sustitutosDe({ ejercicios, actual }: Entrenamiento, alternativas: EjercicioConocido[]) {
+  const ejercicio = ejercicios[actual];
+  const planeado = planeadoDe(ejercicio).id;
+  const ocupados = ejercicios.filter((otro) => otro === ejercicio || planeadoDe(otro).id !== planeado);
+  const lugar = ({ id, anteriores }: EjercicioConocido) => (id === planeado ? 0 : anteriores.length > 0 ? 1 : 2);
+
+  return alternativas
+    .filter(({ id, grupo }) => grupo === ejercicio.grupo && !ocupados.some((ocupado) => ocupado.id === id))
+    .toSorted((a, b) => lugar(a) - lugar(b) || a.nombre.localeCompare(b.nombre, "es"));
+}
+
+// Cambia el que está en pantalla, solo por hoy. Si ya le hiciste series se queda con ellas, y el otro hace las
+// que faltaban.
+function sustituir(estado: Entrenamiento, por: EjercicioConocido): Entrenamiento {
+  const { ejercicios, actual } = estado;
+  const sale = ejercicios[actual];
+  const faltan = sale.series - sale.hechas.length;
+  if (faltan <= 0 || por.id === sale.id) return estado;
+
+  const seVa = sale.hechas.length === 0;
+  const nota = seVa ? sale.notaDeHoy : null; // para que no se pierda lo que anotaste
+  const planeado = planeadoDe(sale);
+  const yaEstaba = ejercicios.find(({ id }) => id === por.id); // lo dejaste a medias por este, y vuelves a él
+  const entra: EjercicioEnCurso = yaEstaba
+    ? { ...yaEstaba, series: cuantasSeries(yaEstaba) + faltan, notaDeHoy: yaEstaba.notaDeHoy ?? nota }
+    : {
+        ...por,
+        series: faltan,
+        repsMin: sale.repsMin,
+        repsMax: sale.repsMax,
+        sustituyeA: por.id === planeado.id ? null : planeado,
+        notaDeHoy: nota,
+        hechas: [],
+      };
+
+  const nuevos = ejercicios.flatMap((ejercicio) => {
+    if (ejercicio === yaEstaba) return [];
+    if (ejercicio !== sale) return [ejercicio];
+    return seVa ? [entra] : [{ ...sale, series: sale.hechas.length }, entra];
+  });
+  return pasarA(estado, entra, nuevos);
 }
 
 // La serie de la última vez que sirve de guía para esta posición.
 // Si hoy haces más series que entonces, vale la última de aquel día.
-export function serieAnterior({ anteriores }: EjercicioPlaneado, posicion: number) {
+export function serieAnterior({ anteriores }: Pick<EjercicioConocido, "anteriores">, posicion: number) {
   return anteriores.at(Math.min(posicion, anteriores.length - 1));
 }
 

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { EstadoVacio } from "@/componentes/estado-vacio";
 import { Icono } from "@/componentes/icono";
-import { contarSeries, type EjercicioPlaneado, type Entrenamiento } from "@/lib/entrenamiento";
+import { contarSeries, resumir, type EjercicioPlaneado, type Entrenamiento } from "@/lib/entrenamiento";
 import { diaDeLaSemana } from "@/lib/fechas";
 import { escribirMeta, escribirNumero, nombreDelDia, partesDelDia, plural, resumirPlan, unirConO } from "@/lib/formato";
 import type { DiaPlaneado, Hoy } from "@/lib/hoy";
@@ -14,11 +14,10 @@ type Props = {
   hoy: Hoy;
   aviso: ReactNode;
   alEmpezar: () => void;
-  alRetomar: () => void; // uno que ya habías terminado
 };
 
 // Solo dibuja lo que recibe: no sabe de dónde salen los datos.
-export function PantallaHoy({ hoy, aviso, alEmpezar, alRetomar }: Props) {
+export function PantallaHoy({ hoy, aviso, alEmpezar }: Props) {
   const { plan, falta, sinEjercicios, entrenamiento } = hoy;
 
   return (
@@ -33,7 +32,7 @@ export function PantallaHoy({ hoy, aviso, alEmpezar, alRetomar }: Props) {
       <Columnas racha={hoy.racha}>
         <div className={estilos.bloques}>
           {entrenamiento?.terminadoEn ? (
-            <Terminado entrenamiento={entrenamiento} manana={hoy.manana} alRetomar={alRetomar} />
+            <Terminado entrenamiento={entrenamiento} manana={hoy.manana} />
           ) : plan ? (
             <Plan hoy={hoy} plan={plan} alEmpezar={alEmpezar} />
           ) : falta ? (
@@ -162,11 +161,12 @@ function Descanso({ manana }: { manana: DiaPlaneado | null }) {
   );
 }
 
-type PropsTerminado = Pick<Props, "alRetomar"> & Pick<Hoy, "manana"> & { entrenamiento: Entrenamiento };
+type PropsTerminado = Pick<Hoy, "manana"> & { entrenamiento: Entrenamiento };
 
-function Terminado({ entrenamiento, manana, alRetomar }: PropsTerminado) {
+function Terminado({ entrenamiento, manana }: PropsTerminado) {
   const { nombre, recupera } = entrenamiento;
   const { hechas, total } = contarSeries(entrenamiento);
+  const { minutos } = resumir(entrenamiento);
 
   return (
     <>
@@ -179,12 +179,13 @@ function Terminado({ entrenamiento, manana, alRetomar }: PropsTerminado) {
             <h2>Hecho</h2>
             <p className="apoyo">
               {hechas < total ? `${hechas} de ${plural(total, "serie")}` : plural(total, "serie")}
+              {minutos !== null && ` en ${minutos} min`}
               {recupera && `. Recuperaste ${nombre} del ${partesDelDia(recupera).nombre}`}
             </p>
           </div>
         </div>
-        <Link href="/entrenamiento" className="boton secundario pulsable" onClick={alRetomar}>
-          Volver al entrenamiento
+        <Link href="/entrenamiento" className="boton secundario pulsable">
+          Ver resumen
         </Link>
       </Bloque>
       <Bloque>

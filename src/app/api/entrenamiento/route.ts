@@ -9,6 +9,8 @@ export async function PUT(peticion: Request) {
   const usuario = await exigirSesion();
   const envio = CambioDelDia.safeParse(await peticion.json().catch(() => null));
   if (!envio.success) return new Response(null, { status: 400 });
+  // En otra ventana del navegador entró otra cuenta. Lo que falta por guardar espera a que vuelva su dueño.
+  if (envio.data.usuarioId !== usuario.id) return new Response(null, { status: 403 });
   if (!(await guardarCambio(usuario.id, envio.data))) return new Response(null, { status: 409 });
   return Response.json({ guardadoEn: Date.now() });
 }

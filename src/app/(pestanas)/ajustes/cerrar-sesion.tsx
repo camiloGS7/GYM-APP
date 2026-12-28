@@ -6,12 +6,13 @@ import { useOffline } from "next/offline";
 import { useAlSalir } from "@/componentes/al-salir";
 import { Icono } from "@/componentes/icono";
 import { faltaGuardar } from "@/lib/cola";
+import { copiarEnCurso } from "@/lib/recuerdo";
 import { useMemoria } from "../memoria";
 import { salir } from "./acciones";
 import estilos from "./ajustes.module.css";
 
 export function CerrarSesion() {
-  const { cola } = useMemoria();
+  const { cuenta, cola } = useMemoria();
   const sinConexion = useOffline();
   const [, empezar] = useTransition();
   const [intento, setIntento] = useState<"espera" | "cerrando" | "fallo" | null>(null);
@@ -19,7 +20,7 @@ export function CerrarSesion() {
 
   const impedimento = sinConexion
     ? "Tu sesión no se puede cerrar hasta que vuelva la conexión."
-    : faltaGuardar(cola) && "Hay series sin guardar. Podrás cerrar la sesión cuando se guarden.";
+    : faltaGuardar(cola) && "Hay cambios sin guardar. Podrás cerrar la sesión cuando se guarden.";
   const fallo = intento === "fallo" && "No se pudo cerrar la sesión. Inténtalo otra vez en un momento.";
   const aviso = intento && (impedimento || fallo);
 
@@ -32,6 +33,7 @@ export function CerrarSesion() {
     window.onpageshow = () => window.location.reload();
     try {
       await salir();
+      if (cuenta) copiarEnCurso(cuenta, null);
       window.location.replace("/entrar"); // carga desde cero, sin nada tuyo en la memoria
     } catch (error) {
       // Se publicó otra versión de la app con esta pantalla abierta

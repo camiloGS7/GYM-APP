@@ -1,5 +1,5 @@
 import type { DiaSemana } from "./asistencia";
-import { contarSeries, type EjercicioPlaneado, type Entrenamiento } from "./entrenamiento";
+import { contarSeries, type EjercicioConocido, type EjercicioPlaneado, type Entrenamiento } from "./entrenamiento";
 import type { Fecha } from "./fechas";
 
 export type DiaPlaneado = { nombre: string; ejercicios: EjercicioPlaneado[] };
@@ -12,12 +12,16 @@ export type Hoy = {
   leidoEn: number; // a qué hora del servidor se leyó, para saber cuál es más reciente
   esEjemplo: boolean;
   racha: number;
+  mejorRacha: number;
   semana: DiaSemana[];
   plan: DiaPlaneado | null; // null: hoy no hay nada que hacer
   sinEjercicios: string | null; // hoy es "Pierna", pero todavía no le pones ejercicios
   falta: (DiaPlaneado & { fecha: Fecha }) | null; // lo que puedes recuperar hoy
   manana: DiaPlaneado | null; // null: mañana toca descanso
   entrenamiento: Entrenamiento | null; // null: hoy no has confirmado ninguna serie
+  // Ejercicios de los mismos músculos, por si cambias alguno. Llegan con lo demás porque en el gimnasio puede
+  // no haber señal.
+  alternativas: EjercicioConocido[];
 };
 
 // En el navegador puede quedar lo de ayer o, si entró otra cuenta, lo de otra persona.

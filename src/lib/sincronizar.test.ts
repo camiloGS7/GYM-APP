@@ -1,12 +1,21 @@
 import { describe, expect, test } from "vitest";
 import { COLA_VACIA, crearEnvio, encolar, reducirCola, type Cola } from "./cola";
-import { cambioDe, empezar, reducir, type Accion, type EjercicioPlaneado, type Entrenamiento } from "./entrenamiento";
+import {
+  cambioDe,
+  empezar,
+  reducir,
+  type Accion,
+  type EjercicioConocido,
+  type EjercicioPlaneado,
+  type Entrenamiento,
+} from "./entrenamiento";
 import type { Hoy } from "./hoy";
-import { sincronizar } from "./sincronizar";
+import { abrir, retomar, sincronizar, type EnCurso } from "./sincronizar";
 
-const ejercicio = (id: string): EjercicioPlaneado => {
-  return { id, nombre: id, series: 3, repsMin: 8, repsMax: 12, usaPeso: true, saltoKg: 2.5, nota: null, anteriores: [] };
+const conocido = (id: string): EjercicioConocido => {
+  return { id, nombre: id, grupo: "cuadriceps", usaPeso: true, saltoKg: 2.5, nota: null, anteriores: [] };
 };
+const ejercicio = (id: string): EjercicioPlaneado => ({ ...conocido(id), series: 3, repsMin: 8, repsMax: 12 });
 
 const hora = (texto: string) => `2027-01-12T${texto}:00.000Z`;
 const confirmar = (id: string, repeticiones = 10): Accion => {
@@ -25,12 +34,14 @@ const martes: Hoy = {
   leidoEn: 100,
   esEjemplo: false,
   racha: 3,
+  mejorRacha: 5,
   semana: [],
   plan: { nombre: "Pierna", ejercicios: vacio.ejercicios },
   sinEjercicios: null,
   falta: null,
   manana: null,
   entrenamiento: null,
+  alternativas: [],
 };
 
 const guardadoA = (guardadoEn: number): Cola => ({ ...COLA_VACIA, guardadoEn });
@@ -74,8 +85,10 @@ describe("al llegar datos de la base", () => {
   });
 
   test("si quitaste todas las series en otro dispositivo, aquí también se quitan", () => {
-    const junto = sincronizar({ hoy: martes, entrenamiento: conDos }, guardadoA(50), martes);
+    const terminado = hacer(conDos, { tipo: "terminar", ahora: hora("23:10") });
+    const junto = sincronizar({ hoy: martes, entrenamiento: terminado }, guardadoA(50), martes);
     expect(ids(junto)).toEqual([[], []]);
+    expect(junto?.entrenamiento.terminadoEn).toBeNull();
   });
 
   test("sigues en el mismo ejercicio y corrigiendo la misma serie", () => {
@@ -87,6 +100,94 @@ describe("al llegar datos de la base", () => {
 
     const sinEsa = hacer(conDos, { tipo: "corregir", posicion: 1 }, { tipo: "quitar" });
     expect(sincronizar(abierto, guardadoA(50), { ...martes, entrenamiento: sinEsa })?.entrenamiento.corrigiendo).toBeNull();
+  });
+
+  test("lo que dejaste para después sigue marcado, salvo que ya lo hayas terminado", () => {
+    const abierto = { hoy: martes, entrenamiento: hacer(conUna, { tipo: "posponer" }) };
+    const enLaBase = { ...abierto.entrenamiento, despues: [], actual: 1 };
+    expect(sincronizar(abierto, guardadoA(50), { ...martes, entrenamiento: enLaBase })?.entrenamiento).toMatchObject({
+      actual: 0,
+      despues: ["prensa"],
+    });
+
+    const terminada = hacer(enLaBase, ...["b", "c"].map((id) => confirmar(id)));
+    const junto = sincronizar(abierto, guardadoA(50), { ...martes, entrenamiento: { ...terminada, despues: [] } });
+    expect(junto?.entrenamiento.despues).toEqual([]);
+  });
+
+  test("un cambio de ejercicio que no ha llegado se hace encima de lo que hay", () => {
+    const cambiar: Accion = { tipo: "cambiar", por: conocido("hack") };
+    const abierto = { hoy: martes, entrenamiento: hacer(conUna, cambiar) };
+    const junto = sincronizar(abierto, pendiente(conUna, cambiar), { ...martes, entrenamiento: conDos })!;
+    expect(junto.entrenamiento.ejercicios.map(({ id, hechas }) => [id, hechas.length])).toEqual([
+      ["prensa", 2],
+      ["hack", 0],
+      ["curl", 0],
+    ]);
+    expect(junto.entrenamiento.actual).toBe(1);
+  });
+});
+
+describe("al tocar Empezar entrenamiento", () => {
+  const ahora = hora("23:30");
+  const nombres = (enCurso: EnCurso | null) => enCurso?.entrenamiento.ejercicios.map(({ nombre }) => nombre);
+
+  test("abre lo que toca hoy, o la falta que recuperas", () => {
+    expect(abrir(null, COLA_VACIA, martes, ahora)?.entrenamiento).toMatchObject({ recupera: null, iniciadoEn: ahora });
+    const falta = { nombre: "Brazo", ejercicios: [ejercicio("martillo")], fecha: "2027-01-11" };
+    const descanso: Hoy = { ...martes, plan: null, falta };
+    expect(abrir(null, COLA_VACIA, descanso, ahora)?.entrenamiento).toMatchObject({
+      nombre: "Brazo",
+      recupera: "2027-01-11",
+    });
+    expect(abrir(null, COLA_VACIA, { ...martes, plan: null }, ahora)).toBeNull();
+  });
+
+  test("si ya llevas series, sigues con ese", () => {
+    const abierto = { hoy: martes, entrenamiento: conUna };
+    expect(abrir(abierto, COLA_VACIA, martes, ahora)).toBe(abierto);
+  });
+
+  test("sin series ni cambios empieza de nuevo, con la rutina como esté ahora", () => {
+    const abierto = { hoy: martes, entrenamiento: vacio };
+    const editada = { ...martes, plan: { nombre: "Pierna", ejercicios: [ejercicio("curl")] } };
+    expect(nombres(abrir(abierto, COLA_VACIA, editada, ahora))).toEqual(["curl"]);
+  });
+
+  test("sin series, conserva lo que ya habías cambiado y cuenta desde ahora", () => {
+    const cambios: Accion[] = [
+      { tipo: "cambiar", por: conocido("hack") },
+      { tipo: "posponer" },
+      { tipo: "anotar", hoy: "Rodilla" },
+    ];
+    for (const cambio of cambios) {
+      const entrenamiento = hacer(vacio, cambio);
+      const abierto = abrir({ hoy: martes, entrenamiento }, COLA_VACIA, martes, ahora);
+      expect(abierto?.entrenamiento).toEqual({ ...entrenamiento, iniciadoEn: ahora });
+    }
+  });
+
+  test("lo que falta por enviar de hoy sale puesto", () => {
+    const anotar: Accion = { tipo: "anotar", siempre: "Asiento en 4" };
+    const abierto = abrir(null, pendiente(vacio, anotar), martes, ahora);
+    expect(abierto?.entrenamiento.ejercicios[0].nota).toBe("Asiento en 4");
+  });
+});
+
+describe("al volver a abrir la app", () => {
+  const enCurso = { hoy: martes, entrenamiento: conDos }; // la última serie, a las 23:00 UTC
+  const alRato = Date.parse(hora("23:20"));
+  const alDiaSiguiente = Date.parse("2027-01-13T14:00:00Z");
+
+  test("sigue donde ibas si fue hace poco", () => {
+    expect(retomar({ enCurso, envios: [] }, alRato)).toBe(enCurso);
+    expect(retomar({ enCurso, envios: [] }, alDiaSiguiente)).toBeNull();
+    expect(retomar({ enCurso: null, envios: [] }, alRato)).toBeNull();
+  });
+
+  test("si quedaron series sin enviar no lo suelta, aunque haya pasado un día", () => {
+    const { envios } = pendiente(conUna, confirmar("b"));
+    expect(retomar({ enCurso, envios }, alDiaSiguiente)).toBe(enCurso);
   });
 });
 

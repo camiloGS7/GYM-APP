@@ -81,12 +81,6 @@
   transition: transform 300ms ease-out;
 }
 
-.opciones {
-  display: grid;
-  gap: 8px;
-  margin-top: 24px;
-}
-
 @media (min-width: 1024px) {
   /* Llena la ventana sin pasar de 784. Los 180 son la cabecera del día y los márgenes. */
   .sesion {

@@ -54,7 +54,7 @@
 
 .ejercicios :global(.boton) {
   gap: 8px;
-  height: 48px;
+  min-height: 48px;
 }
 
 /* Lleva fondo propio para tapar a los demás mientras lo arrastras */

@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { MotionConfig } from "motion/react";
-import { Hoja } from "@/componentes/hoja";
 import { Icono } from "@/componentes/icono";
 import { contarSeries, cuantasSeries, type Accion, type Entrenamiento } from "@/lib/entrenamiento";
-import { plural } from "@/lib/formato";
 import type { Hoy } from "@/lib/hoy";
 import { CabeceraDia, Columnas } from "../marco-dia";
 import { EjercicioActual } from "./ejercicio-actual";
+import { HojaCambiar } from "./hoja-cambiar";
+import { HojaNotas } from "./hoja-notas";
+import { HojaTerminar } from "./hoja-terminar";
 import { Panel } from "./panel";
 import estilos from "./pantalla-entrenamiento.module.css";
 
@@ -19,15 +20,16 @@ type Props = {
   sinGuardar: Set<string>; // los id de las series que la base todavía no tiene
   aviso: ReactNode;
   despachar: (accion: Accion) => void;
-  alTerminar: () => void;
 };
 
-export function PantallaEntrenamiento(props: Props) {
-  const { hoy, entrenamiento, sinGuardar, aviso, despachar, alTerminar } = props;
-  const [preguntando, setPreguntando] = useState(false);
+export function PantallaEntrenamiento({ hoy, entrenamiento, sinGuardar, aviso, despachar }: Props) {
   const { nombre, ejercicios, actual } = entrenamiento;
   const { hechas, total } = contarSeries(entrenamiento);
-  const [pregunta, consecuencia] = preguntar(hechas, total);
+  const [abierta, setAbierta] = useState<"cambiar" | "notas" | "terminar" | null>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+
+  const cerrar = () => setAbierta(null);
+  const terminar = () => despachar({ tipo: "terminar", ahora: new Date().toISOString() });
 
   return (
     <MotionConfig reducedMotion="user">
@@ -47,7 +49,7 @@ export function PantallaEntrenamiento(props: Props) {
                 <p className="apoyo">
                   Ejercicio {actual + 1} de {ejercicios.length}
                 </p>
-                <button type="button" className="pulsable" onClick={() => setPreguntando(true)}>
+                <button type="button" className="pulsable" onClick={() => setAbierta("terminar")}>
                   Terminar
                 </button>
               </div>
@@ -69,40 +71,36 @@ export function PantallaEntrenamiento(props: Props) {
             <EjercicioActual
               entrenamiento={entrenamiento}
               sinGuardar={sinGuardar}
-              alCorregir={(posicion) => despachar({ tipo: "corregir", posicion })}
-              alQuitar={() => despachar({ tipo: "quitar" })}
+              titulo={titulo}
+              despachar={despachar}
+              alCambiar={() => setAbierta("cambiar")}
+              alAnotar={() => setAbierta("notas")}
             />
-            <Panel entrenamiento={entrenamiento} despachar={despachar} alTerminar={alTerminar} />
+            <Panel entrenamiento={entrenamiento} despachar={despachar} alTerminar={terminar} />
           </section>
         </Columnas>
 
-        <Hoja abierta={preguntando} alCerrar={() => setPreguntando(false)} titulo={pregunta}>
-          <p className="apoyo">{consecuencia}</p>
-          <div className={estilos.opciones}>
-            {hechas > 0 && (
-              <button type="button" className="boton pulsable" onClick={alTerminar}>
-                Terminar entrenamiento
-              </button>
-            )}
-            <button type="button" className="boton secundario pulsable" onClick={() => setPreguntando(false)}>
-              Seguir entrenando
-            </button>
-          </div>
-        </Hoja>
+        <HojaCambiar
+          abierta={abierta === "cambiar"}
+          alCerrar={cerrar}
+          alternativa={titulo}
+          entrenamiento={entrenamiento}
+          alternativas={hoy.alternativas}
+          despachar={despachar}
+        />
+        <HojaNotas
+          abierta={abierta === "notas"}
+          alCerrar={cerrar}
+          ejercicio={ejercicios[actual]}
+          despachar={despachar}
+        />
+        <HojaTerminar
+          abierta={abierta === "terminar"}
+          alCerrar={cerrar}
+          entrenamiento={entrenamiento}
+          alTerminar={terminar}
+        />
       </main>
     </MotionConfig>
   );
-}
-
-function preguntar(hechas: number, total: number) {
-  if (hechas === 0) {
-    return ["Aún no has confirmado series", "El día cuenta cuando confirmas al menos una."];
-  }
-  if (hechas < total) {
-    return [
-      `¿Terminar con ${hechas} de ${plural(total, "serie")}?`,
-      "El día ya cuenta para tu racha. Las que faltan quedan sin hacer.",
-    ];
-  }
-  return [`Hiciste ${plural(total, "serie")}`, "Si hace falta, corrige alguna antes de terminar."];
 }

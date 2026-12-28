@@ -2,16 +2,18 @@ import { describe, expect, test } from "vitest";
 import {
   COLA_VACIA,
   crearEnvio,
+  empacar,
   encolar,
   faltaGuardar,
   porEnviar,
   reducirCola,
+  retomarCola,
   sinGuardar,
   type AccionCola,
   type Cola,
   type Envio,
 } from "./cola";
-import { empezar } from "./entrenamiento";
+import { empezar, reducir, type EjercicioConocido } from "./entrenamiento";
 import type { Hoy } from "./hoy";
 
 function envio(id: string, fecha = "2027-01-12"): Envio {
@@ -40,6 +42,23 @@ test("un envío dice qué día cumples, que al recuperar no es el de hoy", () =>
   expect(con("2027-01-12")).toMatchObject({ fecha: "2027-01-13", cubreFecha: "2027-01-12" });
 });
 
+test("un envío lleva el plan de hoy, con lo que cambiaste", () => {
+  const conocer = (id: string): EjercicioConocido => {
+    return { id, nombre: id, grupo: "cuadriceps", usaPeso: true, saltoKg: 2.5, nota: null, anteriores: [] };
+  };
+  const prensa = { ...conocer("prensa"), series: 3, repsMin: 8, repsMax: 12 };
+  const conHack = reducir(empezar("Pierna", [prensa], null, ""), { tipo: "cambiar", por: conocer("hack") });
+  const anotado = reducir(conHack, { tipo: "anotar", hoy: "Ocupada" });
+  const hoy = { usuario: { id: "ana", nombre: "Ana" }, fecha: "2027-01-13" } as Hoy;
+  const envio = crearEnvio(hoy, anotado, { tipo: "plan", ejercicios: anotado.ejercicios });
+
+  const hack = { ejercicioId: "hack", series: 3, repsMin: 8, repsMax: 12, sustituyeAId: "prensa", nota: "Ocupada" };
+  expect(envio.ejercicios).toEqual([hack]);
+  // La lista completa se queda aquí, para volver a dibujarla. Al servidor le basta con la corta.
+  expect(empacar(envio)).toEqual({ ...envio, cambio: { tipo: "plan" } });
+  expect(empacar(una)).toEqual(una);
+});
+
 describe("la cola", () => {
   test("se vacía en orden y recuerda a qué hora se guardó el último", () => {
     expect(conDos).toMatchObject({ envios: [una, dos], enviando: true });
@@ -55,6 +74,17 @@ describe("la cola", () => {
 
   test("confirmar otra serie después de un fallo también reintenta la anterior, y va primero", () => {
     expect(encolar(pasar(conDos, sinConexion), tres)).toMatchObject({ envios: [una, dos, tres], enviando: true });
+  });
+
+  test("si el servidor no acepta uno, los demás se envían igual y queda dicho", () => {
+    const sinLaPrimera = pasar(conDos, { tipo: "rechazado", envio: una });
+    expect(sinLaPrimera).toMatchObject({ envios: [dos], enviando: true, huboRechazo: true });
+    expect(pasar(sinLaPrimera, recibido(dos))).toMatchObject({ envios: [], enviando: false, huboRechazo: true });
+  });
+
+  test("lo que quedó sin enviar la última vez sale enseguida, y marcado", () => {
+    expect(retomarCola([una, dos])).toMatchObject({ envios: [una, dos], enviando: true, tarda: true });
+    expect(retomarCola([])).toEqual(COLA_VACIA);
   });
 
   test("sin nada pendiente, reintentar no envía", () => {
@@ -76,10 +106,12 @@ describe("cerrar la sesión", () => {
     expect(faltaGuardar(pasar(conDos, recibido(una), recibido(dos)))).toBe(false);
   });
 
-  test("no espera lo que ya no se puede guardar", () => {
-    for (const fallo of ["sesion", "rechazo"] as const) {
-      expect(faltaGuardar(pasar(conDos, { tipo: "fallo", fallo }))).toBe(false);
-    }
+  test("no espera si la sesión ya se había cerrado: lo que falta queda en este navegador", () => {
+    expect(faltaGuardar(pasar(conDos, { tipo: "fallo", fallo: "sesion" }))).toBe(false);
+  });
+
+  test("ni lo que el servidor no aceptó", () => {
+    expect(faltaGuardar(pasar(conDos, { tipo: "rechazado", envio: una }, recibido(dos)))).toBe(false);
   });
 });
 

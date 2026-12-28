@@ -105,6 +105,30 @@ describe("un cambio del entrenamiento", () => {
     expect(conSerie({ pesoKg: 999, repeticiones: 100, rir: 4 })).toBe(true);
   });
 
+  it("acepta un ejercicio en lugar de otro, y también lo que manda una app abierta desde antes", () => {
+    const ejercicios = (parte: object) => CambioDelDia.safeParse({ ...envio, ejercicios: [{ ...prensa, ...parte }] });
+    expect(ejercicios({ sustituyeAId: uuid(2), nota: " Ocupada \n" }).data?.ejercicios).toEqual([
+      { ...prensa, sustituyeAId: uuid(2), nota: "Ocupada" },
+    ]);
+    expect(ejercicios({}).data?.ejercicios).toEqual([{ ...prensa, sustituyeAId: null, nota: null }]);
+    expect(ejercicios({ sustituyeAId: prensa.ejercicioId }).success).toBe(false); // a sí mismo
+    expect(ejercicios({ sustituyeAId: "1" }).success).toBe(false);
+    expect(ejercicios({ nota: "x".repeat(201) }).success).toBe(false);
+  });
+
+  it("acepta un cambio de plan y las notas", () => {
+    const nota = (parte: object) => {
+      const cambio = { tipo: "nota", ejercicioId: prensa.ejercicioId, ...parte };
+      return CambioDelDia.safeParse({ ...envio, cambio }).data?.cambio;
+    };
+    expect(vale({ cambio: { tipo: "plan" } })).toBe(true);
+    expect(nota({ siempre: " Asiento en 4 " })).toMatchObject({ siempre: "Asiento en 4" });
+    expect(nota({ siempre: "Asiento en 4" })).not.toHaveProperty("hoy"); // la que no cambió no se toca
+    expect(nota({ hoy: "  " })).toMatchObject({ hoy: null }); // la borraste
+    expect(nota({ hoy: "x".repeat(201) })).toBeUndefined();
+    expect(nota({ ejercicioId: uuid(2) })).toBeUndefined();
+  });
+
   it("rechaza series imposibles", () => {
     expect(conSerie({ id: "1" })).toBe(false);
     expect(conSerie({ pesoKg: -1 })).toBe(false);

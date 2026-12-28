@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { AccionCola, Cola, Envio } from "@/lib/cola";
+import { empacar, type AccionCola, type Cola, type Envio } from "@/lib/cola";
 
 const TARDA = 2_000;
 const LIMITE = 15_000;
@@ -9,7 +9,6 @@ const REINTENTO = 5_000;
 export function useEnvios({ envios, enviando, fallo }: Cola, despachar: (accion: AccionCola) => void) {
   const envio = enviando ? envios[0] : undefined;
   const esperaConexion = fallo === "conexion" && !enviando;
-  const sePerderian = fallo === "conexion" || fallo === "sesion";
 
   useEffect(() => {
     if (!envio) return;
@@ -39,14 +38,6 @@ export function useEnvios({ envios, enviando, fallo }: Cola, despachar: (accion:
       document.removeEventListener("visibilitychange", reintentar);
     };
   }, [esperaConexion, despachar]);
-
-  // En el computador, el navegador pregunta antes de cerrar o recargar.
-  useEffect(() => {
-    if (!sePerderian) return;
-    const preguntar = (evento: BeforeUnloadEvent) => evento.preventDefault();
-    window.addEventListener("beforeunload", preguntar);
-    return () => window.removeEventListener("beforeunload", preguntar);
-  }, [sePerderian]);
 }
 
 async function guardar(envio: Envio): Promise<AccionCola> {
@@ -54,14 +45,15 @@ async function guardar(envio: Envio): Promise<AccionCola> {
     const respuesta = await fetch("/api/entrenamiento", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(envio),
+      body: JSON.stringify(empacar(envio)),
       keepalive: true, // si cierras la app justo después de confirmar, termina de enviarse
       redirect: "manual",
       signal: AbortSignal.timeout(LIMITE),
     });
     if (respuesta.ok) return { tipo: "recibido", envio, guardadoEn: (await respuesta.json()).guardadoEn };
-    if (respuesta.type === "opaqueredirect") return { tipo: "fallo", fallo: "sesion" }; // manda a /entrar
-    if (respuesta.status === 400 || respuesta.status === 409) return { tipo: "fallo", fallo: "rechazo" };
+    // Manda a /entrar, o la sesión que hay en este navegador es de otra cuenta
+    if (respuesta.type === "opaqueredirect" || respuesta.status === 403) return { tipo: "fallo", fallo: "sesion" };
+    if (respuesta.status === 400 || respuesta.status === 409) return { tipo: "rechazado", envio };
   } catch {
     // Sin señal, o pasó el límite
   }

@@ -8,9 +8,13 @@ import {
   precargar,
   reabrir,
   reducir,
+  resumir,
   serieAnterior,
   siguientePendiente,
+  siguienteSiPospones,
+  sustitutosDe,
   type Accion,
+  type EjercicioConocido,
   type EjercicioPlaneado,
   type Entrenamiento,
   type Serie,
@@ -34,6 +38,7 @@ function ejercicio(nombre: string, series: number, anteriores: Serie[] = []): Ej
   return {
     id: nombre,
     nombre,
+    grupo: "cuadriceps",
     series,
     repsMin: 8,
     repsMax: 12,
@@ -144,6 +149,200 @@ describe("lo que se guarda en la base", () => {
       expect(una).not.toEqual(e);
       expect(aplicar(una, cambio!)).toEqual(una);
     }
+  });
+});
+
+// Prensa, Curl, Hack y Gemelos, de 3 series cada uno. "conocido" es uno del catálogo que hoy no toca.
+const cuatro = () => empezar("Pierna", ["Prensa", "Curl", "Hack", "Gemelos"].map((n) => ejercicio(n, 3)), null, ahora);
+const conocido = (nombre: string, parte: Partial<EjercicioConocido> = {}): EjercicioConocido => {
+  return { id: nombre, nombre, grupo: "cuadriceps", usaPeso: true, saltoKg: 5, nota: null, anteriores: [], ...parte };
+};
+const series = (cuantas: number) => Array.from({ length: cuantas }, () => confirmar(100, 10));
+const cambiarPor = (nombre: string): Accion => ({ tipo: "cambiar", por: conocido(nombre) });
+const enPantalla = (e: Entrenamiento) => e.ejercicios[e.actual].nombre;
+// "Prensa 2/3": dos hechas de tres
+const lista = (e: Entrenamiento) => e.ejercicios.map(({ nombre, hechas, series }) => `${nombre} ${hechas.length}/${series}`);
+
+describe("hacer otro ejercicio en su lugar", () => {
+  test("sin series, lo reemplaza con sus mismas series y repeticiones", () => {
+    const e = reducir(cuatro(), cambiarPor("Sentadilla"));
+    expect(lista(e)).toEqual(["Sentadilla 0/3", "Curl 0/3", "Hack 0/3", "Gemelos 0/3"]);
+    expect(e.ejercicios[0]).toMatchObject({ repsMin: 8, repsMax: 12, saltoKg: 5, sustituyeA: { id: "Prensa", nombre: "Prensa" } });
+    expect(enPantalla(e)).toBe("Sentadilla");
+  });
+
+  test("a medias, cada uno se queda con sus series", () => {
+    const e = hacer(cuatro(), ...series(2), cambiarPor("Sentadilla"));
+    expect(lista(e)).toEqual(["Prensa 2/2", "Sentadilla 0/1", "Curl 0/3", "Hack 0/3", "Gemelos 0/3"]);
+    expect(enPantalla(e)).toBe("Sentadilla");
+    expect(contarSeries(e)).toEqual({ hechas: 2, total: 12 }); // el total no cambia
+  });
+
+  test("puedes volver al de tu rutina, con las series que ya le hiciste", () => {
+    const sinNada = hacer(cuatro(), cambiarPor("Sentadilla"), cambiarPor("Prensa"));
+    expect(sinNada.ejercicios).toMatchObject(cuatro().ejercicios.map(({ id }) => ({ id, series: 3, sustituyeA: null })));
+
+    const otraVez = hacer(cuatro(), ...series(1), cambiarPor("Sentadilla"), ...series(1), cambiarPor("Prensa"));
+    expect(lista(otraVez).slice(0, 3)).toEqual(["Sentadilla 1/1", "Prensa 1/2", "Curl 0/3"]);
+    expect(lista(hacer(cuatro(), ...series(1), cambiarPor("Sentadilla"), cambiarPor("Prensa")))[0]).toBe("Prensa 1/3");
+  });
+
+  test("al cambiar dos veces, sustituye al de la rutina y no al intermedio", () => {
+    const e = hacer(cuatro(), cambiarPor("Sentadilla"), cambiarPor("Zancada"));
+    expect(e.ejercicios[0]).toMatchObject({ nombre: "Zancada", sustituyeA: { nombre: "Prensa" } });
+    expect(e.ejercicios).toHaveLength(4);
+  });
+
+  test("uno terminado no se cambia", () => {
+    const e = hacer(cuatro(), ...series(3));
+    expect(reducir(e, cambiarPor("Sentadilla"))).toBe(e);
+  });
+
+  test("la nota de hoy pasa al nuevo solo si el otro desaparece", () => {
+    const anotar: Accion = { tipo: "anotar", hoy: "Está dañada" };
+    const notas = (e: Entrenamiento) => e.ejercicios.slice(0, 2).map(({ notaDeHoy }) => notaDeHoy);
+    expect(notas(hacer(cuatro(), anotar, cambiarPor("Sentadilla")))).toEqual(["Está dañada", null]);
+    expect(notas(hacer(cuatro(), ...series(1), anotar, cambiarPor("Sentadilla")))).toEqual(["Está dañada", null]);
+  });
+
+  test("se ofrecen los del mismo músculo que no estén ya en el día, primero los que has hecho", () => {
+    const catalogo = [
+      conocido("Prensa"),
+      conocido("Hack"),
+      conocido("Zancada"),
+      conocido("Búlgara"),
+      conocido("Sentadilla", { anteriores: [serie(80, 8)] }),
+      conocido("Dominadas", { grupo: "espalda" }),
+    ];
+    const nombres = (e: Entrenamiento) => sustitutosDe(e, catalogo).map(({ nombre }) => nombre);
+    expect(nombres(cuatro())).toEqual(["Sentadilla", "Búlgara", "Zancada"]);
+    // El de la rutina va primero, tenga series o no
+    expect(nombres(reducir(cuatro(), cambiarPor("Zancada")))).toEqual(["Prensa", "Sentadilla", "Búlgara"]);
+    expect(nombres(hacer(cuatro(), ...series(1), cambiarPor("Zancada")))).toEqual(["Prensa", "Sentadilla", "Búlgara"]);
+    // En el siguiente ya no se ofrece Zancada, que la harás después; Prensa quedó libre
+    const enCurl = hacer(cuatro(), cambiarPor("Zancada"), { tipo: "posponer" });
+    expect([enPantalla(enCurl), ...nombres(enCurl)]).toEqual(["Curl", "Sentadilla", "Búlgara", "Prensa"]);
+  });
+});
+
+describe("dejar un ejercicio para después", () => {
+  const posponer: Accion = { tipo: "posponer" };
+  const siguiente: Accion = { tipo: "siguiente" };
+
+  test("sigue el que venía, y al terminarlo vuelves", () => {
+    const e = reducir(cuatro(), posponer);
+    expect([enPantalla(e), e.despues]).toEqual(["Curl", ["Prensa"]]);
+    expect(lista(e)).toEqual(["Curl 0/3", "Prensa 0/3", "Hack 0/3", "Gemelos 0/3"]);
+    const vuelta = hacer(e, ...series(3), siguiente);
+    expect([enPantalla(vuelta), vuelta.despues]).toEqual(["Prensa", []]);
+    expect(lista(vuelta)).toEqual(lista(hacer(e, ...series(3)))); // volver no cambia el orden
+  });
+
+  test("puedes dejar varios, y vuelves al primero", () => {
+    const e = hacer(cuatro(), posponer, posponer);
+    expect([enPantalla(e), e.despues]).toEqual(["Hack", ["Prensa", "Curl"]]);
+    expect(lista(e)).toEqual(["Hack 0/3", "Prensa 0/3", "Curl 0/3", "Gemelos 0/3"]);
+    expect(enPantalla(hacer(e, ...series(3), siguiente))).toBe("Prensa");
+  });
+
+  test("puedes volver antes de terminar el que estás haciendo, que queda detrás", () => {
+    const e = hacer(cuatro(), posponer, ...series(1), { tipo: "volver", id: "Prensa" });
+    expect([enPantalla(e), e.despues]).toEqual(["Prensa", []]);
+    expect(lista(e)).toEqual(["Prensa 0/3", "Curl 1/3", "Hack 0/3", "Gemelos 0/3"]);
+    const dos = hacer(cuatro(), posponer, posponer, { tipo: "volver", id: "Prensa" });
+    expect([lista(dos), dos.despues]).toEqual([["Prensa 0/3", "Hack 0/3", "Curl 0/3", "Gemelos 0/3"], ["Curl"]]);
+  });
+
+  test("si solo quedan los que dejaste, van dando la vuelta", () => {
+    const quedan = hacer(cuatro(), posponer, posponer, ...series(3), siguiente);
+    expect(enPantalla(quedan)).toBe("Prensa");
+    const enGemelos = reducir(quedan, posponer);
+    expect([enPantalla(enGemelos), enGemelos.despues]).toEqual(["Gemelos", ["Curl", "Prensa"]]);
+    const enCurl = reducir(enGemelos, posponer);
+    expect([enPantalla(enCurl), enCurl.despues]).toEqual(["Curl", ["Prensa", "Gemelos"]]);
+    expect(lista(enCurl)).toEqual(["Hack 3/3", "Curl 0/3", "Prensa 0/3", "Gemelos 0/3"]);
+  });
+
+  test("con uno solo pendiente no hay por cuál cambiarlo", () => {
+    const uno = empezar("Pierna", [prensa], null, ahora);
+    expect(siguienteSiPospones(uno)).toBeUndefined();
+    expect(reducir(uno, posponer)).toBe(uno);
+  });
+
+  test("volver a uno que ya no está, o que ya terminaste, no hace nada", () => {
+    const e = hacer(cuatro(), ...series(3), siguiente);
+    expect(reducir(e, { tipo: "volver", id: "Prensa" })).toBe(e);
+    expect(reducir(e, { tipo: "volver", id: "Zancada" })).toBe(e);
+  });
+});
+
+describe("las notas", () => {
+  const notas = ({ ejercicios: [{ nota, notaDeHoy }] }: Entrenamiento) => ({ nota, notaDeHoy });
+
+  test("cambia solo la que escribiste, y se puede borrar", () => {
+    const e = hacer(cuatro(), { tipo: "anotar", siempre: "Asiento en 4" }, { tipo: "anotar", hoy: "Rodilla" });
+    expect(notas(e)).toEqual({ nota: "Asiento en 4", notaDeHoy: "Rodilla" });
+    expect(notas(reducir(e, { tipo: "anotar", siempre: null }))).toEqual({ nota: null, notaDeHoy: "Rodilla" });
+  });
+
+  test("la fija se guarda siempre; la de hoy espera a la primera serie, que lleva el plan", () => {
+    const las2: Accion = { tipo: "anotar", siempre: "Asiento en 4", hoy: "Rodilla" };
+    const sinSeries = cambioDe(cuatro(), las2);
+    expect(sinSeries).toEqual({ tipo: "nota", ejercicioId: "Prensa", siempre: "Asiento en 4" });
+    expect(cambioDe(cuatro(), { tipo: "anotar", hoy: "Rodilla" })).toBeNull();
+    expect(notas(reducir(cuatro(), las2))).toEqual({ nota: "Asiento en 4", notaDeHoy: "Rodilla" });
+
+    const conUna = hacer(cuatro(), ...series(1));
+    expect(cambioDe(conUna, las2)).toEqual({ tipo: "nota", ejercicioId: "Prensa", siempre: "Asiento en 4", hoy: "Rodilla" });
+  });
+});
+
+describe("el plan de hoy en la base", () => {
+  const acciones: Accion[] = [cambiarPor("Sentadilla"), { tipo: "posponer" }];
+
+  test("no se envía hasta que haya una serie, porque va con ella", () => {
+    for (const accion of acciones) expect(cambioDe(cuatro(), accion)).toBeNull();
+  });
+
+  test("hacer el cambio sobre lo que hay en la base da lo mismo que ves", () => {
+    const e = hacer(cuatro(), ...series(1));
+    for (const accion of [...acciones, { tipo: "volver", id: "Hack" } satisfies Accion]) {
+      const cambio = cambioDe(e, accion)!;
+      const enLaBase = aplicar(e, cambio);
+      expect(enLaBase.ejercicios).toEqual(reducir(e, accion).ejercicios);
+      expect(aplicar(enLaBase, cambio)).toEqual(enLaBase); // y repetirlo no cambia nada
+    }
+  });
+
+  test("no borra las series que hiciste en otro dispositivo", () => {
+    const aqui = hacer(cuatro(), ...series(1));
+    const cambio = cambioDe({ ...aqui, actual: 1 }, cambiarPor("Zancada"))!; // Zancada en lugar de Curl
+    const alla = hacer({ ...aqui, actual: 1 }, ...series(1)); // allá ya le habías hecho una a Curl
+    expect(lista(aplicar(alla, cambio))).toEqual(["Prensa 1/3", "Zancada 0/3", "Hack 0/3", "Gemelos 0/3", "Curl 1/3"]);
+    expect(lista(aplicar(aqui, cambio))).toEqual(["Prensa 1/3", "Zancada 0/3", "Hack 0/3", "Gemelos 0/3"]);
+  });
+
+  test("si no cambia nada, no se envía", () => {
+    const e = hacer(cuatro(), ...series(3));
+    for (const accion of acciones) expect(cambioDe(e, accion)).toBeNull(); // ya terminaste ese
+  });
+});
+
+describe("el resumen", () => {
+  test("suma los kilos y cuenta hasta la última serie, no hasta que tocas Terminar", () => {
+    const a = (minuto: number, ...datos: Parameters<typeof serie>): Accion => {
+      return { ...confirmar(...datos), ahora: `2027-01-12T23:${minuto}:00.000Z` } as Accion;
+    };
+    const e = hacer(pierna(), a(10, 100, 12), a(14, 102.5, 10), { tipo: "terminar", ahora: "2027-01-13T02:00:00.000Z" });
+    expect(resumir(e)).toEqual({ minutos: 14, kg: 2225, repeticiones: 22 });
+  });
+
+  test("sin peso solo hay repeticiones, y una serie rápida cuenta como un minuto", () => {
+    expect(resumir(hacer(pierna(), confirmar(null, 15)))).toEqual({ minutos: 1, kg: 0, repeticiones: 15 });
+  });
+
+  test("si no se sabe a qué hora empezaste, no inventa los minutos", () => {
+    expect(resumir({ ...hacer(pierna(), confirmar(100, 10)), iniciadoEn: null }).minutos).toBeNull();
   });
 });
 

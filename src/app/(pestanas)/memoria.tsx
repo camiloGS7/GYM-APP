@@ -1,19 +1,37 @@
 "use client";
 
-import { createContext, use, useEffect, useReducer, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useReducer,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { usePathname } from "next/navigation";
-import { COLA_VACIA, crearEnvio, encolar, reducirCola, type AccionCola, type Cola } from "@/lib/cola";
-import { cambioDe, contarSeries, empezar, reducir, type Accion } from "@/lib/entrenamiento";
-import { esElMismoDia, type Hoy } from "@/lib/hoy";
+import {
+  COLA_VACIA,
+  crearEnvio,
+  encolar,
+  reducirCola,
+  retomarCola,
+  type AccionCola,
+  type Cola,
+} from "@/lib/cola";
+import { cambioDe, reducir, type Accion } from "@/lib/entrenamiento";
+import type { Hoy } from "@/lib/hoy";
+import { copiarEnCurso, copiarEnvios, recordar, type Recuerdo } from "@/lib/recuerdo";
 import type { Borrador } from "@/lib/rutina";
-import { sincronizar, type EnCurso } from "@/lib/sincronizar";
+import { abrir, retomar, sincronizar, type EnCurso } from "@/lib/sincronizar";
 import { useEnvios } from "./envios";
 
-// Lo que el navegador recuerda mientras la app está abierta. Al recargar la página se pierde, y lo que
-// ya se guardó vuelve a llegar de la base.
+// Lo que la app recuerda mientras está abierta. Del entrenamiento y de la cola queda además una copia en el
+// navegador, porque al recargar la página esto se pierde.
 type Memoria = {
-  cuenta: string | null; // de quién es todo esto
-  hoy: Hoy | null; // lo último que llegó de la base
+  cuenta: string | null; // de quién es todo esto; null: todavía no se sabe
+  respuesta: "espera" | "llego" | "fallo"; // de la base, cuando se le preguntó qué hay
+  hoy: Hoy | null; // lo último que llegó de ella. Null si aún no tienes rutina
   enCurso: EnCurso | null;
   cola: Cola; // lo que confirmaste y todavía no llega a la base
   borradores: Borrador[]; // los días de la rutina que cambiaste y no has guardado
@@ -23,7 +41,9 @@ type Memoria = {
 type Aviso = { ruta: string; texto: string };
 
 type AccionMemoria =
-  | { tipo: "llego"; hoy: Hoy }
+  | { tipo: "entro"; cuenta: string; recuerdo: Recuerdo; ahora: number }
+  | { tipo: "llego"; hoy: Hoy | null }
+  | { tipo: "noLlego" }
   | { tipo: "empezar"; hoy: Hoy; ahora: string }
   | { tipo: "editar"; borrador: Borrador }
   | { tipo: "descartar"; diaSemana: number }
@@ -36,32 +56,35 @@ function reducirMemoria(memoria: Memoria, accion: AccionMemoria): Memoria {
   const { enCurso, cola, borradores } = memoria;
 
   switch (accion.tipo) {
+    case "entro": {
+      const { cuenta, recuerdo, ahora } = accion;
+      if (memoria.cuenta === cuenta) return memoria;
+      // Empieza con lo suyo. Si en otra ventana entró otra cuenta, nada de lo que había aquí es de ella.
+      return { ...VACIA, cuenta, enCurso: retomar(recuerdo, ahora), cola: retomarCola(recuerdo.envios) };
+    }
+
     case "llego": {
       const { hoy } = accion;
-      // En otra ventana entró otra cuenta: nada de lo que hay aquí es suyo.
-      if (memoria.cuenta !== null && memoria.cuenta !== hoy.usuario.id) return reducirMemoria(VACIA, accion);
+      if (!hoy) return { ...memoria, respuesta: "llego" };
       // Al volver a una pantalla que seguía montada, repite lo que mostraba. Puede ser más viejo.
       if (memoria.hoy && hoy.leidoEn < memoria.hoy.leidoEn) return memoria;
       return {
         ...memoria,
-        cuenta: hoy.usuario.id,
+        respuesta: "llego",
         hoy,
         enCurso: sincronizar(enCurso, cola, hoy),
         cola: reducirCola(cola, { tipo: "reintentar" }), // si llegaron datos, puede que ya haya señal
       };
     }
 
-    case "empezar": {
-      const { hoy, ahora } = accion;
-      const toca = hoy.plan ?? hoy.falta;
-      // Si ya confirmaste algo hoy, el mismo botón lo continúa.
-      const yaVas = enCurso && esElMismoDia(enCurso.hoy, hoy) && contarSeries(enCurso.entrenamiento).hechas > 0;
-      if (!toca || yaVas) return memoria;
-      const recupera = hoy.plan ? null : (hoy.falta?.fecha ?? null);
-      return { ...memoria, enCurso: { hoy, entrenamiento: empezar(toca.nombre, toca.ejercicios, recupera, ahora) } };
-    }
+    case "noLlego":
+      return { ...memoria, respuesta: "fallo" };
+
+    case "empezar":
+      return { ...memoria, enCurso: abrir(enCurso, cola, accion.hoy, accion.ahora) };
 
     case "recibido":
+    case "rechazado":
     case "fallo":
     case "tarda":
     case "reintentar":
@@ -103,15 +126,32 @@ function sinDia(borradores: Borrador[], diaSemana: number) {
   return borradores.filter(({ ahora }) => ahora.diaSemana !== diaSemana);
 }
 
-const VACIA: Memoria = { cuenta: null, hoy: null, enCurso: null, cola: COLA_VACIA, borradores: [], aviso: null };
+const VACIA: Memoria = {
+  cuenta: null,
+  respuesta: "espera",
+  hoy: null,
+  enCurso: null,
+  cola: COLA_VACIA,
+  borradores: [],
+  aviso: null,
+};
 
 const Contexto = createContext<[Memoria, (accion: AccionMemoria) => void] | null>(null);
 
 export function ProveedorMemoria({ children }: { children: ReactNode }) {
   const [memoria, despachar] = useReducer(reducirMemoria, VACIA);
+  const { cuenta, enCurso, cola } = memoria;
   const ruta = usePathname();
   const seEstaViendo = memoria.aviso?.ruta === ruta;
-  useEnvios(memoria.cola, despachar);
+  useEnvios(cola, despachar);
+
+  // Por separado: si tienes la app en dos pestañas, la que no tiene nada pendiente no borra lo de la otra.
+  useEffect(() => {
+    if (cuenta) copiarEnvios(cuenta, cola.envios);
+  }, [cuenta, cola.envios]);
+  useEffect(() => {
+    if (cuenta) copiarEnCurso(cuenta, enCurso);
+  }, [cuenta, enCurso]);
 
   // Al salir de la pantalla que muestra el aviso, ya lo leíste.
   useEffect(() => {
@@ -121,9 +161,23 @@ export function ProveedorMemoria({ children }: { children: ReactNode }) {
   return <Contexto value={[memoria, despachar]}>{children}</Contexto>;
 }
 
+const nuncaCambia = () => () => {};
+
+// El servidor dibuja cada parte de la página sin saber qué hay en este navegador. Para que React la reconozca al
+// tomar el control, empieza igual que allá, con la memoria vacía, y enseguida pasa a la de verdad.
 export function useMemoria() {
   const valor = use(Contexto);
   if (!valor) throw new Error("useMemoria necesita estar dentro de ProveedorMemoria");
+  const enNavegador = useSyncExternalStore(nuncaCambia, () => true, () => false);
   const [memoria, despachar] = valor;
-  return { ...memoria, despachar };
+  return { ...(enNavegador ? memoria : VACIA), despachar };
+}
+
+// Dice de quién es la sesión. La primera vez recupera lo que esa cuenta dejó copiado en este navegador.
+export function useEntrar() {
+  const { despachar } = useMemoria();
+  return useCallback(
+    (cuenta: string) => despachar({ tipo: "entro", cuenta, recuerdo: recordar(cuenta), ahora: Date.now() }),
+    [despachar],
+  );
 }

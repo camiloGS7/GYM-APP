@@ -70,11 +70,26 @@ export function contarRacha(registro: Registro) {
   for (let fecha = registro.hoy; ; fecha = sumarDias(fecha, -1)) {
     const estado = estadoDe(fecha, registro);
     if (estado === "sin-datos" || estado === "perdido") return racha;
-
-    const cumplido = estado === "hecho" || estado === "recuperado";
-    // Entrenar en un día de descanso se ve en el calendario, pero no suma.
-    if (cumplido && seEntrena(planDe(registro.rutinas, fecha)!)) racha++;
+    if (sumaALaRacha(fecha, registro)) racha++;
   }
+}
+
+// La más larga que has tenido
+export function mejorRacha(registro: Registro) {
+  let mejor = 0;
+  let racha = 0;
+  const [primera] = registro.rutinas;
+  for (let fecha = primera?.vigenteDesde ?? registro.hoy; fecha <= registro.hoy; fecha = sumarDias(fecha, 1)) {
+    if (estadoDe(fecha, registro) === "perdido") racha = 0;
+    if (sumaALaRacha(fecha, registro)) mejor = Math.max(mejor, ++racha);
+  }
+  return mejor;
+}
+
+// Entrenar en un día de descanso se ve en el calendario, pero no suma.
+function sumaALaRacha(fecha: Fecha, registro: Registro) {
+  const plan = planDe(registro.rutinas, fecha);
+  return registro.cubiertos.has(fecha) && plan !== undefined && seEntrena(plan);
 }
 
 // La falta que puedes recuperar hoy. Hace falta que hoy sea descanso y que no hayas entrenado:

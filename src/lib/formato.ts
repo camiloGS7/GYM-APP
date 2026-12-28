@@ -96,8 +96,8 @@ export function conMayuscula(texto: string) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-// "Jueves 28 de enero"
+// "jueves 28 de enero"
 export function escribirFecha(fecha: string) {
   const { nombre, numero, mes } = partesDelDia(fecha);
-  return `${conMayuscula(nombre)} ${numero} de ${mes}`;
+  return `${nombre} ${numero} de ${mes}`;
 }

@@ -1,0 +1,111 @@
+.resumen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.hecho {
+  padding: 24px 16px;
+  border-radius: var(--radio);
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.chulo {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--sobre-acento);
+  color: var(--acento);
+}
+
+.hecho h2 {
+  margin-top: 16px;
+  font: 800 44px/48px var(--fuente);
+  letter-spacing: -1px;
+}
+
+.hecho h2:focus {
+  outline: none;
+}
+
+.hecho p {
+  font-weight: 500;
+}
+
+.cifras {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 24px 0 0;
+}
+
+/* En el código va primero el nombre y aquí se ve primero el número */
+.cifras div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.cifras dd {
+  margin: 0;
+  font: 700 28px/32px var(--fuente);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.4px;
+}
+
+.cifras dt {
+  font: 600 15px/20px var(--fuente);
+}
+
+.racha {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.racha svg {
+  flex: none;
+  color: var(--acento);
+}
+
+.racha h2 {
+  font: var(--letra-fuerte);
+  letter-spacing: normal;
+}
+
+.botones {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+}
+
+@media (width < 1024px) {
+  .pantalla {
+    padding-top: 0;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  /* Llega a los bordes de la pantalla y pasa por detrás del reloj del iPhone */
+  .hecho {
+    margin: 0 -16px;
+    padding-top: calc(env(safe-area-inset-top) + 24px);
+    border-radius: 0 0 var(--radio) var(--radio);
+  }
+}
+
+@media (min-width: 1024px) {
+  .hecho {
+    padding: 24px;
+  }
+
+  .botones {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 8px;
+  }
+}

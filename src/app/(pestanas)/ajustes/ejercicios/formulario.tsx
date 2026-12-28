@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { useAlSalir } from "@/componentes/al-salir";
+import campos from "@/componentes/campos.module.css";
 import { Contador } from "@/componentes/contador";
 import { Icono } from "@/componentes/icono";
 import { Interruptor } from "@/componentes/interruptor";
@@ -103,7 +104,7 @@ export function Formulario({ titulo, original, volverA, textoVolver, alGuardar, 
         <h1>{titulo}</h1>
       </header>
 
-      <div className={estilos.campo}>
+      <div className={campos.texto}>
         <label htmlFor={`${id}-nombre`}>Nombre</label>
         <input
           {...conError("nombre")}
@@ -164,7 +165,7 @@ export function Formulario({ titulo, original, volverA, textoVolver, alGuardar, 
         )}
       </div>
 
-      <div className={estilos.campo}>
+      <div className={campos.texto}>
         <label htmlFor={`${id}-nota`}>Nota fija</label>
         <textarea
           id={`${id}-nota`}

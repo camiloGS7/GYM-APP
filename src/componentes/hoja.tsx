@@ -1,19 +1,20 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { useAlSalir } from "./al-salir";
 import estilos from "./hoja.module.css";
 
-type Props = {
+export type PropsHoja = {
   abierta: boolean;
   alCerrar: () => void;
   titulo: string;
+  alternativa?: RefObject<HTMLElement | null>; // a dónde va el foco si el botón que la abrió ya no está
   children: ReactNode;
 };
 
 // AnimatePresence deja la hoja en pantalla hasta que termina su animación de salida.
-export function Hoja({ abierta, alCerrar, ...resto }: Props) {
+export function Hoja({ abierta, alCerrar, ...resto }: PropsHoja) {
   // Si te vas a otra pantalla con la hoja abierta, se quita sin animarse. Si no, la animación quedaría
   // esperando y al volver verías cómo se cierra.
   const [visita, setVisita] = useState(0);
@@ -30,16 +31,24 @@ export function Hoja({ abierta, alCerrar, ...resto }: Props) {
 
 // Con <dialog>, el navegador bloquea lo de atrás, cierra con Escape
 // y al cerrar devuelve el foco al botón que la abrió.
-function Dialogo({ alCerrar, titulo, children }: Omit<Props, "abierta">) {
+function Dialogo({ alCerrar, titulo, alternativa, children }: Omit<PropsHoja, "abierta">) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const encabezado = useRef<HTMLHeadingElement>(null);
   const id = useId();
+  const seCierra = !useIsPresent();
+
+  const cerrar = useEffectEvent((elemento: HTMLDialogElement) => {
+    elemento.close();
+    const { activeElement: enfocado } = document;
+    const sePerdio = enfocado === document.body || elemento.contains(enfocado);
+    if (sePerdio) alternativa?.current?.focus({ preventScroll: true });
+  });
 
   useLayoutEffect(() => {
-    const elemento = dialogo.current;
-    elemento?.showModal();
+    const elemento = dialogo.current!;
+    elemento.showModal();
     encabezado.current?.focus();
-    return () => elemento?.close();
+    return () => cerrar(elemento);
   }, []);
 
   return (
@@ -47,6 +56,7 @@ function Dialogo({ alCerrar, titulo, children }: Omit<Props, "abierta">) {
       ref={dialogo}
       className={estilos.velo}
       aria-labelledby={id}
+      inert={seCierra} // un toque doble no repite lo que elegiste
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

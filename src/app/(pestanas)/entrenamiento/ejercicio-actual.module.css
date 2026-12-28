@@ -13,9 +13,84 @@
   flex: none;
 }
 
-.contenido h2 {
+.titulo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.titulo > div {
+  min-width: 0;
+}
+
+.titulo h2 {
   font: 700 28px/32px var(--fuente);
   letter-spacing: -0.4px;
+}
+
+.titulo h2:focus {
+  outline: none;
+}
+
+.cambiar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+.aplazado,
+.notas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  font: var(--letra-apoyo);
+  text-align: left;
+}
+
+.aplazado > span,
+.notas > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.aplazado {
+  padding: 8px 16px;
+  border: 1px dashed var(--texto-tenue);
+  border-radius: var(--radio);
+}
+
+.aplazado svg {
+  flex: none;
+  color: var(--acento);
+}
+
+.aplazado strong {
+  flex: none;
+  font-weight: 600;
+}
+
+.notas {
+  padding: 2px 0;
+}
+
+.notas > span > span {
+  display: block;
+}
+
+.notas svg {
+  flex: none;
+  color: var(--texto-suave);
 }
 
 .plegable {
@@ -23,7 +98,6 @@
 }
 
 .recupera,
-.nota,
 .primera {
   display: flex;
   align-items: center;
@@ -32,7 +106,6 @@
 }
 
 .recupera svg,
-.nota svg,
 .primera svg {
   flex: none;
 }
@@ -43,14 +116,6 @@
 
 .recupera svg {
   color: var(--acento);
-}
-
-.nota {
-  min-height: 44px;
-}
-
-.nota svg {
-  color: var(--texto-suave);
 }
 
 .primera {

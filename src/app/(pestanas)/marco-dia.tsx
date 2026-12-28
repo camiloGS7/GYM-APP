@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Icono } from "@/componentes/icono";
 import { Semana } from "@/componentes/semana";
-import { escribirFecha, plural } from "@/lib/formato";
+import { conMayuscula, escribirFecha, plural } from "@/lib/formato";
 import type { Hoy } from "@/lib/hoy";
 import estilos from "./marco-dia.module.css";
 
@@ -20,7 +20,7 @@ export function CabeceraDia({ hoy, titulo, detalle, detalleEnEscritorio = true }
       <div>
         <Saludo nombre={hoy.usuario.nombre} />
         <p className="apoyo">
-          {escribirFecha(hoy.fecha)}
+          {conMayuscula(escribirFecha(hoy.fecha))}
           {hoy.esEjemplo && " · Ejemplo"}
         </p>
         <h1>{titulo}</h1>
@@ -49,8 +49,10 @@ export function Saludo({ nombre }: { nombre: string }) {
   return <p className={estilos.saludo}>{`Hola, ${nombre}`}</p>;
 }
 
+type PropsColumnas = { racha: number; detalle?: string; children: ReactNode };
+
 // En el teléfono la racha ya está en la cabecera; en escritorio va en la columna derecha.
-export function Columnas({ racha, children }: { racha: number; children: ReactNode }) {
+export function Columnas({ racha, detalle, children }: PropsColumnas) {
   return (
     <div className={estilos.columnas}>
       {children}
@@ -59,6 +61,7 @@ export function Columnas({ racha, children }: { racha: number; children: ReactNo
         <div>
           <p className={estilos.numero}>{racha}</p>
           <p className="apoyo">{racha === 1 ? "entrenamiento seguido" : "entrenamientos seguidos"}</p>
+          {detalle && <p className="apoyo">{detalle}</p>}
         </div>
       </section>
     </div>
