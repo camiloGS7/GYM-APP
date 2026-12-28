@@ -1,4 +1,6 @@
 .interruptor {
+  --al-pasar: none; /* el riel cambia de color poco a poco y el filtro no: juntos harían un destello */
+
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -1,6 +1,5 @@
 .marco {
   --columnas: minmax(0, 552px) minmax(320px, 1fr);
-  --alto-cabecera: 72px;
 }
 
 .cuenta {

@@ -233,14 +233,10 @@
     overflow: hidden;
   }
 
-  /* La sección empieza a la altura del menú */
-  .seccion {
-    min-height: calc(100dvh - 64px - var(--alto-cabecera, 0px));
-  }
-
+  /* Va debajo del contenido, y solo se pega al borde de la ventana si el contenido no cabe */
   .pie {
     bottom: 0;
-    margin-bottom: -32px;
+    margin: -16px 0 -32px;
     padding: 16px 0 32px;
   }
 

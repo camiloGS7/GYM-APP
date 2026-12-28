@@ -276,5 +276,6 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 - Guardar series se ensayó en otra copia de la base real. Diez a la vez quedaron todas, numeradas; la misma enviada cinco veces quedó una; y la primera del día desde dos dispositivos creó un solo entrenamiento.
 - Cambiar, reordenar y confirmar a la vez desde varios dispositivos se ensayó en otra copia de la base real. Cada entrenamiento quedó con un solo orden y con todas sus series.
 - Registrar, corregir y borrar el mismo día a la vez se ensayó en otra copia de la base real. Desde cinco pantallas quedó un solo entrenamiento, y uno borrado no volvió a aparecer. Con dos años de datos, el calendario abre igual de rápido.
-- En otra copia se borraron datos a propósito y se restauró una copia de seguridad. La base quedó idéntica a la real.
+- Restaurar se ensayó en una copia de la base real, con el mismo comando que se usaría en ella. Después de borrar datos a propósito, la base quedó idéntica a la real en 8 segundos. La copia que el comando guarda antes de empezar también sirve para deshacerlo.
+- Borrar los datos de ejemplo se ensayó en esa misma copia, que ya tenía datos propios. No quedó ninguna fila de ejemplo y lo propio quedó idéntico.
 - Better Auth 1.7.32 y Prisma 8 funcionan en la misma base sin tocarse, también en Neon. Al crear las tablas de acceso en la base real, las otras ocho quedaron idénticas.

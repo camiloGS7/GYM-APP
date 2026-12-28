@@ -8,6 +8,8 @@
 }
 
 .crear {
+  --al-pasar: none;
+
   display: flex;
   align-items: center;
   gap: 4px;

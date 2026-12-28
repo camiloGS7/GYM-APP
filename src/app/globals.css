@@ -129,6 +129,8 @@ button:disabled {
 
 /* Acción principal: solo una por pantalla */
 .boton {
+  --al-pasar: none; /* con el ratón encima, un botón amarillo se oscurece en vez de aclararse */
+
   display: flex;
   align-items: center;
   justify-content: center;
@@ -144,6 +146,8 @@ button:disabled {
 }
 
 .boton.secundario {
+  --al-pasar: initial;
+
   background: var(--superficie-alta);
   color: var(--texto);
   font: var(--letra-fuerte);
@@ -165,12 +169,9 @@ button:disabled {
 
 @media (hover: hover) {
   .pulsable:hover:not(:disabled) {
-    filter: brightness(1.15);
-  }
+    --acento: #deb600; /* aclarado es #ffd100: sin esto, el amarillo se vuelve limón */
 
-  /* Aclarado, el acento se vuelve limón */
-  .boton:not(.secundario):hover {
-    filter: brightness(0.92);
+    filter: var(--al-pasar, brightness(1.15));
   }
 }
 
@@ -211,6 +212,12 @@ button:disabled {
 }
 
 @media (min-width: 1024px) {
+  /* Aparta el sitio de la barra de desplazamiento aunque no haga falta. Si no, todo se corre al pasar de una
+     pantalla corta a una larga. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   .solo-telefono {
     display: none !important;
   }
