@@ -1,6 +1,5 @@
 import type { Cambio, Entrenamiento } from "./entrenamiento";
 import type { Fecha } from "./fechas";
-import type { Hoy } from "./hoy";
 import type { EjercicioDelDia } from "./rutina";
 
 // La cola de lo que falta por llegar a la base. Cada cambio se ve en la pantalla al instante y espera
@@ -54,7 +53,11 @@ export function retomarCola(envios: Envio[]): Cola {
   return { ...COLA_VACIA, envios, enviando: quedan, tarda: quedan };
 }
 
-export function crearEnvio({ usuario, fecha }: Hoy, entrenamiento: Entrenamiento, cambio: Cambio): Envio {
+export function crearEnvio(
+  { usuario, fecha }: { usuario: { id: string }; fecha: Fecha },
+  entrenamiento: Entrenamiento,
+  cambio: Cambio,
+): Envio {
   const { nombre, recupera, iniciadoEn, ejercicios } = entrenamiento;
   return {
     usuarioId: usuario.id,
@@ -110,6 +113,11 @@ function sinEnvio(cola: Cola, atendido: Envio): Cola {
 // Los cambios de ese día que la base todavía no tiene
 export function porEnviar({ envios }: Cola, fecha: Fecha) {
   return envios.filter((envio) => envio.fecha === fecha).map(({ cambio }) => cambio);
+}
+
+// Si aquí hay algo de ese día que no estaba en la base cuando se leyó
+export function vaAdelante(cola: Cola, fecha: Fecha, leidoEn: number) {
+  return leidoEn < cola.guardadoEn || porEnviar(cola, fecha).length > 0;
 }
 
 // Si hay cambios que están por llegar a la base. Cerrar la sesión los dejaría esperando hasta que vuelvas a

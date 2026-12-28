@@ -4,9 +4,9 @@ import { Hoja } from "@/componentes/hoja";
 import { Icono, type NombreIcono } from "@/componentes/icono";
 import { conMayuscula, escribirMeta, nombreDelDia, unirConY } from "@/lib/formato";
 import type { Cambio, Dia, Gemelo } from "@/lib/rutina";
-import estilos from "../../ajustes.module.css";
+import estilos from "../../../secciones.module.css";
 import { useAjustes } from "../../datos";
-import { MensajeDeFallo, type useGuardar } from "../../guardar";
+import { MensajeDeFallo, type useGuardar } from "../../../guardar";
 import propios from "../rutina.module.css";
 
 type Props = Pick<ReturnType<typeof useGuardar>, "guardando" | "fallo"> & {

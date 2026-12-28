@@ -4,7 +4,7 @@ import { diaDeLaSemana, domingoDe, lunesDe, sumarDias, type Fecha } from "./fech
 // los entrenamientos, así que al corregir un día pasado todo lo demás se corrige solo.
 
 export type EstadoDia =
-  | "sin-datos" // anterior a tu primera rutina
+  | "sin-datos" // anterior a tu primera rutina, y sin entrenar
   | "hecho"
   | "recuperado" // se hizo otro día de la misma semana
   | "descanso"
@@ -37,18 +37,17 @@ export function planDe<Dia extends DiaRutina>(rutinas: Rutina<Dia>[], fecha: Fec
 }
 
 // Un día que todavía no tiene ejercicios no cuenta: no hay nada que hacer ni que faltar.
-function seEntrena({ esDescanso, ejercicios }: DiaRutina) {
+export function seEntrena({ esDescanso, ejercicios }: DiaRutina) {
   return !esDescanso && ejercicios > 0;
 }
 
 // Gana la primera condición que se cumpla.
 export function estadoDe(fecha: Fecha, { hoy, rutinas, cubiertos }: Registro): EstadoDia {
-  const plan = planDe(rutinas, fecha);
-  if (!plan) return "sin-datos";
-
   const hechoEl = cubiertos.get(fecha);
   if (hechoEl) return hechoEl === fecha ? "hecho" : "recuperado";
 
+  const plan = planDe(rutinas, fecha);
+  if (!plan) return "sin-datos";
   if (!seEntrena(plan)) return "descanso";
   if (fecha === hoy) return "hoy";
   if (fecha > hoy) return "futuro";

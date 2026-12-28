@@ -1,0 +1,224 @@
+.marco {
+  --columnas: minmax(0, 552px) minmax(320px, 1fr);
+  --alto-cabecera: 72px;
+}
+
+.cuenta {
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+  text-align: right;
+}
+
+.cuenta strong {
+  display: block;
+  color: var(--texto);
+  font: var(--letra-seccion);
+  font-variant-numeric: tabular-nums;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Mide lo mismo que el calendario, para que nada salte cuando llegue */
+.cargando {
+  height: 412px;
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+}
+
+/* ---------- Calendario ---------- */
+
+.mes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.mes h2 {
+  font: var(--letra-fuerte);
+  letter-spacing: normal;
+}
+
+.mes button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--superficie-alta);
+}
+
+.mes button[aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+.letras,
+.dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.letras {
+  color: var(--texto-suave);
+  font: 600 13px/24px var(--fuente);
+  text-align: center;
+}
+
+.celda {
+  --lado: 28px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 56px;
+  border-radius: var(--radio);
+  color: var(--texto-suave);
+  font: 600 13px/16px var(--fuente);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.dias [aria-current="date"] .numero {
+  color: var(--texto);
+}
+
+.leyenda {
+  --lado: 18px;
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--texto-suave);
+  font: 400 13px/20px var(--fuente);
+}
+
+.leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ---------- Días que faltaste ---------- */
+
+.faltas h2 {
+  margin-bottom: 8px;
+  font: var(--letra-fuerte);
+  letter-spacing: normal;
+}
+
+.falta {
+  --lado: 28px;
+
+  min-height: 64px;
+}
+
+.falta strong {
+  font-weight: 600;
+}
+
+/* El dibujo del disco conserva su color dentro de la fila */
+.falta [data-estado] svg {
+  color: inherit;
+}
+
+/* ---------- Un día ---------- */
+
+.nota {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  font: var(--letra-apoyo);
+}
+
+.nota svg {
+  flex: none;
+  color: var(--acento);
+}
+
+.consecuencia {
+  padding: 16px;
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+  font: var(--letra-apoyo);
+}
+
+.opcional {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.acciones,
+.confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirmar {
+  margin-top: 24px;
+}
+
+.discreto {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  min-height: 48px;
+  color: var(--texto-suave);
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+@media (min-width: 1024px) {
+  .cuenta {
+    font: var(--letra-apoyo);
+  }
+
+  .cargando {
+    height: 564px;
+  }
+
+  .calendario {
+    padding: 16px;
+    border-radius: var(--radio);
+    background: var(--tarjeta);
+  }
+
+  .celda {
+    height: 84px;
+  }
+
+  .celda[data-a-la-vista] {
+    background: var(--superficie-alta);
+  }
+
+  .nombre {
+    width: 100%;
+    min-height: 16px;
+    padding: 0 4px;
+    overflow: hidden;
+    font-weight: 400;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Si cabe entero, sigue a la vista mientras bajas por las series del día */
+@media (min-width: 1024px) and (min-height: 760px) {
+  .menu {
+    position: sticky;
+    top: 32px;
+  }
+}

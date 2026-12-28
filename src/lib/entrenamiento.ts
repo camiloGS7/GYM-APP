@@ -76,7 +76,7 @@ export function empezar(
   nombre: string,
   planeados: EjercicioPlaneado[],
   recupera: Fecha | null,
-  iniciadoEn: string,
+  iniciadoEn: string | null,
 ): Entrenamiento {
   const ejercicios = planeados.map((planeado) => ({ ...planeado, sustituyeA: null, notaDeHoy: null, hechas: [] }));
   return { nombre, recupera, ejercicios, iniciadoEn, terminadoEn: null, actual: 0, corrigiendo: null, despues: [] };
@@ -185,9 +185,11 @@ export function aplicar(estado: Entrenamiento, cambio: Cambio): Entrenamiento {
     case "quitar": {
       const suyo = estado.ejercicios.find(({ hechas }) => hechas.some(({ id }) => id === cambio.serieId));
       if (!suyo) return estado;
-      return conEjercicio(estado, suyo.id, ({ hechas }) => {
+      const sinElla = conEjercicio(estado, suyo.id, ({ hechas }) => {
         return { hechas: hechas.filter(({ id }) => id !== cambio.serieId) };
       });
+      // Era la única: el día queda otra vez sin hacer, así que tampoco está terminado.
+      return contarSeries(sinElla).hechas > 0 ? sinElla : { ...sinElla, terminadoEn: null };
     }
 
     case "plan": {

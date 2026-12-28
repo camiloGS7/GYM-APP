@@ -6,6 +6,7 @@ import campos from "@/componentes/campos.module.css";
 import { Contador } from "@/componentes/contador";
 import { Icono } from "@/componentes/icono";
 import { Interruptor } from "@/componentes/interruptor";
+import { Opciones } from "@/componentes/opciones";
 import {
   GRUPOS,
   LARGO_NOMBRE,
@@ -18,10 +19,10 @@ import {
   type ErrorEjercicio,
 } from "@/lib/ejercicios";
 import { guardarEjercicio } from "../acciones";
-import estilos from "../ajustes.module.css";
+import estilos from "../../secciones.module.css";
 import { useAjustes } from "../datos";
-import { MensajeDeFallo, useGuardar } from "../guardar";
-import { Volver } from "../volver";
+import { MensajeDeFallo, useGuardar } from "../../guardar";
+import { Volver } from "../../volver";
 import propios from "./ejercicios.module.css";
 
 const NUEVO: DatosEjercicio = { nombre: "", grupo: null, usaPeso: true, saltoKg: 2.5, nota: "" };
@@ -125,25 +126,16 @@ export function Formulario({ titulo, original, volverA, textoVolver, alGuardar, 
         {mensaje("nombre")}
       </div>
 
-      <fieldset role="radiogroup" className={propios.musculos} {...conError("grupo")}>
-        <legend>Músculo principal</legend>
-        <div className={propios.opciones}>
-          {LISTA_GRUPOS.map((opcion, i) => (
-            <label key={opcion} className="pulsable">
-              <input
-                ref={i === 0 ? primerMusculo : undefined}
-                type="radio"
-                name={`${id}-grupo`}
-                className="oculto"
-                checked={grupo === opcion}
-                onChange={() => cambiar({ grupo: opcion })}
-              />
-              {GRUPOS[opcion]}
-            </label>
-          ))}
-        </div>
+      <Opciones
+        titulo="Músculo principal"
+        opciones={LISTA_GRUPOS.map((valor) => ({ valor, texto: GRUPOS[valor] }))}
+        elegida={grupo}
+        alElegir={(elegido) => cambiar({ grupo: elegido })}
+        primera={primerMusculo}
+        {...conError("grupo")}
+      >
         {mensaje("grupo")}
-      </fieldset>
+      </Opciones>
 
       {series}
 

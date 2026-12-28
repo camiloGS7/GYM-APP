@@ -4,7 +4,7 @@ import { useCallback, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icono } from "@/componentes/icono";
-import estilos from "./ajustes.module.css";
+import estilos from "./secciones.module.css";
 
 // Si la pantalla a la que vas es de donde vienes, retrocede en vez de abrirla otra vez. Así, deslizar
 // desde el borde del iPhone no te devuelve a lo que acabas de cerrar.
@@ -19,7 +19,9 @@ function vienesDe(ruta: string) {
   const historial = window.navigation as Navigation | undefined; // los navegadores viejos no lo tienen
   const actual = historial?.currentEntry?.index ?? 0;
   const anterior = historial?.entries()[actual - 1];
-  return Boolean(anterior?.sameDocument && anterior.url && new URL(anterior.url).pathname === ruta);
+  if (!anterior?.sameDocument || !anterior.url) return false;
+  const { pathname, search } = new URL(anterior.url);
+  return pathname + search === ruta;
 }
 
 type Props = { a: string; alSalir?: () => void; soloTelefono?: boolean; children: ReactNode };

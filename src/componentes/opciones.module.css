@@ -1,0 +1,42 @@
+.grupo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grupo legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opciones label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  font: var(--letra-apoyo);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.opciones label:has(:checked) {
+  background: var(--texto);
+  color: var(--fondo);
+}
+
+.opciones label:has(:focus-visible) {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}

@@ -9,7 +9,7 @@ import { faltaGuardar } from "@/lib/cola";
 import { copiarEnCurso } from "@/lib/recuerdo";
 import { useMemoria } from "../memoria";
 import { salir } from "./acciones";
-import estilos from "./ajustes.module.css";
+import estilos from "../secciones.module.css";
 
 export function CerrarSesion() {
   const { cuenta, cola } = useMemoria();

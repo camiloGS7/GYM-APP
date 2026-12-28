@@ -8,7 +8,7 @@ import { useAlSalir } from "@/componentes/al-salir";
 import { Icono } from "@/componentes/icono";
 import { escribirMeta, nombreDelDia } from "@/lib/formato";
 import type { EjercicioDelDia, Objetivo } from "@/lib/rutina";
-import estilos from "../../ajustes.module.css";
+import estilos from "../../../secciones.module.css";
 import { CamposObjetivo } from "../objetivo";
 import propios from "../rutina.module.css";
 import { useDia } from "../usar-dia";

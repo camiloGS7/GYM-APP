@@ -2,6 +2,7 @@ import { z } from "zod";
 import { LARGO_NOMBRE, LARGO_NOTA, limpiar, LISTA_GRUPOS, SALTOS_KG } from "../lib/ejercicios";
 import { LIMITES_SERIE } from "../lib/entrenamiento";
 import { diaEnBogota, lunesDe } from "../lib/fechas";
+import { LARGO_DETALLE, LISTA_MOTIVOS } from "../lib/historial";
 import { EJERCICIOS_POR_DIA, LARGO_NOMBRE_DIA, LIMITES } from "../lib/rutina";
 
 // Qué forma tiene lo que se puede guardar. Cualquiera puede llamar a las acciones del servidor con
@@ -17,7 +18,7 @@ const EjercicioDelDia = z.strictObject({
   repsMax: entre(LIMITES.repeticiones),
 });
 const repsEnOrden = ({ repsMin, repsMax }: z.infer<typeof EjercicioDelDia>) => repsMin <= repsMax;
-const sinRepetirEjercicio = (ejercicios: z.infer<typeof EjercicioDelDia>[]) => {
+const sinRepetirEjercicio = (ejercicios: { ejercicioId: string }[]) => {
   return sinRepetir(ejercicios.map(({ ejercicioId }) => ejercicioId));
 };
 
@@ -45,20 +46,22 @@ export const DatosDeEjercicio = z.strictObject({
 
 const Instante = z.iso.datetime(); // en UTC
 
-const Serie = z.strictObject({
-  id: z.uuid(),
+const DatosDeSerie = z.strictObject({
   pesoKg: z.number().min(LIMITES_SERIE.pesoKg[0]).max(LIMITES_SERIE.pesoKg[1]).nullable(),
   repeticiones: entre(LIMITES_SERIE.repeticiones),
   rir: entre(LIMITES_SERIE.rir).nullable(),
-  confirmadaEn: Instante,
 });
+const Serie = DatosDeSerie.extend({ id: z.uuid(), confirmadaEn: Instante });
 
-const Nota = z
-  .string()
-  .trim()
-  .max(LARGO_NOTA)
-  .transform((texto) => texto || null)
-  .nullable();
+const textoOpcional = (largo: number) => {
+  return z
+    .string()
+    .trim()
+    .max(largo)
+    .transform((texto) => texto || null)
+    .nullable();
+};
+const Nota = textoOpcional(LARGO_NOTA);
 
 // Los dos últimos no los envía una app abierta desde antes de que se pudiera cambiar un ejercicio.
 const EjercicioDelEntrenamiento = EjercicioDelDia.extend({
@@ -81,6 +84,8 @@ const Cambio = z.discriminatedUnion("tipo", [
   z.strictObject({ tipo: z.literal("terminar"), terminadoEn: Instante.nullable() }),
 ]);
 
+const hastaHoy = (fecha: string) => fecha <= diaEnBogota(new Date());
+
 export type CambioDelDia = z.infer<typeof CambioDelDia>;
 export const CambioDelDia = z
   .strictObject({
@@ -93,9 +98,31 @@ export const CambioDelDia = z
     ejercicios: z.array(EjercicioDelEntrenamiento).max(2 * EJERCICIOS_POR_DIA).refine(sinRepetirEjercicio),
     cambio: Cambio,
   })
-  .refine(({ fecha }) => fecha <= diaEnBogota(new Date()))
+  .refine(({ fecha }) => hastaHoy(fecha))
   // Una falta se recupera en la misma semana
   .refine(({ fecha, cubreFecha }) => cubreFecha <= fecha && lunesDe(cubreFecha) === lunesDe(fecha))
   .refine(({ ejercicios, cambio }) => {
     return !("ejercicioId" in cambio) || ejercicios.some(({ ejercicioId }) => ejercicioId === cambio.ejercicioId);
   });
+
+export const Fecha = z.iso.date();
+
+// Un día que hiciste y no anotaste. El servidor revisa si de verdad es una falta.
+export type DiaPasado = z.infer<typeof DiaPasado>;
+export const DiaPasado = z.strictObject({
+  id: z.uuid(),
+  fecha: Fecha,
+  cubreFecha: Fecha,
+  ejercicios: z
+    .array(z.strictObject({ ejercicioId: z.uuid(), series: z.array(DatosDeSerie).min(1).max(LIMITES.series[1]) }))
+    .min(1)
+    .max(EJERCICIOS_POR_DIA)
+    .refine(sinRepetirEjercicio),
+});
+
+export type MotivoGuardado = z.infer<typeof MotivoGuardado>;
+export const MotivoGuardado = z.strictObject({
+  fecha: Fecha.refine(hastaHoy),
+  motivo: z.enum(LISTA_MOTIVOS).nullable(), // null: lo borras
+  detalle: textoOpcional(LARGO_DETALLE),
+});

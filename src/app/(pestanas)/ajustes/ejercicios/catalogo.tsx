@@ -7,11 +7,11 @@ import { GRUPOS, LISTA_GRUPOS, ordenar, type Ejercicio } from "@/lib/ejercicios"
 import { escribirNumero } from "@/lib/formato";
 import { useMemoria } from "../../memoria";
 import { recuperarEjercicio } from "../acciones";
-import estilos from "../ajustes.module.css";
-import { AvisoGuardado } from "../aviso";
+import estilos from "../../secciones.module.css";
+import { AvisoGuardado } from "../../aviso-guardado";
 import { useAjustes } from "../datos";
-import { MensajeDeFallo, useGuardar } from "../guardar";
-import { Volver } from "../volver";
+import { MensajeDeFallo, useGuardar } from "../../guardar";
+import { Volver } from "../../volver";
 import propios from "./ejercicios.module.css";
 
 export function Catalogo() {

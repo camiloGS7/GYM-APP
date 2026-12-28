@@ -115,6 +115,7 @@ erDiagram
 - Las dos son únicas en cada cuenta: hay como máximo un entrenamiento por día y una falta no se recupera dos veces.
 - `nombre` copia el del plan ("Pierna"), para que el historial no dependa de la rutina.
 - La fila se crea con la primera serie que confirmas y se borra si quitas la última. Tocar "Empezar entrenamiento" no guarda nada.
+- `iniciadoEn` queda vacío si registras el día después: no se sabe cuánto duró.
 
 ### `EjercicioEntrenamiento`
 
@@ -134,6 +135,8 @@ erDiagram
 ### `MotivoFalta`
 
 - Solo guarda el motivo. Que hubo falta se calcula: un día programado, sin entrenamiento y con la semana terminada.
+- El motivo no perdona la falta. Es para que después recuerdes qué pasó: la racha se corta igual.
+- `detalle` es opcional. Si solo escribes un detalle, el motivo queda en "Otro".
 
 ## Fechas y horas
 
@@ -144,14 +147,14 @@ erDiagram
 
 ## Reglas que calcula el código
 
-Las tres primeras están en [`src/lib/asistencia.ts`](../src/lib/asistencia.ts) y las de cambiar, posponer y resumir, en [`src/lib/entrenamiento.ts`](../src/lib/entrenamiento.ts). Cada archivo tiene sus pruebas al lado.
+Las tres primeras están en [`src/lib/asistencia.ts`](../src/lib/asistencia.ts); las del calendario, en [`src/lib/historial.ts`](../src/lib/historial.ts); y las de cambiar, posponer y resumir, en [`src/lib/entrenamiento.ts`](../src/lib/entrenamiento.ts). Cada archivo tiene sus pruebas al lado.
 
 ### Estado de un día
 
 Gana la primera condición que se cumpla:
 
-1. Es anterior a la primera rutina: sin datos.
-2. Un entrenamiento con series cubre ese día: hecho, o recuperado si lo hiciste otro día.
+1. Un entrenamiento con series cubre ese día: hecho, o recuperado si lo hiciste otro día.
+2. Es anterior a la primera rutina: sin datos.
 3. El plan dice descanso, o ese día todavía no tiene ejercicios: descanso.
 4. Es hoy o un día futuro: pendiente.
 5. Su semana no ha terminado: por recuperar.
@@ -168,6 +171,24 @@ La mejor racha recorre todos los días desde tu primera rutina y se queda con la
 ### Recuperación
 
 Un entrenamiento en un día de descanso puede cumplir una falta de la misma semana, de lunes a domingo. Es una falta por día de descanso.
+
+### El calendario
+
+El mes dice cuántos entrenamientos cumpliste de los que ya no tienen arreglo: "18 de 19". Lo pendiente y lo que todavía puedes recuperar no cuentan.
+
+Cada día lleva el nombre de lo que hiciste. Si no lo hiciste, el del plan que valía ese día. Solo se abren los que tienen algo que mostrar: los hechos y las faltas.
+
+### Registrar un día que pasó
+
+Si entrenaste y no lo anotaste, el día aparece como falta. Al registrarlo puedes decir que fue ese mismo día o un descanso de después, en la misma semana y en el que no hayas entrenado. Hoy no se ofrece, porque lo de hoy se registra entrenando.
+
+Las series llegan llenas con las de la última vez antes de ese día, para que solo corrijas lo que cambió. La pantalla envía qué día fue y las series. Qué tocaba lo busca el servidor ([`src/servidor/historial.ts`](../src/servidor/historial.ts)), que además vuelve a comprobar que sea una falta.
+
+### Corregir y borrar
+
+- Una serie de un día anterior se corrige con las mismas reglas que al entrenar, salvo una: si el entrenamiento ya no existe, no lo crea otra vez, porque pudiste borrarlo en otro dispositivo.
+- Una serie que añades después lleva la hora de la última, para que la duración no cambie.
+- Se puede borrar un entrenamiento completo, menos el de hoy. Ese puede tener series por enviar en el teléfono, que lo crearían otra vez.
 
 ### Guardar la rutina
 
@@ -223,6 +244,8 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 | La prensa está ocupada y prefieres esperar | Pasa a ir después del que sigue, y la app te la recuerda. La rutina no cambia. |
 | "Asiento en 4" y "hoy me molestó el hombro" | La primera nota es del ejercicio y sale siempre. La segunda es solo de ese entrenamiento. |
 | Registras el lunes lo que recuperaste el domingo | La falta pasa a recuperada y la racha se corrige sola. |
+| Entrenaste un martes y no lo anotaste | Lo registras desde el Historial, aunque hayan pasado semanas. La falta desaparece y la racha se cuenta de nuevo. |
+| Borras un día en el teléfono y lo corriges en el computador | La corrección no se guarda. La app te avisa y muestra el día como quedó. |
 | Entrenas un día de descanso sin deber nada | Se ve en el calendario, pero no suma a la racha. |
 | Archivas un ejercicio que está en tu rutina | Sale de la versión nueva y del catálogo. Las versiones anteriores y tu historial lo conservan. |
 | Quitas la única serie que habías confirmado | El entrenamiento se borra y el día vuelve a estar sin hacer. |
@@ -252,5 +275,6 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 - Guardar a la vez se ensayó en otra copia de la base real. Con dos días distintos quedaron los dos cambios, y con el mismo día el segundo recibió el aviso. Sin el bloqueo, uno de los dos fallaba.
 - Guardar series se ensayó en otra copia de la base real. Diez a la vez quedaron todas, numeradas; la misma enviada cinco veces quedó una; y la primera del día desde dos dispositivos creó un solo entrenamiento.
 - Cambiar, reordenar y confirmar a la vez desde varios dispositivos se ensayó en otra copia de la base real. Cada entrenamiento quedó con un solo orden y con todas sus series.
+- Registrar, corregir y borrar el mismo día a la vez se ensayó en otra copia de la base real. Desde cinco pantallas quedó un solo entrenamiento, y uno borrado no volvió a aparecer. Con dos años de datos, el calendario abre igual de rápido.
 - En otra copia se borraron datos a propósito y se restauró una copia de seguridad. La base quedó idéntica a la real.
 - Better Auth 1.7.32 y Prisma 8 funcionan en la misma base sin tocarse, también en Neon. Al crear las tablas de acceso en la base real, las otras ocho quedaron idénticas.

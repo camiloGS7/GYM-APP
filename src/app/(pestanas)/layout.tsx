@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Navegacion } from "@/componentes/navegacion";
 import { quienVisita } from "@/servidor/sesion";
+import { OlvidarAviso } from "./aviso-guardado";
 import { Cuenta } from "./cuenta";
 import estilos from "./layout.module.css";
 import { ProveedorMemoria } from "./memoria";
@@ -12,6 +13,7 @@ export default function LayoutPestanas({ children }: LayoutProps<"/">) {
     <ProveedorMemoria>
       <Suspense fallback={null}>
         <DeQuien />
+        <OlvidarAviso />
       </Suspense>
       <div className={estilos.marco}>
         {children}

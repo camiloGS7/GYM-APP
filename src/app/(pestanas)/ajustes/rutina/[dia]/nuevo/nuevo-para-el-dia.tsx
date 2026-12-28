@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { nombreDelDia } from "@/lib/formato";
 import { objetivoInicial, RUTAS, type Objetivo } from "@/lib/rutina";
-import estilos from "../../../ajustes.module.css";
+import estilos from "../../../../secciones.module.css";
 import { Formulario } from "../../../ejercicios/formulario";
 import { CamposObjetivo } from "../../objetivo";
 import { useDia } from "../../usar-dia";

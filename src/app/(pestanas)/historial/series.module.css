@@ -1,0 +1,114 @@
+.ejercicio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+}
+
+.nombre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  margin: -8px -8px -8px 0;
+}
+
+.nombre :is(h2, h3) {
+  min-width: 0;
+  font: var(--letra-fuerte);
+  letter-spacing: normal;
+}
+
+.nombre button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--texto-suave);
+}
+
+.cambio,
+.nota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto-suave);
+  font: var(--letra-apoyo);
+  overflow-wrap: anywhere;
+}
+
+.nota {
+  align-items: flex-start;
+  color: var(--texto);
+}
+
+.cambio svg,
+.nota svg {
+  flex: none;
+  color: var(--texto-suave);
+}
+
+.series {
+  display: grid;
+  grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
+  gap: 4px;
+}
+
+.series button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+  font-variant-numeric: tabular-nums;
+}
+
+.series strong {
+  color: var(--texto);
+  font: var(--letra-apoyo);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- La hoja para corregir una ---------- */
+
+.hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.hoja [type="submit"] {
+  margin-top: 8px;
+}
+
+.borrar {
+  min-height: 48px;
+  color: var(--error);
+  font: var(--letra-fuerte);
+}
+
+/* ---------- Mientras llegan ---------- */
+
+.cargando {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cargando div {
+  height: 120px;
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+}

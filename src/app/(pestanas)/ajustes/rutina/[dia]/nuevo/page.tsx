@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Cargando } from "../../../cargando";
+import { CargandoSeccion } from "../../../../cargando-seccion";
 import { leerDia, losSieteDias } from "../params";
 import { NuevoParaElDia } from "./nuevo-para-el-dia";
 
@@ -12,7 +12,7 @@ export const generateStaticParams = losSieteDias;
 
 export default function PaginaNuevoParaElDia({ params }: Props) {
   return (
-    <Suspense fallback={<Cargando />}>
+    <Suspense fallback={<CargandoSeccion />}>
       <Nuevo params={params} />
     </Suspense>
   );

@@ -5,9 +5,9 @@ import type { CambioDelDia } from "./validar";
 
 // Guarda un cambio del entrenamiento de ese día. Si llega dos veces, la segunda no cambia nada: el
 // teléfono lo repite cuando no sabe si llegó. Responde falso si no se puede guardar.
-export async function guardarCambio(usuarioId: string, envio: CambioDelDia): Promise<boolean> {
+export async function guardarCambio(usuarioId: string, envio: CambioDelDia, puedeCrearlo = true): Promise<boolean> {
   try {
-    return await enTurno(usuarioId, (t) => hacerCambio(t, usuarioId, envio));
+    return await enTurno(usuarioId, (t) => hacerCambio(t, usuarioId, envio, puedeCrearlo));
   } catch (error) {
     // Otro entrenamiento ya cumple ese día, o el id de la serie es de otra
     if (esRepetido(error)) return false;
@@ -15,11 +15,12 @@ export async function guardarCambio(usuarioId: string, envio: CambioDelDia): Pro
   }
 }
 
-async function hacerCambio(t: Tablas, usuarioId: string, envio: CambioDelDia) {
+async function hacerCambio(t: Tablas, usuarioId: string, envio: CambioDelDia, puedeCrearlo: boolean) {
   const { cambio } = envio;
   const guardado = await leerGuardado(t, usuarioId, envio.fecha);
   switch (cambio.tipo) {
     case "serie":
+      if (!guardado && !puedeCrearlo) return false; // lo borraste en otro dispositivo
       return guardarSerie(t, usuarioId, envio, cambio, guardado);
     case "quitar":
       return quitarSerie(t, cambio.serieId, guardado);

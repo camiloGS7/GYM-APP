@@ -1,0 +1,112 @@
+.control {
+  display: flex;
+  gap: 8px;
+}
+
+.paso {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 64px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+}
+
+.valor {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  border-radius: var(--radio);
+  container-type: inline-size;
+}
+
+/* Marco blanco: falta el peso o lo estás escribiendo */
+.valor[data-pide-valor],
+.valor:focus-within {
+  box-shadow: inset 0 0 0 2px var(--texto);
+}
+
+/* El texto invisible da el ancho, para que la unidad quede pegada al número con cualquier letra. Si no cabe,
+   como "101,25" en una pantalla angosta, se achica: cada cifra ocupa unas 0,6 veces el tamaño de la letra. */
+.numero {
+  position: relative;
+  padding-right: 2px;
+  font: 700 56px/64px var(--fuente);
+  font-size: min(56px, calc((100cqi - 28px) / (0.6 * var(--letras))));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1.5px;
+}
+
+.numero::before {
+  content: attr(data-texto);
+  visibility: hidden;
+}
+
+.numero input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: right;
+}
+
+.numero input:focus {
+  outline: none;
+}
+
+.unidad {
+  width: 44px;
+  color: var(--texto-suave);
+  font: var(--letra-fuerte);
+}
+
+.rir {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rir p {
+  flex: 1;
+  font: 600 15px/20px var(--fuente);
+}
+
+.rir p span {
+  display: block;
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+}
+
+.rir button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  font: var(--letra-fuerte);
+}
+
+.rir button[aria-pressed="true"] {
+  background: var(--texto);
+  color: var(--sobre-acento);
+}
+
+/* Un teléfono pequeño, o el tuyo con el zoom de pantalla activado */
+@media (max-width: 359px) {
+  .paso {
+    width: 56px;
+  }
+}

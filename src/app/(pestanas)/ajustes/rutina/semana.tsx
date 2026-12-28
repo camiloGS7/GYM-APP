@@ -4,10 +4,10 @@ import Link from "next/link";
 import { Icono } from "@/componentes/icono";
 import { conMayuscula, nombreDelDia, resumirPlan } from "@/lib/formato";
 import { RUTAS } from "@/lib/rutina";
-import estilos from "../ajustes.module.css";
-import { AvisoGuardado } from "../aviso";
+import estilos from "../../secciones.module.css";
+import { AvisoGuardado } from "../../aviso-guardado";
 import { useAjustes } from "../datos";
-import { Volver } from "../volver";
+import { Volver } from "../../volver";
 import { useDia } from "./usar-dia";
 import propios from "./rutina.module.css";
 

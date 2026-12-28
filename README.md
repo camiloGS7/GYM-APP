@@ -2,7 +2,7 @@
 
 App personal para registrar entrenamientos. Se instala en el iPhone y también funciona en el computador.
 
-Cada cuenta ve solo sus datos. En Ajustes creas tus ejercicios y armas tu rutina. Al entrenar, cada serie se guarda cuando la confirmas, y puedes cambiar un ejercicio por otro, dejarlo para después o anotar algo.
+Cada cuenta ve solo sus datos. En Ajustes creas tus ejercicios y armas tu rutina. Al entrenar, cada serie se guarda cuando la confirmas, y puedes cambiar un ejercicio por otro, dejarlo para después o anotar algo. El Historial muestra en un calendario qué días entrenaste y cuáles faltaste. Desde ahí corriges un día, registras uno que no anotaste o dices por qué faltaste.
 
 ## Empezar
 
@@ -65,14 +65,14 @@ La sesión vence a los 90 días sin usar la app. «Cerrar sesión», en Ajustes,
 
 ## Cómo se guarda un cambio
 
-### En Ajustes
+### En Ajustes y en el Historial
 
-Un botón de Guardar llama a una acción del servidor, en `src/app/(pestanas)/ajustes/acciones.ts`. Cualquiera puede llamarla con datos inventados, sin pasar por la pantalla, así que todas siguen el mismo orden:
+Un botón de Guardar llama a una acción del servidor. Están en los archivos `acciones.ts` de `src/app/(pestanas)/ajustes` y `src/app/(pestanas)/historial`. Cualquiera puede llamarlas con datos inventados, sin pasar por la pantalla, así que todas siguen el mismo orden:
 
 1. `exigirSesion()` dice de quién es la sesión.
-2. `src/servidor/validar.ts` comprueba la forma de los datos: que haya de 1 a 20 series, que no sobre ni falte ningún campo.
+2. `src/servidor/validar.ts` comprueba la forma de los datos: que haya de 1 a 20 series, que la fecha exista, que no sobre ni falte ningún campo.
 3. Una función de `src/servidor` comprueba que lo que se va a cambiar sea de esa cuenta y lo guarda.
-4. La pantalla pide los datos nuevos y los muestra a la vez que el aviso de que quedó guardado. De eso se encarga `ajustes/guardar.tsx`.
+4. La pantalla pide los datos nuevos y los muestra a la vez que el aviso de que quedó guardado. De eso se encarga `src/app/(pestanas)/guardar.tsx`.
 
 Sin conexión, Next.js espera y envía el cambio cuando vuelve. La pantalla lo avisa, y mientras tanto puedes irte a otra.
 
@@ -85,6 +85,8 @@ Una serie se ve confirmada al instante y se guarda por detrás, para no hacerte 
 1. La pantalla le pone un `id` y la añade a una cola, que envía los cambios de a uno y en orden. Está en `src/lib/cola.ts`.
 2. `PUT /api/entrenamiento` la recibe, con los mismos tres primeros pasos de arriba. Cada envío lleva el plan del día, porque con la primera serie se crea el entrenamiento.
 3. Si no se pudo guardar, la serie queda marcada y la app la envía otra vez cuando vuelve la conexión. Enviarla dos veces no la duplica, porque el `id` es el mismo.
+
+Si abres en el Historial el entrenamiento de hoy, lo que corrijas va también por aquí. Los días anteriores usan una acción, como en Ajustes: ya no hay prisa, y así sabes si quedó guardado.
 
 Al volver a la app se lee la base otra vez, así que también ves lo que hiciste en otro dispositivo. Encima van los cambios que todavía no llegan. Eso está en `src/lib/sincronizar.ts`.
 

@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
 import { useOffline } from "next/offline";
 import { useAlSalir } from "@/componentes/al-salir";
-import estilos from "./ajustes.module.css";
+import estilos from "./secciones.module.css";
 import { useVolver } from "./volver";
 
 type Fallo = { texto: string; recargar?: boolean };
@@ -39,11 +39,11 @@ export function useGuardar() {
     if (guardando) return;
     setPendiente(true);
     setFallo(null);
-    const aqui = window.location.pathname;
+    const aqui = window.location.href;
     let terminar: () => void;
     try {
       const { fallo, despues, volverA } = await tarea();
-      const sigues = window.location.pathname === aqui; // si te fuiste, no te mueve de donde estás
+      const sigues = window.location.href === aqui; // si te fuiste, no te mueve de donde estás
       terminar = () => {
         router.refresh(); // también si no se guardó: así llega lo que cambió en otro lugar
         if (fallo) setFallo({ texto: fallo });

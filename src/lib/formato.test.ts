@@ -1,10 +1,14 @@
 import { expect, test } from "vitest";
 import {
+  escribirDia,
   escribirFecha,
+  escribirMarca,
+  escribirMes,
   escribirNumero,
   escribirSerie,
   escribirMeta,
   leerNumero,
+  LETRAS_DE_LA_SEMANA,
   nombreDelDia,
   partesDelDia,
   plural,
@@ -31,6 +35,8 @@ test("escribir y volver a leer un peso no lo cambia", () => {
 test("series con peso y sin peso", () => {
   expect(escribirSerie({ pesoKg: 102.5, repeticiones: 12, rir: null })).toBe("102,5 kg × 12");
   expect(escribirSerie({ pesoKg: null, repeticiones: 8, rir: null })).toBe("8 reps");
+  expect(escribirMarca({ pesoKg: 102.5, repeticiones: 12, rir: null })).toBe("102,5 × 12");
+  expect(escribirMarca({ pesoKg: null, repeticiones: 1, rir: null })).toBe("1 rep");
 });
 
 test("singular, plural y listas", () => {
@@ -52,9 +58,14 @@ test("un día de la rutina en una línea", () => {
 
 test("los días van del 1 al 7, de lunes a domingo", () => {
   expect([1, 3, 6, 7].map(nombreDelDia)).toEqual(["lunes", "miércoles", "sábado", "domingo"]);
+  expect(LETRAS_DE_LA_SEMANA.join(" ")).toBe("L M Mi J V S D");
 });
 
 test("un día se escribe igual en cualquier zona horaria", () => {
   expect(escribirFecha("2027-01-28")).toBe("jueves 28 de enero");
+  expect(escribirFecha("2027-01-28", "2027-12-31")).toBe("jueves 28 de enero");
+  expect(escribirFecha("2026-12-31", "2027-01-28")).toBe("jueves 31 de diciembre de 2026");
+  expect(escribirDia("2027-01-27")).toBe("miércoles 27");
+  expect(escribirMes("2027-01")).toBe("Enero de 2027");
   expect(partesDelDia("2027-01-27").letra).toBe("Mi");
 });

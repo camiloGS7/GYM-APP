@@ -17,10 +17,10 @@ import {
 } from "@/lib/rutina";
 import { useMemoria } from "../../../memoria";
 import { guardarRutina } from "../../acciones";
-import estilos from "../../ajustes.module.css";
+import estilos from "../../../secciones.module.css";
 import { useAjustes } from "../../datos";
-import { MensajeDeFallo, useGuardar } from "../../guardar";
-import { Volver } from "../../volver";
+import { MensajeDeFallo, useGuardar } from "../../../guardar";
+import { Volver } from "../../../volver";
 import propios from "../rutina.module.css";
 import { useDia } from "../usar-dia";
 import { HojaAnadir } from "./hoja-anadir";

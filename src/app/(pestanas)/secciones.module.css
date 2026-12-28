@@ -1,4 +1,4 @@
-/* Lo que comparten las pantallas de Ajustes */
+/* Lo que comparten las pantallas de Ajustes y del Historial */
 
 .menu {
   display: flex;
@@ -6,9 +6,18 @@
   gap: 24px;
 }
 
-.ajustes {
+.titulo {
+  flex: none;
   font: var(--letra-titulo);
   letter-spacing: -0.4px;
+}
+
+.cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
 }
 
 .sinConexion {
@@ -122,6 +131,11 @@
   gap: 8px;
 }
 
+/* Sin nada que decir no deja un hueco, pero sigue ahí para que el lector de pantalla note cuándo cambia */
+.aviso:empty {
+  position: absolute;
+}
+
 .aviso[data-guardado] {
   color: var(--texto);
 }
@@ -188,15 +202,16 @@
 @media (min-width: 1024px) {
   .marco {
     display: grid;
-    grid-template-columns: minmax(288px, 1fr) minmax(0, 2fr);
-    align-items: start;
+    grid-template-columns: var(--columnas, minmax(288px, 1fr) minmax(0, 2fr));
+    align-content: start;
   }
 
-  .sinConexion {
+  .sinConexion,
+  .cabecera {
     grid-column: 1 / -1;
   }
 
-  .ajustes {
+  .titulo {
     font-size: 44px;
     line-height: 48px;
     letter-spacing: -1px;
@@ -220,7 +235,7 @@
 
   /* La sección empieza a la altura del menú */
   .seccion {
-    min-height: calc(100dvh - 64px);
+    min-height: calc(100dvh - 64px - var(--alto-cabecera, 0px));
   }
 
   .pie {

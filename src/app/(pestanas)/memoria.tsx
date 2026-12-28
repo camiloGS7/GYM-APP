@@ -9,7 +9,6 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { usePathname } from "next/navigation";
 import {
   COLA_VACIA,
   crearEnvio,
@@ -19,7 +18,8 @@ import {
   type AccionCola,
   type Cola,
 } from "@/lib/cola";
-import { cambioDe, reducir, type Accion } from "@/lib/entrenamiento";
+import { aplicar, cambioDe, reducir, type Accion, type Cambio } from "@/lib/entrenamiento";
+import { ponerAlDia, type DiaLeido } from "@/lib/historial";
 import type { Hoy } from "@/lib/hoy";
 import { copiarEnCurso, copiarEnvios, recordar, type Recuerdo } from "@/lib/recuerdo";
 import type { Borrador } from "@/lib/rutina";
@@ -38,7 +38,7 @@ type Memoria = {
   aviso: Aviso | null; // lo que acabas de guardar, y en qué pantalla decírtelo
 };
 
-type Aviso = { ruta: string; texto: string };
+type Aviso = { ruta: string; texto: string }; // la ruta va completa: "/historial/dia?fecha=2027-01-07"
 
 type AccionMemoria =
   | { tipo: "entro"; cuenta: string; recuerdo: Recuerdo; ahora: number }
@@ -47,7 +47,9 @@ type AccionMemoria =
   | { tipo: "empezar"; hoy: Hoy; ahora: string }
   | { tipo: "editar"; borrador: Borrador }
   | { tipo: "descartar"; diaSemana: number }
-  | { tipo: "guardado"; aviso: Aviso; borrador?: Borrador }
+  | { tipo: "cambioDeSerie"; cambio: Cambio } // del que tienes abierto, pero hecho en el Historial
+  | { tipo: "llegoDia"; dia: DiaLeido }
+  | { tipo: "guardado"; aviso?: Aviso; borrador?: Borrador }
   | { tipo: "visto" }
   | AccionCola
   | Accion;
@@ -102,13 +104,24 @@ function reducirMemoria(memoria: Memoria, accion: AccionMemoria): Memoria {
       return {
         ...memoria,
         hoy: null, // lo que se recordaba pudo cambiar: que no se vea mientras llega lo nuevo
-        aviso: accion.aviso,
+        aviso: accion.aviso ?? null,
         // Solo se quita el que se guardó: si alcanzaste a cambiarle algo más, es otro y se queda.
         borradores: borradores.filter((borrador) => borrador !== accion.borrador),
       };
 
     case "visto":
       return { ...memoria, aviso: null };
+
+    case "llegoDia":
+      return { ...memoria, enCurso: ponerAlDia(enCurso, cola, accion.dia) };
+
+    case "cambioDeSerie": {
+      if (!enCurso) return memoria;
+      const { cambio } = accion;
+      const entrenamiento = { ...aplicar(enCurso.entrenamiento, cambio), corrigiendo: null };
+      const envio = crearEnvio(enCurso.hoy, entrenamiento, cambio);
+      return { ...memoria, enCurso: { ...enCurso, entrenamiento }, cola: encolar(cola, envio) };
+    }
   }
 
   // Lo que haces en el entrenamiento se ve al instante. Si cambia algo en la base, además entra a la cola.
@@ -141,8 +154,6 @@ const Contexto = createContext<[Memoria, (accion: AccionMemoria) => void] | null
 export function ProveedorMemoria({ children }: { children: ReactNode }) {
   const [memoria, despachar] = useReducer(reducirMemoria, VACIA);
   const { cuenta, enCurso, cola } = memoria;
-  const ruta = usePathname();
-  const seEstaViendo = memoria.aviso?.ruta === ruta;
   useEnvios(cola, despachar);
 
   // Por separado: si tienes la app en dos pestañas, la que no tiene nada pendiente no borra lo de la otra.
@@ -152,11 +163,6 @@ export function ProveedorMemoria({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (cuenta) copiarEnCurso(cuenta, enCurso);
   }, [cuenta, enCurso]);
-
-  // Al salir de la pantalla que muestra el aviso, ya lo leíste.
-  useEffect(() => {
-    if (seEstaViendo) return () => despachar({ tipo: "visto" });
-  }, [seEstaViendo]);
 
   return <Contexto value={[memoria, despachar]}>{children}</Contexto>;
 }

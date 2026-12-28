@@ -99,6 +99,13 @@ describe("estado de un día", () => {
     expect(semana[0].fecha).toBe("2026-02-09");
     expect(semana[6].fecha).toBe("2026-02-15");
   });
+
+  test("lo que entrenaste antes de tu primera rutina se ve, pero no suma a la racha", () => {
+    const datos = registro("2026-02-17", { hechos: [3, 5, 16], rutinas: [rutina("2026-02-16")] });
+    expect(estadoDe("2026-02-03", datos)).toBe("hecho");
+    expect(estadoDe("2026-02-04", datos)).toBe("sin-datos");
+    expect([contarRacha(datos), mejorRacha(datos)]).toEqual([1, 1]);
+  });
 });
 
 describe("racha", () => {

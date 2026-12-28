@@ -6,7 +6,7 @@ import { Icono } from "@/componentes/icono";
 import { GRUPOS, ordenar } from "@/lib/ejercicios";
 import { nombreDelDia } from "@/lib/formato";
 import { RUTAS } from "@/lib/rutina";
-import estilos from "../../ajustes.module.css";
+import estilos from "../../../secciones.module.css";
 import { useAjustes } from "../../datos";
 import propios from "../rutina.module.css";
 import { useDia } from "../usar-dia";

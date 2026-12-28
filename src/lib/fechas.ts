@@ -16,6 +16,12 @@ export function diaEnBogota(instante: Date): Fecha {
   return `${leer("year")}-${leer("month")}-${leer("day")}`;
 }
 
+// Lo que viene en la dirección lo puede escribir cualquiera. "2027-02-30" tiene la forma, pero no existe.
+export function esFecha(texto: string | null | undefined): texto is Fecha {
+  const dia = new Date(texto ?? "");
+  return !Number.isNaN(dia.getTime()) && dia.toISOString().slice(0, 10) === texto;
+}
+
 export function sumarDias(fecha: Fecha, dias: number): Fecha {
   const dia = new Date(fecha);
   dia.setUTCDate(dia.getUTCDate() + dias);
@@ -33,4 +39,23 @@ export function lunesDe(fecha: Fecha) {
 
 export function domingoDe(fecha: Fecha) {
   return sumarDias(fecha, 7 - diaDeLaSemana(fecha));
+}
+
+// Un mes, como "2027-01"
+export type Mes = string;
+
+export function mesDe(fecha: Fecha): Mes {
+  return fecha.slice(0, 7);
+}
+
+export function sumarMeses(mes: Mes, meses: number): Mes {
+  const primero = new Date(mes);
+  primero.setUTCMonth(primero.getUTCMonth() + meses);
+  return mesDe(primero.toISOString());
+}
+
+export function diasDelMes(mes: Mes): Fecha[] {
+  const dias: Fecha[] = [];
+  for (let fecha = `${mes}-01`; mesDe(fecha) === mes; fecha = sumarDias(fecha, 1)) dias.push(fecha);
+  return dias;
 }

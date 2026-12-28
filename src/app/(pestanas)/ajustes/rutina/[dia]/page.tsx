@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { conMayuscula, nombreDelDia } from "@/lib/formato";
-import { Cargando } from "../../cargando";
+import { CargandoSeccion } from "../../../cargando-seccion";
 import { PantallaDia } from "./pantalla-dia";
 import { leerDia, losSieteDias } from "./params";
 
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // que la toques y no hay que esperar al servidor.
 export default function PaginaDia({ params }: Props) {
   return (
-    <Suspense fallback={<Cargando />}>
+    <Suspense fallback={<CargandoSeccion />}>
       <ElDia params={params} />
     </Suspense>
   );

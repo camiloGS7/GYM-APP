@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { diaEnBogota, sumarDias } from "../lib/fechas";
 import { EJERCICIOS_POR_DIA, LARGO_NOMBRE_DIA, SEMANA_VACIA, type Dia } from "../lib/rutina";
-import { Borradores, CambioDelDia, DatosDeEjercicio, Id } from "./validar";
+import { Borradores, CambioDelDia, DatosDeEjercicio, DiaPasado, Fecha, Id, MotivoGuardado } from "./validar";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const prensa = { ejercicioId: uuid(1), series: 3, repsMin: 8, repsMax: 12 };
@@ -166,4 +166,49 @@ describe("un cambio del entrenamiento", () => {
 it("un identificador tiene que ser un uuid", () => {
   expect(Id.safeParse(uuid(1)).success).toBe(true);
   expect(Id.safeParse("1 or 1=1").success).toBe(false);
+});
+
+describe("lo que llega del Historial", () => {
+  const ayer = sumarDias(diaEnBogota(new Date()), -1);
+  const serie = { pesoKg: 100, repeticiones: 12, rir: null };
+  const dia = { id: uuid(9), fecha: ayer, cubreFecha: ayer, ejercicios: [{ ejercicioId: uuid(1), series: [serie] }] };
+  const valeDia = (parte: object) => DiaPasado.safeParse({ ...dia, ...parte }).success;
+  const conSeries = (series: unknown[]) => valeDia({ ejercicios: [{ ejercicioId: uuid(1), series }] });
+  const valeMotivo = (parte: object) => {
+    return MotivoGuardado.safeParse({ fecha: ayer, motivo: "viaje", detalle: null, ...parte }).success;
+  };
+
+  it("acepta un día con sus series", () => {
+    expect(valeDia({})).toBe(true);
+    expect(conSeries([{ ...serie, pesoKg: null }, serie])).toBe(true);
+  });
+
+  it("rechaza un día vacío, repetido o con series imposibles", () => {
+    expect(valeDia({ ejercicios: [] })).toBe(false);
+    expect(valeDia({ ejercicios: [dia.ejercicios[0], dia.ejercicios[0]] })).toBe(false);
+    expect(conSeries([])).toBe(false);
+    expect(conSeries([{ ...serie, repeticiones: 0 }])).toBe(false);
+    expect(conSeries(Array.from({ length: 21 }, () => serie))).toBe(false);
+    expect(valeDia({ usuarioId: "otra persona" })).toBe(false);
+    expect(valeDia({ nombre: "Inventado" })).toBe(false); // qué tocaba lo dice la rutina
+  });
+
+  it("rechaza fechas que no existen", () => {
+    for (const fecha of ["2027-02-30", "2027-13-01", "28 de enero", "", undefined, ["2027-01-01", "2027-01-02"]]) {
+      expect(Fecha.safeParse(fecha).success).toBe(false);
+    }
+    expect(Fecha.safeParse("2028-02-29").success).toBe(true);
+  });
+
+  it("acepta un motivo de la lista, con detalle o sin él, y también borrarlo", () => {
+    expect(valeMotivo({})).toBe(true);
+    expect(MotivoGuardado.parse({ fecha: ayer, motivo: "otro", detalle: "  Mudanza " }).detalle).toBe("Mudanza");
+    expect(MotivoGuardado.parse({ fecha: ayer, motivo: null, detalle: " " }).detalle).toBeNull();
+  });
+
+  it("rechaza un motivo inventado, un detalle eterno o un día que no ha llegado", () => {
+    expect(valeMotivo({ motivo: "pereza" })).toBe(false);
+    expect(valeMotivo({ detalle: "x".repeat(201) })).toBe(false);
+    expect(valeMotivo({ fecha: sumarDias(ayer, 2) })).toBe(false);
+  });
 });

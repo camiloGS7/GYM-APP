@@ -121,6 +121,14 @@ describe("lo que se guarda en la base", () => {
     expect(despues.corrigiendo).toBeNull();
   });
 
+  test("al quitar la única que había, el día deja de estar terminado", () => {
+    const terminado = reducir(conDos(), { tipo: "terminar", ahora });
+    const [primera, segunda] = hechas(terminado);
+    const conUna = aplicar(terminado, { tipo: "quitar", serieId: primera.id });
+    expect(conUna.terminadoEn).toBe(ahora);
+    expect(aplicar(conUna, { tipo: "quitar", serieId: segunda.id }).terminadoEn).toBeNull();
+  });
+
   test("sin corregir ninguna, quitar no hace nada", () => {
     const e = conDos();
     expect(cambioDe(e, { tipo: "quitar" })).toBeNull();

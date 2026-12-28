@@ -37,6 +37,11 @@ export function escribirSerie({ pesoKg, repeticiones }: Serie) {
     : `${escribirNumero(pesoKg)} kg × ${repeticiones}`;
 }
 
+// "102,5 × 10", donde ya se sabe que son kilos
+export function escribirMarca({ pesoKg, repeticiones }: Serie) {
+  return pesoKg === null ? plural(repeticiones, "rep") : `${escribirNumero(pesoKg)} × ${repeticiones}`;
+}
+
 export function escribirReps({ repsMin, repsMax }: Objetivo, union = " a ") {
   return repsMin === repsMax ? `${repsMin}` : `${repsMin}${union}${repsMax}`;
 }
@@ -80,6 +85,8 @@ export function nombreDelDia(diaSemana: number) {
   return DIAS[diaSemana % 7];
 }
 
+export const LETRAS_DE_LA_SEMANA = [1, 2, 3, 4, 5, 6, 7].map((diaSemana) => LETRAS[diaSemana % 7]);
+
 // Un día como "2027-01-28" no tiene hora ni zona. JavaScript lo lee en UTC, así que
 // también hay que pedirle las partes en UTC: en hora de Bogotá saldría el día anterior.
 export function partesDelDia(fecha: string) {
@@ -96,8 +103,19 @@ export function conMayuscula(texto: string) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-// "jueves 28 de enero"
-export function escribirFecha(fecha: string) {
-  const { nombre, numero, mes } = partesDelDia(fecha);
-  return `${nombre} ${numero} de ${mes}`;
+// "jueves 28 de enero". Si no es del mismo año que hoy, también lo dice.
+export function escribirFecha(fecha: string, hoy = fecha) {
+  const [ano] = fecha.split("-");
+  return `${escribirDia(fecha)} de ${partesDelDia(fecha).mes}${hoy.startsWith(ano) ? "" : ` de ${ano}`}`;
+}
+
+// "jueves 28", cuando ya se sabe de qué mes
+export function escribirDia(fecha: string) {
+  const { nombre, numero } = partesDelDia(fecha);
+  return `${nombre} ${numero}`;
+}
+
+// "2027-01" pasa a "Enero de 2027"
+export function escribirMes(mes: string) {
+  return `${conMayuscula(partesDelDia(mes).mes)} de ${mes.slice(0, 4)}`;
 }

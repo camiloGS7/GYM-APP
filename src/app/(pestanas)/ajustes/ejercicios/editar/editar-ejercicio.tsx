@@ -1,25 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { useAlSalir } from "@/componentes/al-salir";
 import { Hoja } from "@/componentes/hoja";
 import { Icono } from "@/componentes/icono";
 import type { Ejercicio } from "@/lib/ejercicios";
 import { nombreDelDia, unirConY } from "@/lib/formato";
 import { useMemoria } from "../../../memoria";
+import { useParametro } from "../../../parametro";
 import { archivarEjercicio } from "../../acciones";
-import estilos from "../../ajustes.module.css";
+import estilos from "../../../secciones.module.css";
 import { useAjustes } from "../../datos";
-import { MensajeDeFallo, useGuardar } from "../../guardar";
-import { Volver } from "../../volver";
+import { MensajeDeFallo, useGuardar } from "../../../guardar";
+import { Volver } from "../../../volver";
 import propios from "../ejercicios.module.css";
 import { Formulario } from "../formulario";
 
 const CATALOGO = "/ajustes/ejercicios";
 
 export function EditarEjercicio() {
-  const id = useSearchParams().get("id");
+  const id = useParametro("/ajustes/ejercicios/editar", "id");
   const { catalogo } = useAjustes();
   const { despachar } = useMemoria();
   const ejercicio = catalogo.find((otro) => otro.id === id);

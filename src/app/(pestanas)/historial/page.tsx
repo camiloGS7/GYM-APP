@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
-import { EstadoVacio } from "@/componentes/estado-vacio";
+import { leerUltimoDia } from "@/servidor/historial";
+import { UltimoDia } from "./dia/pantalla-dia";
 
 export const metadata: Metadata = { title: "Historial" };
 
+// El calendario está en el marco. En escritorio, al lado va el último día que entrenaste.
 export default function PaginaHistorial() {
-  return (
-    <main className="pantalla">
-      <h1>Historial</h1>
-      <EstadoVacio icono="calendario" titulo="Aún no hay entrenamientos">
-        Los días que entrenes quedarán marcados en un calendario.
-      </EstadoVacio>
-    </main>
-  );
+  return <UltimoDia lectura={leerUltimoDia()} />;
 }

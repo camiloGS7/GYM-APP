@@ -1,0 +1,53 @@
+.disco {
+  display: grid;
+  place-items: center;
+  width: var(--lado);
+  height: var(--lado);
+  flex: none;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+}
+
+.disco svg {
+  width: calc(var(--lado) * 0.56);
+  height: calc(var(--lado) * 0.56);
+}
+
+.disco[data-estado="hecho"] {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.disco[data-estado="recuperado"] {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+.disco[data-estado="perdido"] {
+  border-color: var(--texto-tenue);
+  color: var(--texto);
+}
+
+.disco[data-estado="recuperar"] {
+  border-style: dashed;
+  border-color: var(--texto);
+  color: var(--texto);
+}
+
+.disco[data-estado="hoy"] {
+  border-color: var(--texto);
+  color: var(--texto);
+}
+
+.disco[data-estado="futuro"] {
+  border-color: var(--borde);
+}
+
+.punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--texto-tenue);
+}
