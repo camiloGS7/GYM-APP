@@ -10,6 +10,9 @@ next-env.d.ts
 .env*
 !.env.example
 
+# Copias de seguridad: tienen correos y huellas de contraseñas
+/copias/
+
 # Registros y archivos del sistema
 *.log
 .DS_Store

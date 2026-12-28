@@ -15,10 +15,12 @@
     "test": "vitest run",
     "db:generar": "prisma contract emit",
     "db:planear": "prisma migration plan",
-    "db:migrar": "node --env-file-if-exists=.env.local scripts/tablas-acceso.ts && prisma db migrate",
-    "usuario": "node --env-file=.env.local scripts/usuario.ts",
-    "ejemplos": "node --env-file=.env.local scripts/ejemplos.ts crear",
-    "ejemplos:borrar": "node --env-file=.env.local scripts/ejemplos.ts borrar"
+    "db:migrar": "node scripts/migrar.ts",
+    "copia": "node scripts/copia.ts crear --produccion",
+    "copia:restaurar": "node scripts/copia.ts restaurar",
+    "usuario": "node scripts/usuario.ts",
+    "ejemplos": "node scripts/ejemplos.ts crear",
+    "ejemplos:borrar": "node scripts/ejemplos.ts borrar"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "8.0.1",

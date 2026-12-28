@@ -1,9 +1,11 @@
 // Crea una cuenta, o cambia el nombre, el correo o la contraseña de una que ya existe.
-//   pnpm usuario
+//   pnpm usuario                 en la base de desarrollo
+//   pnpm usuario --produccion    en la real, la de la app publicada
 //
 // Es la única forma, porque la app no tiene registro. Cada cuenta ve solo sus datos, y cambiarla no
 // los toca. La contraseña la escribes tú aquí y no se ve; en la base queda solo su huella, de la que
 // no se puede volver atrás.
+import "./base.ts";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { betterAuth } from "better-auth";

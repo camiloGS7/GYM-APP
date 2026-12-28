@@ -2,14 +2,18 @@
 //   pnpm ejemplos          los crea; si ya estaban, los rehace con las fechas de hoy
 //   pnpm ejemplos:borrar   los borra y deja intacto todo lo tuyo
 //
+// Trabajan en la base de desarrollo. Con --produccion van a la real, y antes guardan una copia.
+//
 // Si hay varias cuentas, agrega el correo de la que quieras: pnpm ejemplos correo@ejemplo.com
 //
 // Todo lo que se crea aquí lleva esEjemplo = true. Son unas cinco semanas que terminan ayer, con
 // una falta perdida, una recuperada, un ejercicio sustituido y, si hay cómo, una por recuperar.
+import { produccion } from "./base.ts";
 import { randomUUID } from "node:crypto";
 import { and, or } from "@prisma/orm-postgres/orm-client";
 import { diaDeLaSemana, diaEnBogota, lunesDe, sumarDias, type Fecha } from "../src/lib/fechas.ts";
 import { conexiones, db } from "../src/prisma/db.ts";
+import { copiar } from "./copia.ts";
 
 type Tablas = typeof db.orm.public;
 
@@ -190,6 +194,7 @@ async function elegirCuenta(correo?: string) {
 
 const [orden, correo] = process.argv.slice(2);
 try {
+  if (produccion) await copiar();
   // En una transacción: o queda todo hecho, o no cambia nada.
   if (orden === "crear") {
     const usuarioId = await elegirCuenta(correo);
