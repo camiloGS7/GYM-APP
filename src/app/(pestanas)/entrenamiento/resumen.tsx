@@ -88,7 +88,7 @@ function Cifras({ entrenamiento }: { entrenamiento: Entrenamiento }) {
     { valor: hechas < total ? `${hechas} de ${total}` : hechas, nombre: total === 1 ? "serie" : "series" },
     { valor: minutos, nombre: minutos === 1 ? "minuto" : "minutos" },
     kg > 0
-      ? { valor: escribirNumero(Math.round(kg)), nombre: "kg en total" }
+      ? { valor: escribirNumero(Math.round(kg)), nombre: "kg levantados" }
       : { valor: repeticiones, nombre: repeticiones === 1 ? "repetición" : "repeticiones" },
   ];
   return (

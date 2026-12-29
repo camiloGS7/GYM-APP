@@ -274,7 +274,7 @@ La app ofrece los de tu catálogo que trabajan el mismo músculo, si no están y
 ### Resumen
 
 - Los minutos van desde que empiezas hasta la última serie. Si terminas en la casa, el camino no cuenta.
-- Los kilos en total suman peso por repeticiones. Si nada llevaba peso, se cuentan las repeticiones.
+- Los kilos levantados suman peso por repeticiones. Si nada llevaba peso, se cuentan las repeticiones.
 
 ### Copiar un cambio a otro día
 
