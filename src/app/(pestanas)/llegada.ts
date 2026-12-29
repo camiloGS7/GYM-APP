@@ -15,6 +15,16 @@ export function useLlegada(cuaderno: Cuaderno | null | undefined) {
   }, [entrar, despachar, cuaderno]);
 }
 
+// Cuando termina de guardarse lo que hiciste al entrenar, lo que se leyó antes ya es viejo.
+export function useActualizarAlGuardar({ leidoEn }: { leidoEn: number }) {
+  const { cola } = useMemoria();
+  const router = useRouter();
+  const esViejo = cola.envios.length === 0 && leidoEn < cola.guardadoEn;
+  useEffect(() => {
+    if (esViejo) router.refresh();
+  }, [esViejo, router]);
+}
+
 // Vuelve a pedir los datos cuando regresas a la app: pudo cambiar el día, o entrenaste con otro dispositivo.
 export function useActualizarAlVolver() {
   const router = useRouter();

@@ -182,8 +182,12 @@ export function loUltimo(leido: DiaLeido, enCurso: EnCurso | null, cola: Cola): 
   return { fecha: hoy.fecha, esEjemplo: false, entrenamiento };
 }
 
-// Lo mismo para el calendario
-export function conEnCurso(historial: Historial, enCurso: EnCurso | null, cola: Cola): Historial {
+// Lo mismo para el calendario y para Progreso. Si la base ya tiene todo, devuelve los mismos datos.
+export function conEnCurso<Datos extends Pick<Historial, "usuarioId" | "leidoEn" | "entrenamientos">>(
+  historial: Datos,
+  enCurso: EnCurso | null,
+  cola: Cola,
+): Datos {
   if (!enCurso || enCurso.hoy.usuario.id !== historial.usuarioId) return historial;
   const { hoy, entrenamiento } = enCurso;
   if (!vaAdelante(cola, hoy.fecha, historial.leidoEn)) return historial;

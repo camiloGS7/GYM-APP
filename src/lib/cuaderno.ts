@@ -10,9 +10,10 @@ import {
   type Rutina,
 } from "./asistencia";
 import { aguaPorEnviar, diasPorEnviar, type Cola } from "./cola";
-import { contarSeries, type EjercicioConocido, type Entrenamiento, type Serie } from "./entrenamiento";
+import { sumar, type Cifras, type EjercicioConocido, type Entrenamiento, type Serie } from "./entrenamiento";
 import { sumarDias, type Fecha } from "./fechas";
 import type { DiaPlaneado, Hoy } from "./hoy";
+import { mejorMarca, type Marcas } from "./marcas";
 import type { EjercicioDelDia } from "./rutina";
 
 // El cuaderno: todo lo que hace falta para saber qué toca un día sin preguntarle nada a la base. Llega de ella
@@ -24,15 +25,19 @@ export type Cuaderno = {
   esEjemplo: boolean;
   rutinas: Rutina<DiaRutina & { id: string }>[]; // de la más antigua a la más nueva
   planes: Record<string, EjercicioDelDia[]>; // qué se hace en cada día de la rutina, por su id
-  entrenamientos: { fecha: Fecha; cubreFecha: Fecha }[];
+  entrenamientos: DiaAnotado[];
   catalogo: EjercicioAnotado[];
   entrenamiento: Entrenamiento | null; // el de hoy. Null si no has confirmado ninguna serie
   agua: { tomas: Toma[]; ajustes: AjustesAgua }; // las tomas de hoy
 };
 
+// La copia que dejó la versión anterior de la app no trae lo que aquí es opcional.
+export type DiaAnotado = { fecha: Fecha; cubreFecha: Fecha; nombre?: string; cifras?: Cifras };
+
 export type EjercicioAnotado = Omit<EjercicioConocido, "anteriores"> & {
   archivado: boolean;
   veces: Vez[]; // las últimas que lo hiciste, primero la más reciente
+  mejor?: number | null; // tu mejor marca hasta antes de ayer: lo de ayer y lo de hoy está en "veces". Null: no hay
 };
 
 type Vez = { fecha: Fecha; series: Serie[] };
@@ -81,6 +86,29 @@ function conocer({ id, nombre, grupo, usaPeso, saltoKg, nota, veces }: Ejercicio
   return { id, nombre, grupo, usaPeso, saltoKg, nota, anteriores };
 }
 
+// Tus mejores marcas antes de ese día. Sirven para saber si lo de ese día es un récord, así que no lo incluyen.
+export function marcasAntesDe({ catalogo }: Pick<Cuaderno, "catalogo">, fecha: Fecha): Marcas {
+  return new Map(
+    catalogo.flatMap(({ id, usaPeso, veces, mejor }) => {
+      if (mejor === undefined) return []; // no se sabe, así que no se celebra nada
+      const series = veces.filter((vez) => vez.fecha < fecha).flatMap((vez) => vez.series);
+      const marca = mejorMarca(mejor, series, usaPeso);
+      return marca === null ? [] : [[id, marca] as const];
+    }),
+  );
+}
+
+export type DiaConCifras = Required<DiaAnotado>;
+
+// La última vez que hiciste ese mismo día, como "Pierna", antes de esa fecha. Null: es la primera. Undefined: no se
+// sabe, porque es la copia de la versión anterior.
+export function ultimaVezDe({ entrenamientos }: Pick<Cuaderno, "entrenamientos">, nombre: string, fecha: Fecha) {
+  const deAntes = entrenamientos.filter((dia) => dia.fecha < fecha);
+  const suyos = deAntes.filter((dia): dia is DiaConCifras => dia.nombre === nombre && dia.cifras !== undefined);
+  if (suyos.length > 0) return suyos.toSorted(primeroLaReciente)[0];
+  return deAntes.some((dia) => dia.nombre === undefined) ? undefined : null;
+}
+
 // Empieza un día nuevo, sin entrenamiento ni agua. Lo de ayer ya está anotado. No pasa hacia atrás: si el reloj
 // del teléfono está mal, manda el día que dijo el servidor.
 export function pasarPagina(cuaderno: Cuaderno, hoy: Fecha): Cuaderno {
@@ -90,19 +118,25 @@ export function pasarPagina(cuaderno: Cuaderno, hoy: Fecha): Cuaderno {
 
 // Anota lo que llevas de ese día. Así, mañana cuenta para la racha y sirve de guía aunque la base no haya respondido.
 export function anotar(cuaderno: Cuaderno, fecha: Fecha, entrenamiento: Entrenamiento): Cuaderno {
-  const hecho = contarSeries(entrenamiento).hechas > 0; // antes de la primera serie, manda lo que llegó de la base
+  const { nombre, recupera } = entrenamiento;
+  const cifras = sumar(entrenamiento.ejercicios.flatMap(({ hechas }) => hechas));
+  const hecho = cifras.series > 0; // antes de la primera serie, manda lo que llegó de la base
   const ejercicios = hecho ? entrenamiento.ejercicios : [];
-  const dia = { fecha, cubreFecha: entrenamiento.recupera ?? fecha };
+  const dia = { fecha, cubreFecha: recupera ?? fecha, nombre, cifras };
   return {
     ...cuaderno,
     entrenamientos: reemplazar(cuaderno.entrenamientos, [fecha], hecho ? [dia] : []),
     catalogo: cuaderno.catalogo.map((ejercicio) => {
       const enCurso = ejercicios.find(({ id }) => id === ejercicio.id);
       const series = (enCurso?.hechas ?? []).map(({ pesoKg, repeticiones, rir }) => ({ pesoKg, repeticiones, rir }));
+      const veces = reemplazar(ejercicio.veces, [fecha], series.length > 0 ? [{ fecha, series }] : []);
+      const salen = veces.slice(VECES).flatMap((vez) => vez.series);
+      const { mejor } = ejercicio;
       return {
         ...ejercicio,
         nota: enCurso ? enCurso.nota : ejercicio.nota,
-        veces: reemplazar(ejercicio.veces, [fecha], series.length > 0 ? [{ fecha, series }] : []).slice(0, VECES),
+        veces: veces.slice(0, VECES),
+        mejor: mejor === undefined ? undefined : mejorMarca(mejor, salen, ejercicio.usaPeso),
       };
     }),
     entrenamiento: fecha !== cuaderno.hoy ? cuaderno.entrenamiento : hecho ? entrenamiento : null,
@@ -141,5 +175,9 @@ function reemplazar<Fila extends { fecha: Fecha }>(filas: Fila[], fechas: Fecha[
   return [
     ...filas.filter(({ fecha }) => !fechas.includes(fecha)),
     ...nuevas.filter(({ fecha }) => fechas.includes(fecha)),
-  ].toSorted((a, b) => (a.fecha < b.fecha ? 1 : -1));
+  ].toSorted(primeroLaReciente);
+}
+
+function primeroLaReciente(a: { fecha: Fecha }, b: { fecha: Fecha }) {
+  return a.fecha < b.fecha ? 1 : -1;
 }

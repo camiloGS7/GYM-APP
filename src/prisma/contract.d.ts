@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'a321270e8afc631ee8c4fd3530dfbd704256cdbe04ac0a4c871b883e8e0a7a07'>;
+  StorageHashBase<'b5af0b8d360a2ec87d66da46bc77c68ccafea0a649267c24dab9aaf1b3a53cff'>;
 export type ExecutionHash =
   ExecutionHashBase<'bc80f39d09544b87861c0b93c7a980c7635e3d4f7351dd62553a0bc52dd08fef'>;
 export type ProfileHash =
@@ -518,6 +518,18 @@ export namespace Models {
     ajustes: public_AjustesAgua;
     readonly [RelationKeys]?: 'ajustes';
   };
+  export type public_Medicion = {
+    brazoCm: FieldOutputTypes['public']['Medicion']['brazoCm'];
+    cinturaCm: FieldOutputTypes['public']['Medicion']['cinturaCm'];
+    esEjemplo: FieldOutputTypes['public']['Medicion']['esEjemplo'];
+    fecha: FieldOutputTypes['public']['Medicion']['fecha'];
+    musloCm: FieldOutputTypes['public']['Medicion']['musloCm'];
+    pechoCm: FieldOutputTypes['public']['Medicion']['pechoCm'];
+    pesoKg: FieldOutputTypes['public']['Medicion']['pesoKg'];
+    usuarioId: FieldOutputTypes['public']['Medicion']['usuarioId'];
+    usuario: auth_Usuario;
+    readonly [RelationKeys]?: 'usuario';
+  };
   export type public_MotivoFalta = {
     detalle: FieldOutputTypes['public']['MotivoFalta']['detalle'];
     esEjemplo: FieldOutputTypes['public']['MotivoFalta']['esEjemplo'];
@@ -574,6 +586,7 @@ export declare const models: {
     EjercicioRutina: Models.public_EjercicioRutina;
     Entrenamiento: Models.public_Entrenamiento;
     Envase: Models.public_Envase;
+    Medicion: Models.public_Medicion;
     MotivoFalta: Models.public_MotivoFalta;
     Rutina: Models.public_Rutina;
     Serie: Models.public_Serie;
@@ -1346,6 +1359,91 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly medicion: {
+              columns: {
+                readonly brazoCm: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly cinturaCm: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly esEjemplo: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly fecha: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly musloCm: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly pechoCm: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly pesoKg: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly usuarioId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['usuarioId', 'fecha'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'medicion_usuarioId_idx_5f01c7d6';
+                  readonly prefix: 'medicion_usuarioId_idx';
+                  readonly columns: readonly ['usuarioId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'medicion';
+                    readonly columns: readonly ['usuarioId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly motivo_falta: {
               columns: {
                 readonly detalle: {
@@ -1681,6 +1779,7 @@ type ContractBase = Omit<
       readonly model: 'Entrenamiento';
     };
     readonly envase: { readonly namespace: 'public' & NamespaceId; readonly model: 'Envase' };
+    readonly medicion: { readonly namespace: 'public' & NamespaceId; readonly model: 'Medicion' };
     readonly motivo_falta: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'MotivoFalta';
@@ -2418,6 +2517,90 @@ type ContractBase = Omit<
                 readonly ml: { readonly column: 'ml' };
                 readonly nombre: { readonly column: 'nombre' };
                 readonly orden: { readonly column: 'orden' };
+                readonly usuarioId: { readonly column: 'usuarioId' };
+              };
+            };
+          };
+          readonly Medicion: {
+            readonly fields: {
+              readonly brazoCm: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
+                };
+              };
+              readonly cinturaCm: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
+                };
+              };
+              readonly esEjemplo: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly fecha: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly musloCm: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
+                };
+              };
+              readonly pechoCm: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
+                };
+              };
+              readonly pesoKg: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
+                };
+              };
+              readonly usuarioId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly usuario: {
+                readonly to: {
+                  readonly namespace: 'auth' & NamespaceId;
+                  readonly model: 'Usuario';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['usuarioId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'medicion';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly brazoCm: { readonly column: 'brazoCm' };
+                readonly cinturaCm: { readonly column: 'cinturaCm' };
+                readonly esEjemplo: { readonly column: 'esEjemplo' };
+                readonly fecha: { readonly column: 'fecha' };
+                readonly musloCm: { readonly column: 'musloCm' };
+                readonly pechoCm: { readonly column: 'pechoCm' };
+                readonly pesoKg: { readonly column: 'pesoKg' };
                 readonly usuarioId: { readonly column: 'usuarioId' };
               };
             };

@@ -67,7 +67,7 @@ export function revisarEjercicio(datos: DatosEjercicio, catalogo: Ejercicio[], i
 }
 
 // Por músculo y, dentro de cada uno, por nombre. Los músculos de "primero" van arriba.
-export function ordenar(ejercicios: Ejercicio[], primero: Grupo[] = []) {
-  const lugar = ({ grupo }: Ejercicio) => LISTA_GRUPOS.indexOf(grupo) - (primero.includes(grupo) ? LISTA_GRUPOS.length : 0);
+export function ordenar<Uno extends Pick<Ejercicio, "nombre" | "grupo">>(ejercicios: Uno[], primero: Grupo[] = []) {
+  const lugar = ({ grupo }: Uno) => LISTA_GRUPOS.indexOf(grupo) - (primero.includes(grupo) ? LISTA_GRUPOS.length : 0);
   return ejercicios.toSorted((a, b) => lugar(a) - lugar(b) || a.nombre.localeCompare(b.nombre, "es"));
 }

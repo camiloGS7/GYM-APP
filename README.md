@@ -8,6 +8,8 @@ Entre una serie y otra cuenta el descanso. Sin señal, la app abre igual: entren
 
 También te avisa, aunque esté cerrada, el día que toca entrenar y mientras te falte agua para la meta.
 
+Progreso muestra cuánto peso mueves en cada ejercicio, tus récords, cómo va la semana y tu peso corporal. Cuando ya toca subir de peso, la app te lo propone al entrenar. Y desde Ajustes te llevas todo en un archivo.
+
 ## Empezar
 
 Hace falta Node 24, pnpm (`npm install -g pnpm@latest`) y una base de datos PostgreSQL 18. Esta app usa Neon.
@@ -71,9 +73,9 @@ La sesión vence a los 90 días sin usar la app. «Cerrar sesión», en Ajustes,
 
 ## Cómo se guarda un cambio
 
-### En Ajustes y en el Historial
+### En Ajustes, en el Historial y en Progreso
 
-Un botón de Guardar llama a una acción del servidor. Están en los archivos `acciones.ts` de `src/app/(pestanas)/ajustes` y `src/app/(pestanas)/historial`. Cualquiera puede llamarlas con datos inventados, sin pasar por la pantalla, así que todas siguen el mismo orden:
+Un botón de Guardar llama a una acción del servidor. Están en los archivos `acciones.ts` de esas carpetas, dentro de `src/app/(pestanas)`. Cualquiera puede llamarlas con datos inventados, sin pasar por la pantalla, así que todas siguen el mismo orden:
 
 1. `exigirSesion()` dice de quién es la sesión.
 2. `src/servidor/validar.ts` comprueba la forma de los datos: que haya de 1 a 20 series, que la fecha exista, que no sobre ni falte ningún campo.
@@ -107,9 +109,9 @@ El descanso no se guarda en la base. Solo se recuerda a qué hora termina, para 
 Hacen falta dos cosas, y cada una se guarda por su lado:
 
 - **La app.** La primera vez que la abres con señal, el navegador instala un service worker (`src/app/sin-conexion/service-worker.ts`). Es un programa que queda entre la app y la red. Guarda la pantalla `/sin-conexion` con sus archivos, que son iguales para todos, y la abre si el servidor no responde en 4 segundos.
-- **Tus datos.** Cada vez que se lee la base llega el cuaderno: la rutina, los ejercicios con sus últimas marcas, los días que entrenaste y el agua. El navegador lo copia, y con él la app sabe qué toca hoy y los días que siguen, qué debes recuperar y cómo va la racha. Eso está en `src/lib/cuaderno.ts`.
+- **Tus datos.** Cada vez que se lee la base llega el cuaderno: la rutina, los ejercicios con sus últimas marcas y la mejor, los días que entrenaste y el agua. El navegador lo copia, y con él la app sabe qué toca hoy y los días que siguen, qué debes recuperar, cómo va la racha y si acabas de hacer un récord. Eso está en `src/lib/cuaderno.ts`.
 
-Sin señal funcionan Hoy y Entrenamiento. El Historial y Ajustes necesitan conexión. Cuando vuelve, la cola se envía y la app se carga de nuevo; si estás entrenando, espera a que salgas de esa pantalla.
+Sin señal funcionan Hoy y Entrenamiento. El Historial, Progreso y Ajustes necesitan conexión. Cuando vuelve, la cola se envía y la app se carga de nuevo; si estás entrenando, espera a que salgas de esa pantalla.
 
 Al cerrar la sesión se borra de ese navegador la copia de tus datos.
 
@@ -132,6 +134,20 @@ Las claves para firmar salen de `BETTER_AUTH_SECRET`, así que no hay que guarda
 Al cerrar la sesión dejan de llegar a ese dispositivo. Cuando entres otra vez, actívalos de nuevo.
 
 En el iPhone hacen falta iOS 16.4 o posterior y la app instalada. Con `pnpm dev` no se pueden activar, porque ahí no hay service worker.
+
+## Progreso
+
+Ninguna gráfica ni récord se guarda: salen de las series que confirmaste. El servidor envía todas y el navegador hace las cuentas, con las mismas reglas que usa al entrenar. Están en `src/lib/progreso.ts` y `src/lib/marcas.ts`.
+
+La gráfica es un SVG propio (`src/componentes/grafica.tsx`), sin librería. Se recorre con el dedo, con el ratón o con las flechas del teclado, y un lector de pantalla lee cada punto.
+
+## Exportar
+
+Ajustes, Exportar a CSV, escribe tus series, el agua, tus medidas y tus faltas en una sola tabla (`src/lib/exportar.ts`). Va separada con punto y coma y con coma en los decimales, que es como la abre Excel en español.
+
+En el teléfono se abre el menú de compartir, y en el computador se descarga. En el iPhone no se descarga porque, en una app instalada, eso deja una pantalla de la que solo se sale cerrando la app.
+
+Sirve para leer tus datos en otra parte. Para poder volver atrás está `pnpm copia`.
 
 ## La base de datos
 

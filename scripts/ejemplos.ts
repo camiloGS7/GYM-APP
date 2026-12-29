@@ -7,7 +7,8 @@
 // Si hay varias cuentas, agrega el correo de la que quieras: pnpm ejemplos correo@ejemplo.com
 //
 // Todo lo que se crea aquí lleva esEjemplo = true. Son unas cinco semanas que terminan ayer, con
-// una falta perdida, una recuperada, un ejercicio sustituido y, si hay cómo, una por recuperar.
+// una falta perdida, una recuperada, un ejercicio sustituido y, si hay cómo, una por recuperar. Y cada
+// lunes, tu peso.
 import { produccion } from "./base.ts";
 import { randomUUID } from "node:crypto";
 import { and, or } from "@prisma/orm-postgres/orm-client";
@@ -50,6 +51,15 @@ const EJERCICIOS: Ejemplo[] = [
   { nombre: "Sentadilla hack", grupo: "cuadriceps", dia: null, reps: [8, 12], hechas: [10, 10, 9], pesoKg: 60, nota: "Pies al centro" },
 ];
 
+// Uno por lunes. Los contornos cambian más despacio: se miden el primero y el último.
+const MEDICIONES = [
+  { pesoKg: "72.4", cinturaCm: "83", pechoCm: "98", brazoCm: "34.5", musloCm: "55" },
+  { pesoKg: "72.9" },
+  { pesoKg: "73.1" },
+  { pesoKg: "73.6" },
+  { pesoKg: "73.8", cinturaCm: "82", pechoCm: "99.5", brazoCm: "35", musloCm: "56" },
+];
+
 const nombreDe = (fecha: Fecha) => SEMANA[diaDeLaSemana(fecha) - 1];
 
 async function borrar(t: Tablas, usuarioId: string) {
@@ -58,6 +68,7 @@ async function borrar(t: Tablas, usuarioId: string) {
   const entrenamientos = await t.Entrenamiento.where(deEjemplo).deleteAndCount();
   await t.Rutina.where(deEjemplo).deleteAll();
   await t.MotivoFalta.where(deEjemplo).deleteAll();
+  await t.Medicion.where(deEjemplo).deleteAll();
 
   // Lo que queda es tuyo. Si usa un ejercicio de ejemplo, ese ejercicio pasa a ser tuyo.
   const conservados = await t.Ejercicio.where((ejercicio) =>
@@ -78,7 +89,8 @@ async function hayDatosTuyos(t: Tablas, usuarioId: string) {
     (await t.Ejercicio.where(tuyo).first()) ??
       (await t.Rutina.where(tuyo).first()) ??
       (await t.Entrenamiento.where(tuyo).first()) ??
-      (await t.MotivoFalta.where(tuyo).first()),
+      (await t.MotivoFalta.where(tuyo).first()) ??
+      (await t.Medicion.where(tuyo).first()),
   );
 }
 
@@ -179,6 +191,9 @@ async function crear(t: Tablas, usuarioId: string, hoy: Fecha) {
   await t.Entrenamiento.createAndCount(entrenamientos);
   await t.EjercicioEntrenamiento.createAndCount(hechos);
   await t.Serie.createAndCount(series);
+  await t.Medicion.createAndCount(
+    MEDICIONES.map((medidas, i) => ({ usuarioId, fecha: sumarDias(inicio, 7 * i), ...medidas, esEjemplo: true })),
+  );
   return `${ejercicios.length} ejercicios, 1 rutina, ${entrenamientos.length} entrenamientos y ${series.length} series`;
 }
 

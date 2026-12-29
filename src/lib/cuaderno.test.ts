@@ -1,7 +1,16 @@
 import { describe, expect, test } from "vitest";
 import { AGUA_INICIAL, type Toma } from "./agua";
 import { COLA_VACIA, crearEnvio, encolar, type Cola } from "./cola";
-import { anotar, armarHoy, pasarPagina, recibir, type Cuaderno, type EjercicioAnotado } from "./cuaderno";
+import {
+  anotar,
+  armarHoy,
+  marcasAntesDe,
+  pasarPagina,
+  recibir,
+  ultimaVezDe,
+  type Cuaderno,
+  type EjercicioAnotado,
+} from "./cuaderno";
 import { cambioDe, empezar, reducir, type Accion, type Entrenamiento, type Serie } from "./entrenamiento";
 import { conEntrenamiento } from "./hoy";
 
@@ -119,13 +128,71 @@ describe("lo que anotas de un día", () => {
 
   test("al recuperar una falta, cumple el día que faltaste", () => {
     const anotado = anotar({ ...martes, hoy: enero(13) }, enero(13), { ...brazo, recupera: enero(12) });
-    expect(anotado.entrenamientos[0]).toEqual({ fecha: enero(13), cubreFecha: enero(12) });
+    expect(anotado.entrenamientos[0]).toMatchObject({ fecha: enero(13), cubreFecha: enero(12) });
   });
 
   test("la nota fija que cambies entrenando queda; antes de la primera serie, manda la de la base", () => {
     const cambiar: Accion = { tipo: "anotar", siempre: "Barra Z" };
     expect(curl(anotar(martes, enero(12), reducir(brazo, cambiar))).nota).toBe("Barra Z");
     expect(curl(anotar(martes, enero(12), reducir(sinSeries, cambiar))).nota).toBeNull();
+  });
+});
+
+describe("tus mejores marcas", () => {
+  const conMejor = (mejor: number | null, veces = [vez(8, 20), vez(5, 17.5)]): Cuaderno => {
+    return { ...martes, catalogo: [{ ...ejercicio("curl", veces), mejor }] };
+  };
+  const marca = (cuaderno: Cuaderno, fecha = enero(12)) => marcasAntesDe(cuaderno, fecha).get("curl");
+
+  test("juntan las últimas veces con la mejor de antes", () => {
+    expect(marca(conMejor(25))).toBe(25);
+    expect(marca(conMejor(15))).toBe(20);
+    expect(marca(conMejor(null))).toBe(20);
+    expect(marca(conMejor(null, []))).toBeUndefined(); // nunca lo has hecho
+  });
+
+  test("lo de hoy no cuenta, porque es lo que se compara", () => {
+    const conHoy = anotar(conMejor(15), enero(12), brazo);
+    expect(marca(conHoy)).toBe(20);
+    expect(marca(pasarPagina(conHoy, enero(13)), enero(13))).toBe(22.5);
+  });
+
+  test("la vez que sale de la lista no se olvida", () => {
+    const conHoy = anotar(conMejor(15, [vez(8, 20), vez(5, 30)]), enero(12), brazo);
+    expect(curl(conHoy).veces).toEqual([vez(12, 22.5), vez(8, 20)]);
+    expect(marca(conHoy)).toBe(30);
+  });
+
+  test("con la copia de la versión anterior no se sabe, y no se inventa", () => {
+    expect(marca(martes)).toBeUndefined();
+    expect(marca(anotar(martes, enero(12), brazo))).toBeUndefined();
+  });
+});
+
+describe("la última vez que hiciste ese día", () => {
+  const cifras = (kg: number) => ({ kg, repeticiones: 100, series: 10 });
+  const dia = (numero: number, nombre: string, kg?: number) => {
+    return { fecha: enero(numero), cubreFecha: enero(numero), nombre, cifras: kg === undefined ? undefined : cifras(kg) };
+  };
+  // La base los manda del más antiguo al más reciente.
+  const entrenamientos = [dia(4, "Pierna", 9000), dia(5, "Brazo", 800), dia(7, "Pierna", 9500), dia(8, "Brazo")];
+
+  test("es la más reciente con ese nombre, antes de ese día", () => {
+    expect(ultimaVezDe({ entrenamientos }, "Pierna", enero(11))).toMatchObject({ fecha: enero(7), cifras: cifras(9500) });
+    expect(ultimaVezDe({ entrenamientos }, "Pierna", enero(7))).toMatchObject({ fecha: enero(4) });
+    expect(ultimaVezDe({ entrenamientos }, "Pierna", enero(4))).toBeNull();
+    expect(ultimaVezDe({ entrenamientos }, "Pecho", enero(11))).toBeNull(); // la primera vez
+  });
+
+  test("sin sus cifras no sirve para comparar", () => {
+    expect(ultimaVezDe({ entrenamientos }, "Brazo", enero(11))).toMatchObject({ fecha: enero(5) });
+    expect(ultimaVezDe(martes, "Brazo", enero(12))).toBeUndefined(); // la copia vieja no dice cuál fue
+  });
+
+  test("lo que anotas hoy queda listo para la próxima", () => {
+    const anotado = anotar(martes, enero(12), brazo);
+    const esperado = { fecha: enero(12), cubreFecha: enero(12), nombre: "Brazo" };
+    expect(ultimaVezDe(anotado, "Brazo", enero(15))).toEqual({ ...esperado, cifras: { kg: 225, repeticiones: 10, series: 1 } });
   });
 });
 

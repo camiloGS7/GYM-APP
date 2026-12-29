@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EstadoVacio } from "@/componentes/estado-vacio";
 import { sinGuardar } from "@/lib/cola";
-import type { Cuaderno } from "@/lib/cuaderno";
+import { marcasAntesDe, ultimaVezDe, type Cuaderno } from "@/lib/cuaderno";
 import { conEntrenamiento } from "@/lib/hoy";
+import { recordsDe, type Marcas } from "@/lib/marcas";
 import { Agua } from "../agua";
 import { AvisoDelDia } from "../aviso-cola";
 import { useLlegada } from "../llegada";
@@ -26,6 +27,8 @@ export function EntrenamientoAbierto() {
 
   const { entrenamiento } = enCurso;
   const hoy = conEntrenamiento(enCurso.hoy, entrenamiento);
+  // Sin lo de antes no hay con qué comparar: no anuncia récords que quizá no lo son.
+  const marcas: Marcas = cuaderno ? marcasAntesDe(cuaderno, hoy.fecha) : new Map();
   // En el teléfono se anota en Hoy: aquí el sitio es para las series.
   const agua = cuaderno && (
     <div className="solo-escritorio">
@@ -37,6 +40,8 @@ export function EntrenamientoAbierto() {
       <Resumen
         hoy={hoy}
         entrenamiento={entrenamiento}
+        records={recordsDe(entrenamiento, marcas)}
+        ultima={cuaderno ? ultimaVezDe(cuaderno, entrenamiento.nombre, hoy.fecha) : undefined}
         aviso={<AvisoDelDia />}
         agua={agua}
         alSeguir={() => despachar({ tipo: "retomar" })}
@@ -47,6 +52,7 @@ export function EntrenamientoAbierto() {
     <PantallaEntrenamiento
       hoy={hoy}
       entrenamiento={entrenamiento}
+      marcas={marcas}
       sinGuardar={sinGuardar(cola)}
       aviso={<AvisoDelDia />}
       agua={agua}

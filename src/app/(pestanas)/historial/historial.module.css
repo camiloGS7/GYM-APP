@@ -30,31 +30,6 @@
 
 /* ---------- Calendario ---------- */
 
-.mes {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.mes h2 {
-  font: var(--letra-fuerte);
-  letter-spacing: normal;
-}
-
-.mes button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--superficie-alta);
-}
-
-.mes button[aria-disabled="true"] {
-  opacity: 0.4;
-}
-
 .letras,
 .dias {
   display: grid;

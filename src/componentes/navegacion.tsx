@@ -12,6 +12,7 @@ type Pestana = { ruta: "/" | `/${string}`; nombre: string; icono: NombreIcono };
 const PESTANAS: Pestana[] = [
   { ruta: "/", nombre: "Hoy", icono: "pesa" },
   { ruta: "/historial", nombre: "Historial", icono: "calendario" },
+  { ruta: "/progreso", nombre: "Progreso", icono: "progreso" },
   { ruta: "/ajustes", nombre: "Ajustes", icono: "ajustes" },
 ];
 

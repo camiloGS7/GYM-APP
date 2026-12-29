@@ -396,11 +396,11 @@ describe("el resumen", () => {
       return { ...confirmar(...datos), ahora: `2027-01-12T23:${minuto}:00.000Z` } as Accion;
     };
     const e = hacer(pierna(), a(10, 100, 12), a(14, 102.5, 10), { tipo: "terminar", ahora: "2027-01-13T02:00:00.000Z" });
-    expect(resumir(e)).toEqual({ minutos: 14, kg: 2225, repeticiones: 22 });
+    expect(resumir(e)).toEqual({ minutos: 14, kg: 2225, series: 2, repeticiones: 22 });
   });
 
   test("sin peso solo hay repeticiones, y una serie rápida cuenta como un minuto", () => {
-    expect(resumir(hacer(pierna(), confirmar(null, 15)))).toEqual({ minutos: 1, kg: 0, repeticiones: 15 });
+    expect(resumir(hacer(pierna(), confirmar(null, 15)))).toEqual({ minutos: 1, kg: 0, series: 1, repeticiones: 15 });
   });
 
   test("si no se sabe a qué hora empezaste, no inventa los minutos", () => {

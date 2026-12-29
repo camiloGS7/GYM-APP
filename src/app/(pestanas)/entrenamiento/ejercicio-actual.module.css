@@ -122,6 +122,43 @@
   gap: 16px;
 }
 
+.sugerencia {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+}
+
+.sugerencia svg {
+  flex: none;
+  color: var(--acento);
+}
+
+.sugerencia p {
+  flex: 1;
+}
+
+.sugerencia strong,
+.sugerencia p span {
+  display: block;
+}
+
+.sugerencia strong {
+  font: var(--letra-fuerte);
+}
+
+.sugerencia button {
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--superficie-alta);
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
 .series {
   display: grid;
   gap: 8px;

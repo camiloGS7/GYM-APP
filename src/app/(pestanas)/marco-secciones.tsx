@@ -2,8 +2,7 @@
 
 import { Suspense, type ReactNode } from "react";
 import { useSelectedLayoutSegment } from "next/navigation";
-import { useOffline } from "next/offline";
-import { Aviso } from "./aviso";
+import { AvisoSinConexion } from "./aviso";
 import { CargandoSeccion } from "./cargando-seccion";
 import estilos from "./secciones.module.css";
 
@@ -17,16 +16,11 @@ type Props = {
 // En el teléfono se ve el menú o la sección que abriste. En escritorio, los dos lado a lado.
 export function MarcoSecciones({ className = "", cabecera, menu, children }: Props) {
   const enMenu = useSelectedLayoutSegment() === null;
-  const sinConexion = useOffline();
   const delMenu = enMenu ? "" : "solo-escritorio";
 
   return (
     <main className={`${estilos.marco} ${className} pantalla`}>
-      {sinConexion && (
-        <Aviso icono="sinRed" className={estilos.sinConexion}>
-          Sin conexión. Lo que abras o guardes espera a que vuelva.
-        </Aviso>
-      )}
+      <AvisoSinConexion className={estilos.sinConexion} />
       {cabecera && <div className={`${estilos.cabecera} ${delMenu}`}>{cabecera}</div>}
       <div className={delMenu}>{menu}</div>
       <div className={`${estilos.seccion} ${enMenu ? "solo-escritorio" : ""}`}>

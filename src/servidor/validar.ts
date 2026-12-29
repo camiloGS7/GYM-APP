@@ -5,6 +5,7 @@ import { LARGO_NOMBRE, LARGO_NOTA, limpiar, LISTA_GRUPOS, SALTOS_KG } from "../l
 import { LIMITES_SERIE } from "../lib/entrenamiento";
 import { diaEnBogota, lunesDe } from "../lib/fechas";
 import { LARGO_DETALLE, LISTA_MOTIVOS } from "../lib/historial";
+import { MEDIDAS, type Medida } from "../lib/medidas";
 import { EJERCICIOS_POR_DIA, LARGO_NOMBRE_DIA, LIMITES } from "../lib/rutina";
 
 // Qué forma tiene lo que se puede guardar. Cualquiera puede llamar a las acciones del servidor con
@@ -180,6 +181,22 @@ export const DiaPasado = z.strictObject({
     .min(1)
     .max(EJERCICIOS_POR_DIA)
     .refine(sinRepetirEjercicio),
+});
+
+const medida = (cual: Medida) => {
+  const [minimo, maximo] = MEDIDAS[cual].limites;
+  return z.number().min(minimo).max(maximo).nullable();
+};
+
+// Lo que mediste un día. Con todo vacío, se borra ese registro.
+export type MedidasGuardadas = z.infer<typeof MedidasGuardadas>;
+export const MedidasGuardadas = z.strictObject({
+  fecha: Fecha.refine(hastaHoy),
+  pesoKg: medida("pesoKg"),
+  cinturaCm: medida("cinturaCm"),
+  pechoCm: medida("pechoCm"),
+  brazoCm: medida("brazoCm"),
+  musloCm: medida("musloCm"),
 });
 
 export type MotivoGuardado = z.infer<typeof MotivoGuardado>;

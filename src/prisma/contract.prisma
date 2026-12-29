@@ -32,7 +32,7 @@ enum Motivo {
 
 // ---------- Cuentas ----------
 
-// Siete modelos dicen de quién son con usuarioId: Ejercicio, Rutina, Entrenamiento, MotivoFalta, Toma,
+// Ocho modelos dicen de quién son con usuarioId: Ejercicio, Rutina, Entrenamiento, MotivoFalta, Medicion, Toma,
 // AjustesAgua y AjustesAvisos. Los demás cuelgan de ellos, menos Dispositivo, que cuelga de una sesión. Las
 // tablas de cuentas y sesiones las crea y las cuida Better Auth; aquí solo se nombran para poder señalarlas,
 // y Prisma nunca las toca.
@@ -203,6 +203,28 @@ model MotivoFalta {
 
   @@id([usuarioId, fecha])
   @@map("motivo_falta")
+}
+
+// ---------- Tu cuerpo ----------
+
+// Lo que mediste un día. Vacío es que esa no la tomaste: así la gráfica no inventa un punto.
+model Medicion {
+  usuarioId String
+  fecha     Date
+  pesoKg    Decimal(as: string, precision: 5, scale: 2)?
+  cinturaCm Decimal(as: string, precision: 5, scale: 2)?
+  pechoCm   Decimal(as: string, precision: 5, scale: 2)?
+  brazoCm   Decimal(as: string, precision: 5, scale: 2)?
+  musloCm   Decimal(as: string, precision: 5, scale: 2)?
+  esEjemplo Boolean @default(false)
+
+  usuario auth.Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@id([usuarioId, fecha])
+  @@check(expression: sql`"pesoKg" BETWEEN 20 AND 300`, name: "medicion_peso_valido")
+  @@check(expression: sql`LEAST("cinturaCm", "pechoCm", "brazoCm", "musloCm") >= 10 AND GREATEST("cinturaCm", "pechoCm", "brazoCm", "musloCm") <= 250`, name: "medicion_contornos_validos")
+  @@check(expression: sql`num_nonnulls("pesoKg", "cinturaCm", "pechoCm", "brazoCm", "musloCm") > 0`, name: "medicion_no_vacia")
+  @@map("medicion")
 }
 
 // ---------- Agua ----------

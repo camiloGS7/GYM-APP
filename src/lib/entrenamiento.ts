@@ -125,17 +125,24 @@ export function contarSeries({ ejercicios }: Entrenamiento) {
   };
 }
 
+// Lo que levantaste. "kg" suma, serie por serie, el peso por las repeticiones.
+export type Cifras = { kg: number; repeticiones: number; series: number };
+
+export function sumar(series: Pick<Serie, "pesoKg" | "repeticiones">[]): Cifras {
+  return {
+    kg: series.reduce((suma, { pesoKg, repeticiones }) => suma + (pesoKg ?? 0) * repeticiones, 0),
+    repeticiones: series.reduce((suma, { repeticiones }) => suma + repeticiones, 0),
+    series: series.length,
+  };
+}
+
 // Las cifras del resumen
-export function resumir({ ejercicios, iniciadoEn }: Entrenamiento) {
+export function resumir({ ejercicios, iniciadoEn }: Pick<Entrenamiento, "ejercicios" | "iniciadoEn">) {
   const series = ejercicios.flatMap(({ hechas }) => hechas);
   // Hasta la última serie y no hasta que tocas Terminar, por si se te olvidó.
   const fin = Math.max(...series.map(({ confirmadaEn }) => Date.parse(confirmadaEn)));
   const minutos = iniciadoEn && series.length > 0 ? Math.round((fin - Date.parse(iniciadoEn)) / 60_000) : null;
-  return {
-    minutos: minutos === null ? null : Math.max(1, minutos),
-    kg: series.reduce((suma, { pesoKg, repeticiones }) => suma + (pesoKg ?? 0) * repeticiones, 0),
-    repeticiones: series.reduce((suma, { repeticiones }) => suma + repeticiones, 0),
-  };
+  return { minutos: minutos === null ? null : Math.max(1, minutos), ...sumar(series) };
 }
 
 // Null si no cambia nada en la base: moverse entre ejercicios es cosa de la pantalla.

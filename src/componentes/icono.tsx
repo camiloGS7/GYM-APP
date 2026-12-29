@@ -22,6 +22,7 @@ const TRAZOS = {
   menos: <path d="M5 12h14" />,
   mas: <path d="M5 12h14M12 5v14" />,
   abajo: <path d="M5 9l7 7 7-7" />,
+  arriba: <path d="M12 19V5M6 11l6-6 6 6" />,
   derecha: <path d="M9 5l7 7-7 7" />,
   izquierda: <path d="M15 5l-7 7 7 7" />,
   mover: <path d="M5 9h14M5 15h14" />,
@@ -40,6 +41,15 @@ const TRAZOS = {
     </>
   ),
   campana: <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7M10 20a2.2 2.2 0 0 0 4 0" />,
+  progreso: <path d="M4 20h16M4 15l5-5 4 3 7-8" />,
+  cuerpo: (
+    <>
+      <circle cx="12" cy="6" r="2.5" />
+      <path d="M5 11c4.5 1 9.5 1 14 0M9.5 11.7V20M14.5 11.7V20M9.5 15.5h5" />
+    </>
+  ),
+  trofeo: <path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.5a3.5 3.5 0 0 0 4 4M16 6h3.5a3.5 3.5 0 0 1-4 4M12 14v6M8.5 20h7" />,
+  descargar: <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
   chinche: <path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" />,
   lapiz: <path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8.5 19z" />,
   recargar: <path d="M18.6 14.5a7 7 0 1 1-1.65-7.45L20 10M20 5v5h-5" />,

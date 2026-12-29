@@ -5,21 +5,26 @@ import Link from "next/link";
 import { motion, MotionConfig } from "motion/react";
 import { Icono } from "@/componentes/icono";
 import { Semana } from "@/componentes/semana";
+import type { DiaConCifras } from "@/lib/cuaderno";
 import { contarSeries, resumir, type Entrenamiento } from "@/lib/entrenamiento";
 import { escribirFecha, escribirNumero, partesDelDia } from "@/lib/formato";
 import type { Hoy } from "@/lib/hoy";
+import { escribirMedida, type RecordPersonal } from "@/lib/marcas";
+import { compararDia } from "@/lib/progreso";
 import { CabeceraDia, Columnas } from "../marco-dia";
 import estilos from "./resumen.module.css";
 
 type Props = {
   hoy: Hoy;
   entrenamiento: Entrenamiento;
+  records: RecordPersonal[];
+  ultima: DiaConCifras | null | undefined; // cuando hiciste este mismo día. Null: nunca. Undefined: no se sabe
   aviso: ReactNode;
   agua: ReactNode;
   alSeguir: () => void; // si lo terminaste sin querer
 };
 
-export function Resumen({ hoy, entrenamiento, aviso, agua, alSeguir }: Props) {
+export function Resumen({ hoy, entrenamiento, records, ultima, aviso, agua, alSeguir }: Props) {
   const { nombre, recupera } = entrenamiento;
   const titulo = useRef<HTMLHeadingElement>(null);
   const racha = describirRacha(hoy);
@@ -56,6 +61,8 @@ export function Resumen({ hoy, entrenamiento, aviso, agua, alSeguir }: Props) {
               <Cifras entrenamiento={entrenamiento} />
             </section>
             {aviso}
+            {records.length > 0 && <Records records={records} />}
+            {ultima !== undefined && <Comparacion hoy={hoy} entrenamiento={entrenamiento} ultima={ultima} />}
             <section className="tarjeta solo-telefono" aria-label="Racha">
               <div className={estilos.racha}>
                 <Icono nombre="llama" lado={28} />
@@ -78,6 +85,49 @@ export function Resumen({ hoy, entrenamiento, aviso, agua, alSeguir }: Props) {
         </Columnas>
       </main>
     </MotionConfig>
+  );
+}
+
+function Records({ records }: { records: RecordPersonal[] }) {
+  return (
+    <section className={`${estilos.records} tarjeta`}>
+      <h2>
+        <Icono nombre="trofeo" lado={28} />
+        {records.length === 1 ? "Récord personal" : `${records.length} récords personales`}
+      </h2>
+      <ul>
+        {records.map(({ id, nombre, usaPeso, marca, antes }) => (
+          <li key={id}>
+            <span>
+              {nombre}
+              <span className="apoyo">Antes, {escribirMedida(antes, usaPeso)}</span>
+            </span>
+            <strong>{escribirMedida(marca, usaPeso)}</strong>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+type PropsComparacion = Pick<Props, "hoy" | "entrenamiento"> & { ultima: DiaConCifras | null };
+
+// Los kilos de hoy frente a los de la última vez que hiciste este día: solos no dicen si vas mejor.
+function Comparacion({ hoy, entrenamiento, ultima }: PropsComparacion) {
+  const { titulo, detalle } = ultima
+    ? compararDia(resumir(entrenamiento), ultima, hoy.fecha)
+    : {
+        titulo: `Tu primer día de ${entrenamiento.nombre}`,
+        detalle: "La próxima vez que lo hagas verás aquí si levantaste más.",
+      };
+  return (
+    <section className={`${estilos.comparacion} tarjeta`} aria-label="Comparado con la última vez">
+      <Icono nombre="progreso" lado={28} />
+      <div>
+        <h2>{titulo}</h2>
+        <p className="apoyo">{detalle}</p>
+      </div>
+    </section>
   );
 }
 

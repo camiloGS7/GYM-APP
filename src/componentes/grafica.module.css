@@ -1,0 +1,171 @@
+/* --x y --y van de 0 a 100: qué tan a la derecha y qué tan arriba */
+
+.grafica {
+  --alto: 144px;
+
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  padding: 8px 8px 0 0;
+}
+
+.grafica[data-baja] {
+  --alto: 88px;
+}
+
+.marcas,
+.plano {
+  position: relative;
+  height: var(--alto);
+}
+
+.marcas,
+.fechas {
+  color: var(--texto-suave);
+  font: 400 12px/16px var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+
+.marcas li {
+  position: absolute;
+  right: 8px;
+  bottom: calc(var(--y) * 1%);
+  transform: translateY(50%);
+}
+
+/* El dedo recorre la gráfica de lado, y hacia arriba o abajo desplaza la página */
+.plano {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.plano:has(:focus-visible) {
+  outline: 2px solid var(--texto);
+  outline-offset: 8px;
+  border-radius: 4px;
+}
+
+.guia,
+.mira,
+.punto,
+.etiqueta {
+  position: absolute;
+  pointer-events: none;
+}
+
+.guia {
+  right: 0;
+  bottom: calc(var(--y) * 1%);
+  left: 0;
+  height: 1px;
+  background: var(--borde);
+}
+
+.plano svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.linea {
+  fill: none;
+  stroke: var(--acento);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke; /* el dibujo se estira, pero el trazo no */
+}
+
+.area {
+  fill: var(--acento);
+  opacity: 0.1;
+}
+
+.mira {
+  top: 0;
+  bottom: 0;
+  left: calc(var(--x) * 1%);
+  width: 1px;
+  background: var(--texto-tenue);
+}
+
+.punto {
+  bottom: calc(var(--y) * 1%);
+  left: calc(var(--x) * 1%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--acento);
+  transform: translate(-50%, 50%);
+}
+
+.punto[data-activo] {
+  width: 10px;
+  height: 10px;
+  box-shadow: 0 0 0 2px var(--tarjeta);
+}
+
+/* Al lado de la línea, hacia el centro: no tapa el punto y nunca se sale */
+.etiqueta {
+  top: 0;
+  left: calc(var(--x) * 1% + 8px);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--superficie-alta);
+  box-shadow: 0 0 0 1px var(--borde);
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+  white-space: nowrap;
+}
+
+.etiqueta[data-izquierda] {
+  right: calc((100 - var(--x)) * 1% + 8px);
+  left: auto;
+}
+
+/* Si el punto está arriba, se aparta para no tapar lo que sigue de la línea */
+.etiqueta[data-abajo] {
+  top: auto;
+  bottom: 0;
+}
+
+.etiqueta strong {
+  display: block;
+  color: var(--texto);
+  font: var(--letra-apoyo);
+  font-weight: 700;
+}
+
+.control {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fechas {
+  position: relative;
+  grid-column: 2;
+  height: 24px;
+}
+
+/* La primera empieza en el borde izquierdo y la última termina en el derecho */
+.fechas li {
+  position: absolute;
+  top: 8px;
+  left: calc(var(--x) * 1%);
+  transform: translateX(calc(var(--x) * -1%));
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  .grafica:not([data-baja]) {
+    --alto: 224px;
+  }
+}

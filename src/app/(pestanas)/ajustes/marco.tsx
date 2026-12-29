@@ -11,7 +11,7 @@ import { CerrarSesion } from "./cerrar-sesion";
 import { useAjustes } from "./datos";
 
 // "Cuenta" es lo que se lee a la derecha, un adelanto de lo que hay dentro.
-type Seccion = { nombre: string; titulo: string; icono: NombreIcono; Cuenta: () => string };
+type Seccion = { nombre: string; titulo: string; icono: NombreIcono; Cuenta?: () => string };
 
 const GRUPOS: { titulo: string; secciones: Seccion[] }[] = [
   {
@@ -53,6 +53,10 @@ const GRUPOS: { titulo: string; secciones: Seccion[] }[] = [
       },
     ],
   },
+  {
+    titulo: "Tus datos",
+    secciones: [{ nombre: "exportar", titulo: "Exportar a CSV", icono: "descargar" }],
+  },
 ];
 
 // En escritorio, "/ajustes" ya muestra la rutina.
@@ -78,11 +82,13 @@ export function Marco({ esDesarrollo, children }: { esDesarrollo: boolean; child
                   >
                     <Icono nombre={icono} />
                     <span className={estilos.textos}>{titulo}</span>
-                    <Suspense>
-                      <span className={estilos.cuenta}>
-                        <Cuenta />
-                      </span>
-                    </Suspense>
+                    {Cuenta && (
+                      <Suspense>
+                        <span className={estilos.cuenta}>
+                          <Cuenta />
+                        </span>
+                      </Suspense>
+                    )}
                     <Icono nombre="derecha" lado={20} />
                   </Link>
                 </li>

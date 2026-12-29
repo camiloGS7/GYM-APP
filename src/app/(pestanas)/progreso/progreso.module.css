@@ -1,0 +1,245 @@
+.paneles,
+.panel,
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* En el teléfono no hace de caja: se ve un solo panel */
+.derecha {
+  display: contents;
+}
+
+.cargando {
+  height: 412px;
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+}
+
+/* ---------- Textos y cifras ---------- */
+
+.rotulo {
+  color: var(--texto-suave);
+  font: var(--letra-apoyo);
+  letter-spacing: normal;
+}
+
+.cifra {
+  font: 700 44px/48px var(--fuente);
+  letter-spacing: -1px;
+}
+
+.cifra span {
+  font: var(--letra-seccion);
+  letter-spacing: normal;
+}
+
+.leyenda {
+  margin-bottom: 8px;
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+}
+
+.fuerte {
+  font: var(--letra-fuerte);
+}
+
+.valor {
+  flex: none;
+  font: var(--letra-fuerte);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Ejercicios ---------- */
+
+.selector {
+  position: relative;
+  display: block;
+}
+
+.selector select {
+  width: 100%;
+  height: 48px;
+  padding: 0 48px 0 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  color: inherit;
+  font: var(--letra-fuerte);
+  text-overflow: ellipsis;
+  appearance: none;
+  cursor: pointer;
+}
+
+.selector svg {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  color: var(--texto-suave);
+  pointer-events: none;
+}
+
+.subida {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.subida svg {
+  flex: none;
+  color: var(--texto-suave);
+}
+
+.subida[data-listo] svg {
+  color: var(--acento);
+}
+
+li.record {
+  text-wrap: balance;
+}
+
+li.record > svg {
+  color: var(--acento);
+}
+
+/* ---------- Semana ---------- */
+
+.logros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.logros p {
+  color: var(--texto-suave);
+  font: var(--letra-apoyo);
+}
+
+.logros strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--texto);
+  font: var(--letra-titulo);
+  letter-spacing: -0.4px;
+}
+
+.logros svg {
+  color: var(--acento);
+}
+
+/* Todas las filas comparten el ancho de las columnas: las barras empiezan y terminan en el mismo lugar */
+.musculos {
+  display: grid;
+  grid-template-columns: auto minmax(32px, 1fr) auto auto;
+  gap: 16px 8px;
+}
+
+.musculos li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  font: var(--letra-apoyo);
+}
+
+.musculos .valor {
+  font: var(--letra-apoyo);
+  font-weight: 600;
+  text-align: right;
+}
+
+.barra > span {
+  display: block;
+  width: max(4px, calc(var(--parte) * 100%));
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background: var(--acento);
+}
+
+.cambio {
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---------- Cuerpo ---------- */
+
+.fila {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.fila :global(.boton) {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+.campos {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.campos > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 24px;
+  align-items: center;
+  gap: 8px;
+}
+
+.campos label {
+  margin: 0;
+  font: var(--letra-fuerte);
+}
+
+.campos label span {
+  display: block;
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+}
+
+.campos input {
+  text-align: right;
+}
+
+.error {
+  margin-top: 8px;
+  color: var(--error);
+  font: var(--letra-apoyo);
+}
+
+.botones {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (min-width: 1024px) {
+  .paneles {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(344px, 2fr);
+    align-items: start;
+  }
+
+  .derecha {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .paneles,
+  .derecha,
+  .panel {
+    gap: 24px;
+  }
+}

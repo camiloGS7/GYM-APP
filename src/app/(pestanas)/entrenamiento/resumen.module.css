@@ -62,21 +62,53 @@
   font: 600 15px/20px var(--fuente);
 }
 
-.racha {
+.racha,
+.comparacion,
+.records h2 {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.racha {
   margin-bottom: 16px;
 }
 
-.racha svg {
+.racha svg,
+.comparacion svg,
+.records svg {
   flex: none;
   color: var(--acento);
 }
 
-.racha h2 {
+.racha h2,
+.comparacion h2,
+.records h2 {
   font: var(--letra-fuerte);
   letter-spacing: normal;
+}
+
+.records li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.records li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.records li > span > span {
+  display: block;
+}
+
+.records strong {
+  flex: none;
+  font: 700 28px/32px var(--fuente);
+  letter-spacing: -0.4px;
 }
 
 .botones {

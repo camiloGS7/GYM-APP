@@ -13,13 +13,16 @@ import {
   type EjercicioEnCurso,
   type Entrenamiento,
 } from "@/lib/entrenamiento";
-import { escribirObjetivo, escribirReps, escribirSerie, partesDelDia } from "@/lib/formato";
+import { escribirNumero, escribirObjetivo, escribirReps, escribirSerie, partesDelDia } from "@/lib/formato";
+import { describirSubida, type Subida } from "@/lib/marcas";
 import estilos from "./ejercicio-actual.module.css";
 
 type Props = {
   entrenamiento: Entrenamiento;
   sinGuardar: Set<string>;
   titulo: RefObject<HTMLHeadingElement | null>;
+  subida: Subida | null; // el peso que te propone, si toca
+  alSubir: () => void;
   despachar: (accion: Accion) => void;
   alCambiar: () => void;
   alAnotar: () => void;
@@ -34,7 +37,16 @@ export function EjercicioActual(props: Props) {
   );
 }
 
-function Contenido({ entrenamiento, sinGuardar, titulo, despachar, alCambiar, alAnotar }: Props) {
+function Contenido({
+  entrenamiento,
+  sinGuardar,
+  titulo,
+  subida,
+  alSubir,
+  despachar,
+  alCambiar,
+  alAnotar,
+}: Props) {
   const { nombre, recupera, ejercicios, actual, descanso } = entrenamiento;
   const ejercicio = ejercicios[actual];
   const sinEmpezar = contarSeries(entrenamiento).hechas === 0;
@@ -90,6 +102,9 @@ function Contenido({ entrenamiento, sinGuardar, titulo, despachar, alCambiar, al
             : "Primera vez. Anota cuántas repeticiones haces."}
         </p>
       </Plegable>
+      <Plegable visible={subida !== null}>
+        {subida && <Sugerencia subida={subida} ejercicio={ejercicio} alUsar={alSubir} />}
+      </Plegable>
       <Series
         ejercicio={ejercicio}
         activa={posicionActiva(entrenamiento)}
@@ -116,6 +131,29 @@ function Aplazados({ entrenamiento, alVolver }: { entrenamiento: Entrenamiento; 
       </span>
       <strong>Ir ahora</strong>
     </button>
+  );
+}
+
+type PropsSugerencia = { subida: Subida; ejercicio: EjercicioEnCurso; alUsar: () => void };
+
+function Sugerencia({ subida, ejercicio, alUsar }: PropsSugerencia) {
+  const { titulo, detalle } = describirSubida(subida, ejercicio);
+  return (
+    <div className={estilos.sugerencia}>
+      <Icono nombre="arriba" lado={20} />
+      <p>
+        <strong>{titulo}</strong>
+        <span className="apoyo">{detalle}</span>
+      </p>
+      <button
+        type="button"
+        className="pulsable"
+        onClick={alUsar}
+        aria-label={`Usar ${escribirNumero(subida.siguienteKg)} kg`}
+      >
+        Usar
+      </button>
+    </div>
   );
 }
 

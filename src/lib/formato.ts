@@ -1,4 +1,6 @@
-import type { EjercicioPlaneado, Serie } from "./entrenamiento";
+import type { EjercicioPlaneado } from "./entrenamiento";
+import { mesDe, sumarDias, sumarMeses } from "./fechas";
+import type { Marca } from "./marcas";
 import type { Objetivo } from "./rutina";
 
 const NUMERO = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
@@ -10,15 +12,25 @@ export function escribirNumero(valor: number) {
   return NUMERO.format(valor);
 }
 
+// 2.5 pasa a "+2,5" y -1, a "−1"
+export function escribirCambio(valor: number) {
+  const signo = valor > 0 ? "+" : valor < 0 ? "−" : "";
+  return `${signo}${escribirNumero(Math.abs(valor))}`;
+}
+
 // "102,5" y "102.5" pasan a 102.5; vacío pasa a 0. Se queda con dos decimales.
 export function leerNumero(texto: string) {
-  const valor = Number.parseFloat(texto.replace(",", ".")) || 0;
+  return redondear(Number.parseFloat(texto.replace(",", ".")) || 0);
+}
+
+// A dos decimales. Las cuentas con decimales dejan restos: 73.8 - 72.4 da 1.3999999999999915.
+export function redondear(valor: number) {
   return Math.round(valor * 100) / 100;
 }
 
 // plural(1, "serie") da "1 serie" y plural(3, "serie"), "3 series"
-export function plural(cantidad: number, palabra: string) {
-  return `${cantidad} ${palabra}${cantidad === 1 ? "" : "s"}`;
+export function plural(cantidad: number, palabra: string, varias = `${palabra}s`) {
+  return `${escribirNumero(cantidad)} ${cantidad === 1 ? palabra : varias}`;
 }
 
 // 72000 milisegundos pasan a "1:12". Una fracción cuenta como un segundo entero: "0:00" es que ya terminó.
@@ -43,14 +55,14 @@ export function unirConY(partes: string[]) {
   return LISTA_CON_Y.format(partes);
 }
 
-export function escribirSerie({ pesoKg, repeticiones }: Serie) {
+export function escribirSerie({ pesoKg, repeticiones }: Marca) {
   return pesoKg === null
     ? plural(repeticiones, "rep")
     : `${escribirNumero(pesoKg)} kg × ${repeticiones}`;
 }
 
 // "102,5 × 10", donde ya se sabe que son kilos
-export function escribirMarca({ pesoKg, repeticiones }: Serie) {
+export function escribirMarca({ pesoKg, repeticiones }: Marca) {
   return pesoKg === null ? plural(repeticiones, "rep") : `${escribirNumero(pesoKg)} × ${repeticiones}`;
 }
 
@@ -119,6 +131,24 @@ export function conMayuscula(texto: string) {
 export function escribirFecha(fecha: string, hoy = fecha) {
   const [ano] = fecha.split("-");
   return `${escribirDia(fecha)} de ${partesDelDia(fecha).mes}${hoy.startsWith(ano) ? "" : ` de ${ano}`}`;
+}
+
+// "hoy", "ayer" o "el 28 de diciembre". El año, solo cuando se podría confundir con la misma fecha de este.
+export function escribirCuando(fecha: string, hoy: string) {
+  if (fecha === hoy) return "hoy";
+  if (fecha === sumarDias(hoy, -1)) return "ayer";
+  const { numero, mes } = partesDelDia(fecha);
+  const [ano] = fecha.split("-");
+  return `el ${numero} de ${mes}${mesDe(fecha) > sumarMeses(mesDe(hoy), -11) ? "" : ` de ${ano}`}`;
+}
+
+// "18 al 24 de enero", o "28 de diciembre al 3 de enero" si cambia de mes. Dice el año si no toca el de hoy.
+export function escribirSemana(lunes: string, domingo: string, hoy = domingo) {
+  const [desde, hasta] = [partesDelDia(lunes), partesDelDia(domingo)];
+  const [ano] = domingo.split("-");
+  const esDeEste = [lunes, domingo].some((dia) => dia.slice(0, 4) === hoy.slice(0, 4));
+  const inicio = desde.mes === hasta.mes ? desde.numero : `${desde.numero} de ${desde.mes}`;
+  return `${inicio} al ${hasta.numero} de ${hasta.mes}${esDeEste ? "" : ` de ${ano}`}`;
 }
 
 // "jueves 28", cuando ya se sabe de qué mes

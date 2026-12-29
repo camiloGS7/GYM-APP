@@ -12,6 +12,7 @@ import {
   siguientePendiente,
   type Accion,
   type Entrenamiento,
+  type Serie,
 } from "@/lib/entrenamiento";
 import { escribirObjetivo, escribirSerie, plural } from "@/lib/formato";
 import { nuevoId } from "@/lib/id";
@@ -21,13 +22,15 @@ import estilos from "./panel.module.css";
 
 type Props = {
   entrenamiento: Entrenamiento;
+  pesoKg?: number; // el que aceptaste probar en este ejercicio
   quieto: boolean; // hay una hoja abierta encima
   despachar: (accion: Accion) => void;
+  alConfirmar: (serie: Serie) => void; // una nueva, justo antes de anotarla
   alTerminar: () => void;
 };
 
 // El panel de abajo: registra la serie que toca, cuenta el descanso y, al acabar el ejercicio, lleva al siguiente.
-export function Panel({ entrenamiento, quieto, despachar, alTerminar }: Props) {
+export function Panel({ entrenamiento, pesoKg, quieto, despachar, alConfirmar, alTerminar }: Props) {
   const { ejercicios, actual, corrigiendo, despues, descanso } = entrenamiento;
   const ejercicio = ejercicios[actual];
   const posicion = posicionActiva(entrenamiento);
@@ -62,6 +65,7 @@ export function Panel({ entrenamiento, quieto, despachar, alTerminar }: Props) {
 
     if (registrando && !descanso) {
       const serie = leerSerie(new FormData(evento.currentTarget));
+      if (corrigiendo === null) alConfirmar(serie);
       despachar({ tipo: "confirmar", serie, id: nuevoId(), ahora: new Date().toISOString() });
       setRecienGuardada(true);
       boton.current?.focus({ preventScroll: true });
@@ -90,8 +94,9 @@ export function Panel({ entrenamiento, quieto, despachar, alTerminar }: Props) {
       ) : registrando ? (
         // Con otra "key", React crea los campos de nuevo y toman los valores de esa serie.
         <CamposSerie
-          key={corregida?.id ?? `${ejercicio.id}-${posicion}`}
-          inicial={precargar(ejercicio, corrigiendo)}
+          key={corregida?.id ?? `${ejercicio.id}-${posicion}-${pesoKg}`}
+          // Con más peso se empieza otra vez por el mínimo de repeticiones.
+          inicial={pesoKg ? { pesoKg, repeticiones: ejercicio.repsMin, rir: null } : precargar(ejercicio, corrigiendo)}
           anterior={serieAnterior(ejercicio, posicion)}
           usaPeso={ejercicio.usaPeso}
           saltoKg={ejercicio.saltoKg}

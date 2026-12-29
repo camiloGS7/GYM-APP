@@ -40,6 +40,10 @@
       "model": "Envase",
       "namespace": "public"
     },
+    "medicion": {
+      "model": "Medicion",
+      "namespace": "public"
+    },
     "motivo_falta": {
       "model": "MotivoFalta",
       "namespace": "public"
@@ -1278,6 +1282,134 @@
               },
               "namespaceId": "public",
               "table": "envase"
+            }
+          },
+          "Medicion": {
+            "fields": {
+              "brazoCm": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 5,
+                    "scale": 2
+                  }
+                }
+              },
+              "cinturaCm": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 5,
+                    "scale": 2
+                  }
+                }
+              },
+              "esEjemplo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "fecha": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "musloCm": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 5,
+                    "scale": 2
+                  }
+                }
+              },
+              "pechoCm": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 5,
+                    "scale": 2
+                  }
+                }
+              },
+              "pesoKg": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 5,
+                    "scale": 2
+                  }
+                }
+              },
+              "usuarioId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "usuario": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "usuarioId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "auth"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "brazoCm": {
+                  "column": "brazoCm"
+                },
+                "cinturaCm": {
+                  "column": "cinturaCm"
+                },
+                "esEjemplo": {
+                  "column": "esEjemplo"
+                },
+                "fecha": {
+                  "column": "fecha"
+                },
+                "musloCm": {
+                  "column": "musloCm"
+                },
+                "pechoCm": {
+                  "column": "pechoCm"
+                },
+                "pesoKg": {
+                  "column": "pesoKg"
+                },
+                "usuarioId": {
+                  "column": "usuarioId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "medicion"
             }
           },
           "MotivoFalta": {
@@ -2651,6 +2783,130 @@
                 }
               ]
             },
+            "medicion": {
+              "checks": [
+                {
+                  "expression": "LEAST(\"cinturaCm\", \"pechoCm\", \"brazoCm\", \"musloCm\") >= 10 AND GREATEST(\"cinturaCm\", \"pechoCm\", \"brazoCm\", \"musloCm\") <= 250",
+                  "name": "medicion_contornos_validos_410f1338",
+                  "prefix": "medicion_contornos_validos"
+                },
+                {
+                  "expression": "num_nonnulls(\"pesoKg\", \"cinturaCm\", \"pechoCm\", \"brazoCm\", \"musloCm\") > 0",
+                  "name": "medicion_no_vacia_147ff8ae",
+                  "prefix": "medicion_no_vacia"
+                },
+                {
+                  "expression": "\"pesoKg\" BETWEEN 20 AND 300",
+                  "name": "medicion_peso_valido_227bfb0d",
+                  "prefix": "medicion_peso_valido"
+                }
+              ],
+              "columns": {
+                "brazoCm": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 5,
+                    "scale": 2
+                  }
+                },
+                "cinturaCm": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 5,
+                    "scale": 2
+                  }
+                },
+                "esEjemplo": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "fecha": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "musloCm": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 5,
+                    "scale": 2
+                  }
+                },
+                "pechoCm": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 5,
+                    "scale": 2
+                  }
+                },
+                "pesoKg": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 5,
+                    "scale": 2
+                  }
+                },
+                "usuarioId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "medicion_usuarioId_idx_5f01c7d6"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "usuarioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "medicion"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "usuarioId"
+                  ],
+                  "name": "medicion_usuarioId_idx_5f01c7d6",
+                  "prefix": "medicion_usuarioId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "usuarioId",
+                  "fecha"
+                ]
+              },
+              "uniques": []
+            },
             "motivo_falta": {
               "checks": [
                 {
@@ -3055,7 +3311,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a321270e8afc631ee8c4fd3530dfbd704256cdbe04ac0a4c871b883e8e0a7a07"
+    "storageHash": "b5af0b8d360a2ec87d66da46bc77c68ccafea0a649267c24dab9aaf1b3a53cff"
   },
   "execution": {
     "executionHash": "bc80f39d09544b87861c0b93c7a980c7635e3d4f7351dd62553a0bc52dd08fef",

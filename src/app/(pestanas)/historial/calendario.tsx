@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Disco, NOMBRES_DE_ESTADO } from "@/componentes/disco";
-import { Icono } from "@/componentes/icono";
+import { Periodo } from "@/componentes/periodo";
 import type { EstadoDia } from "@/lib/asistencia";
 import { diaDeLaSemana, sumarMeses, type Fecha, type Mes } from "@/lib/fechas";
 import { conMayuscula, escribirFecha, escribirMes, LETRAS_DE_LA_SEMANA, partesDelDia } from "@/lib/formato";
@@ -21,27 +21,13 @@ type Props = {
 export function Calendario({ dias, mes, meses, hoy, abierto, aLaVista, alCambiarMes }: Props) {
   return (
     <section className={estilos.calendario} aria-label="Calendario">
-      <div className={estilos.mes}>
-        <button
-          type="button"
-          className="pulsable"
-          aria-label="Mes anterior"
-          aria-disabled={mes === meses.primero}
-          onClick={() => mes !== meses.primero && alCambiarMes(sumarMeses(mes, -1))}
-        >
-          <Icono nombre="izquierda" lado={20} grosor={2.5} />
-        </button>
-        <h2 aria-live="polite">{escribirMes(mes)}</h2>
-        <button
-          type="button"
-          className="pulsable"
-          aria-label="Mes siguiente"
-          aria-disabled={mes === meses.ultimo}
-          onClick={() => mes !== meses.ultimo && alCambiarMes(sumarMeses(mes, 1))}
-        >
-          <Icono nombre="derecha" lado={20} grosor={2.5} />
-        </button>
-      </div>
+      <Periodo
+        que="Mes"
+        titulo={escribirMes(mes)}
+        hayAnterior={mes !== meses.primero}
+        haySiguiente={mes !== meses.ultimo}
+        alCambiar={(cuantos) => alCambiarMes(sumarMeses(mes, cuantos))}
+      />
 
       <div className={estilos.letras} aria-hidden="true">
         {LETRAS_DE_LA_SEMANA.map((letra) => (

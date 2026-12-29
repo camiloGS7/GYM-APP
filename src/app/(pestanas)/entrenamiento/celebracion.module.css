@@ -1,0 +1,110 @@
+/* Va por encima de todo menos de las hojas, y no recibe toques */
+.celebracion {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cartel {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px; /* tapa entera la barra de avance que queda detrás */
+  padding: 8px 16px;
+  border-radius: var(--radio);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  animation: bajar 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.cartel svg {
+  flex: none;
+}
+
+.cartel p {
+  font: 700 17px/24px var(--fuente);
+}
+
+.cartel p + p {
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}
+
+.destello {
+  position: absolute;
+  inset: 0;
+  background: var(--acento);
+  animation: destello 700ms ease-out both;
+}
+
+.papel {
+  position: absolute;
+  top: -16px;
+  left: var(--x);
+  width: 8px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--acento);
+  animation: caer 800ms var(--espera) cubic-bezier(0.3, 0.2, 0.7, 1) both;
+}
+
+.papel:nth-child(3n) {
+  height: 8px;
+  background: var(--texto);
+}
+
+@keyframes bajar {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes destello {
+  from,
+  to {
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes caer {
+  from {
+    transform: none;
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(var(--deriva), 70vh) rotate(var(--giro));
+  }
+}
+
+/* Como una notificación, en la esquina */
+@media (min-width: 1024px) {
+  .cartel {
+    top: 32px;
+    right: 32px;
+    left: auto;
+    max-width: 440px;
+  }
+}
+
+/* Sin movimiento queda solo el cartel */
+@media (prefers-reduced-motion: reduce) {
+  .fiesta {
+    display: none;
+  }
+}

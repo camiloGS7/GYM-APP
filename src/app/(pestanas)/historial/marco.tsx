@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams, useSelectedLayoutSegment } from "next/navigation";
+import { useSearchParams, useSelectedLayoutSegment } from "next/navigation";
 import { useAlSalir } from "@/componentes/al-salir";
 import { Disco } from "@/componentes/disco";
 import { EstadoVacio } from "@/componentes/estado-vacio";
@@ -20,9 +20,8 @@ import {
   type Historial,
 } from "@/lib/historial";
 import { AvisoGuardado } from "../aviso-guardado";
-import { useActualizarAlVolver } from "../llegada";
+import { useActualizarAlGuardar, useActualizarAlVolver } from "../llegada";
 import { MarcoSecciones } from "../marco-secciones";
-import { useMemoria } from "../memoria";
 import secciones from "../secciones.module.css";
 import { Calendario } from "./calendario";
 import { useHistorial } from "./datos";
@@ -119,16 +118,6 @@ function Menu({ busqueda, alBuscar }: { busqueda: Busqueda | null; alBuscar: (bu
       <Faltas dias={dias.filter(esFalta)} motivos={historial.motivos} />
     </div>
   );
-}
-
-// Cuando termina de guardarse lo que hiciste, este calendario ya es viejo.
-function useActualizarAlGuardar({ leidoEn }: Historial) {
-  const { cola } = useMemoria();
-  const router = useRouter();
-  const esViejo = cola.envios.length === 0 && leidoEn < cola.guardadoEn;
-  useEffect(() => {
-    if (esViejo) router.refresh();
-  }, [esViejo, router]);
 }
 
 function Faltas({ dias, motivos }: { dias: Dia[]; motivos: Historial["motivos"] }) {

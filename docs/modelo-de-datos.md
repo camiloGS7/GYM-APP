@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Ese mismo día se le añadió el dueño de cada dato; el 28, con la versión 2, el agua; y el 29, con la versión 3, los avisos. Este documento explica el porqué. El modelo completo, que es el que manda, está en [`src/prisma/contract.prisma`](../src/prisma/contract.prisma).
+Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Ese mismo día se le añadió el dueño de cada dato; el 28, con la versión 2, el agua; y el 29, los avisos con la versión 3 y el peso corporal con la 4. Este documento explica el porqué. El modelo completo, que es el que manda, está en [`src/prisma/contract.prisma`](../src/prisma/contract.prisma).
 
 ## Las dos ideas centrales
 
@@ -11,14 +11,15 @@ Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Ese mismo día
 | Catálogo | Qué ejercicios existen | `Ejercicio` |
 | Lo planeado | Qué toca cada día | `Rutina`, `DiaRutina`, `EjercicioRutina` |
 | Lo que pasó | Qué hiciste | `Entrenamiento`, `EjercicioEntrenamiento`, `Serie`, `MotivoFalta` |
+| Tu cuerpo | Cuánto pesas y cuánto mides | `Medicion` |
 | Agua | Cuánta tomaste | `Toma`, `AjustesAgua`, `Envase` |
 | Avisos | Cuándo avisarte y en qué dispositivos | `AjustesAvisos`, `Dispositivo` |
 
-**No guardar lo que se puede calcular.** Las faltas, la racha, la última marca y el agua que llevas hoy salen de estas tablas cuando se necesitan. Si corriges un día pasado, una racha guardada quedaría mal; una calculada se corrige sola.
+**No guardar lo que se puede calcular.** Las faltas, la racha, los récords, las gráficas y el agua que llevas hoy salen de estas tablas cuando se necesitan. Si corriges un día pasado, una racha guardada quedaría mal; una calculada se corrige sola.
 
 ## De quién es cada dato
 
-`Ejercicio`, `Rutina`, `Entrenamiento`, `MotivoFalta`, `Toma`, `AjustesAgua` y `AjustesAvisos` llevan `usuarioId`, que señala una cuenta. Otras cinco tablas cuelgan de una de esas, y `Dispositivo`, de una sesión, que ya es de una cuenta. Así una fila nunca puede decir dos dueños distintos.
+`Ejercicio`, `Rutina`, `Entrenamiento`, `MotivoFalta`, `Medicion`, `Toma`, `AjustesAgua` y `AjustesAvisos` llevan `usuarioId`, que señala una cuenta. Otras cinco tablas cuelgan de una de esas, y `Dispositivo`, de una sesión, que ya es de una cuenta. Así una fila nunca puede decir dos dueños distintos.
 
 - Lo que no se repite, no se repite dentro de una cuenta. Dos personas pueden tener su propia "Prensa" y entrenar el mismo día.
 - La base no guarda nada sin dueño ni deja borrar una cuenta que tenga datos.
@@ -33,6 +34,7 @@ erDiagram
   Usuario ||--o{ Ejercicio : "dueño de"
   Usuario ||--o{ Entrenamiento : "dueño de"
   Usuario ||--o{ MotivoFalta : "dueño de"
+  Usuario ||--o{ Medicion : "dueño de"
   Usuario ||--o{ Toma : "dueño de"
   Usuario ||--o| AjustesAgua : "dueño de"
   AjustesAgua ||--|{ Envase : tiene
@@ -96,6 +98,15 @@ erDiagram
     fecha fecha PK
     enum motivo
     texto detalle
+  }
+  Medicion {
+    texto usuarioId PK, FK
+    fecha fecha PK
+    decimal pesoKg
+    decimal cinturaCm
+    decimal pechoCm
+    decimal brazoCm
+    decimal musloCm
   }
   Toma {
     texto usuarioId FK
@@ -186,6 +197,13 @@ erDiagram
 - El motivo no perdona la falta. Es para que después recuerdes qué pasó: la racha se corta igual.
 - `detalle` es opcional. Si solo escribes un detalle, el motivo queda en "Otro".
 
+### `Medicion`
+
+- Hay como máximo una fila por día. Si anotas otra vez, corriges la de ese día.
+- Cada medida puede quedar vacía, porque no siempre te mides todo. Vacío es "no la tomé" y la gráfica no inventa un punto.
+- La base no guarda una fila vacía del todo. Borrar todas las medidas de un día borra la fila.
+- Va aparte del entrenamiento: puedes pesarte un día que no entrenas.
+
 ### `Toma`
 
 - Hay una fila por cada vez que tomas agua, no un total por día. Así, deshacer es borrar la última, y lo que anotas en dos dispositivos se suma en lugar de pisarse.
@@ -222,7 +240,7 @@ erDiagram
 
 ## Reglas que calcula el código
 
-Las tres primeras están en [`src/lib/asistencia.ts`](../src/lib/asistencia.ts); las del calendario, en [`src/lib/historial.ts`](../src/lib/historial.ts); y las de cambiar, posponer y resumir, en [`src/lib/entrenamiento.ts`](../src/lib/entrenamiento.ts). Cada archivo tiene sus pruebas al lado.
+Las tres primeras están en [`src/lib/asistencia.ts`](../src/lib/asistencia.ts); las del calendario, en [`src/lib/historial.ts`](../src/lib/historial.ts); las de cambiar, posponer y resumir, en [`src/lib/entrenamiento.ts`](../src/lib/entrenamiento.ts); las de récords y peso sugerido, en [`src/lib/marcas.ts`](../src/lib/marcas.ts); y las de Progreso, en [`src/lib/progreso.ts`](../src/lib/progreso.ts). Cada archivo tiene sus pruebas al lado.
 
 ### Estado de un día
 
@@ -295,7 +313,7 @@ El agua va por la misma cola. Solo tiene dos cambios, tomar y deshacer, y el ser
 
 ### Saber qué toca sin preguntarle a la base
 
-El servidor no envía la pantalla Hoy ya resuelta, sino el cuaderno ([`src/lib/cuaderno.ts`](../src/lib/cuaderno.ts)): las versiones de tu rutina, los ejercicios de cada día, tu catálogo con las dos últimas veces que hiciste cada uno, los días que entrenaste y el agua de hoy. Con eso, el teléfono calcula lo demás: qué toca, qué debes recuperar y cuánto va la racha.
+El servidor no envía la pantalla Hoy ya resuelta, sino el cuaderno ([`src/lib/cuaderno.ts`](../src/lib/cuaderno.ts)): las versiones de tu rutina, los ejercicios de cada día, tu catálogo con las dos últimas veces que hiciste cada uno y tu mejor marca, los días que entrenaste con lo que levantaste en cada uno, y el agua de hoy. Con eso, el teléfono calcula lo demás: qué toca, qué debes recuperar, cuánto va la racha y si una serie es un récord.
 
 Son las mismas reglas de arriba y el mismo código, así que con señal y sin ella el resultado es igual. Lo que haces se anota en el cuaderno, y por eso mañana la racha y las marcas salen bien aunque la base no haya respondido.
 
@@ -329,6 +347,25 @@ La app ofrece los de tu catálogo que trabajan el mismo músculo, si no están y
 
 - Los minutos van desde que empiezas hasta la última serie. Si terminas en la casa, el camino no cuenta.
 - Los kilos levantados suman peso por repeticiones. Si nada llevaba peso, se cuentan las repeticiones.
+- Se comparan con los de la última vez que hiciste el mismo día, como "Pierna". Si levantaste menos porque hiciste menos series, o porque usaste más peso, lo dice: no siempre es ir para atrás.
+
+### Récord
+
+Una serie es un récord si su peso supera al más alto que habías levantado en ese ejercicio. Si el ejercicio no usa peso, cuentan las repeticiones. La primera vez que lo haces no es un récord, porque no hay con qué comparar.
+
+Se celebra al confirmar una serie nueva, no al corregir. Si el teléfono no conoce tu mejor marca, no anuncia nada: es mejor callar que felicitarte por algo que no fue.
+
+### Cuándo subir de peso
+
+La app propone subir cuando la última vez llegaste al máximo de repeticiones en todas las series del plan, con tu peso más alto de ese día. Propone el salto de ese ejercicio y volver al mínimo de repeticiones. Eso se llama progresión doble: primero subes repeticiones, después peso.
+
+Es una propuesta. Solo cambia el peso si tocas Usar.
+
+### La semana
+
+- Un entrenamiento cuenta en la semana del día que cumple, no en la del día en que lo hiciste.
+- La semana en curso se compara con los mismos días de la anterior. Contra la semana entera, hasta el domingo siempre parecería que vas perdiendo.
+- Lo que haces sin peso no suma kilos. Por eso también se puede ver en series.
 
 ### Copiar un cambio a otro día
 
@@ -362,21 +399,25 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 | Pones el aviso a una hora que hoy ya pasó | Llega desde mañana. |
 | El servidor se reinicia justo a las 7:00 | El aviso sale cuando arranca, una sola vez. |
 | Cierras la sesión en el teléfono | Ahí ya no llegan avisos. Al entrar otra vez, se activan de nuevo. |
+| Haces dominadas, que no usan peso | Su gráfica y sus récords van en repeticiones. |
+| Corriges una serie de hace un mes | Cambian solos la gráfica, los récords y esa semana. |
+| Te pesas dos veces el mismo día | Queda la última. |
+| Una semana no fuiste | La gráfica deja el espacio de esos días. La semana siguiente dice que no hay con qué comparar. |
 | Borras los datos de ejemplo | Se van los ejemplos y se queda todo lo que usaste tú. |
 
 ## Datos de ejemplo
 
-`Ejercicio`, `Rutina`, `Entrenamiento` y `MotivoFalta` tienen la marca `esEjemplo`. El agua no: los ejemplos no traen. `pnpm ejemplos` los crea en una cuenta, salvo que ya tenga datos propios. `pnpm ejemplos:borrar` elimina esas filas y lo que depende de ellas, con estos cuidados:
+`Ejercicio`, `Rutina`, `Entrenamiento`, `MotivoFalta` y `Medicion` tienen la marca `esEjemplo`. El agua no: los ejemplos no traen. `pnpm ejemplos` los crea en una cuenta, salvo que ya tenga datos propios. `pnpm ejemplos:borrar` elimina esas filas y lo que depende de ellas, con estos cuidados:
 
 - Un ejercicio de ejemplo que ya está en tu rutina o en un entrenamiento tuyo se queda y pasa a ser tuyo.
-- Si editas un ejercicio de ejemplo, también pasa a ser tuyo.
+- Si editas un ejercicio o una medida de ejemplo, también pasan a ser tuyos.
 - Si editas la rutina de ejemplo, la versión nueva es tuya y la anterior sigue siendo de ejemplo. Al borrar los ejemplos, tus faltas se cuentan desde la tuya.
 
 ## Lo que queda fuera
 
 - **Usuarios y sesiones.** Los guarda Better Auth en su propio esquema, `auth`, dentro de la misma base: `user`, `account` (la huella de la contraseña), `session` y `verification`. Las crea `scripts/migrar.ts`. En `contract.prisma` solo se nombran `user` y `session`, para poder señalarlas, y Prisma nunca las cambia.
 - **Calentamiento, ejercicios por tiempo y libras.** Los descartaste.
-- **Peso corporal.** Llega en una versión posterior, con su tabla.
+- **Un resumen guardado de tus series.** Progreso las lee todas cada vez. Con un año, unas 4.300, viajan 24 KB comprimidos y se ven en menos de un segundo. Si algún día pesa, las sumas las puede hacer la base.
 
 ## Qué se comprobó
 
@@ -391,4 +432,5 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 - Borrar los datos de ejemplo se ensayó en esa misma copia, que ya tenía datos propios. No quedó ninguna fila de ejemplo y lo propio quedó idéntico.
 - La migración del agua se ensayó en otra copia de la base real. Solo crea sus tres tablas, y lo que ya había quedó idéntico. El mismo vaso enviado ocho veces a la vez quedó una, doce distintos quedaron todos, y guardar los ajustes desde tres pantallas dejó completos los de la última.
 - La migración de los avisos se ensayó en otra copia de la base real. Solo crea sus dos tablas, y lo que ya había quedó idéntico. Con tres servidores encendidos a la vez, a cada dispositivo le llegó un solo aviso. Entre un aviso y otro la base se durmió, y el siguiente salió 4 segundos después de su hora.
+- La migración de las medidas se ensayó en otra copia de la base real. Solo crea su tabla, y lo que ya había quedó idéntico. La misma medida enviada ocho veces a la vez quedó una; seis distintas dejaron una sola, completa; y dos cuentas a la vez guardaron cada una lo suyo. La versión publicada siguió funcionando con la base nueva.
 - Better Auth 1.7.32 y Prisma 8 funcionan en la misma base sin tocarse, también en Neon. Al crear las tablas de acceso en la base real, las otras ocho quedaron idénticas.

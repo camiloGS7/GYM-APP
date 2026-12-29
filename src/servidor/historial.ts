@@ -4,28 +4,19 @@ import { planDe, registroDe } from "@/lib/asistencia";
 import { diaEnBogota, type Fecha } from "@/lib/fechas";
 import { diasParaRegistrar, type DiaLeido, type FaltaLeida, type Historial } from "@/lib/historial";
 import { db } from "@/prisma/db";
-import { leerEntrenamiento, leerEntrenamientos, leerPlan, leerRutinas } from "./lecturas";
+import { leerEntrenamiento, leerEntrenamientos, leerPlan, leerRegistro, leerRutinas } from "./lecturas";
 import { exigirSesion } from "./sesion";
 import { enTurno, esRepetido, type Tablas } from "./turno";
 import type { DiaPasado, MotivoGuardado } from "./validar";
 
 // Todo lo que necesita el calendario, de tu primer día a hoy. Las series no: se leen al abrir un día.
 export async function leerHistorial(): Promise<Historial> {
-  const { id: usuarioId } = await exigirSesion();
-  const ahora = new Date();
-  const rutinas = await leerRutinas(db.orm.public, usuarioId);
-  const entrenamientos = await leerEntrenamientos(db.orm.public, usuarioId);
-  const motivos = await db.orm.public.MotivoFalta.where({ usuarioId }).select("fecha", "motivo", "detalle").all();
+  const { id } = await exigirSesion();
+  return { ...(await leerRegistro(id)), motivos: await leerMotivos(id) };
+}
 
-  return {
-    usuarioId,
-    hoy: diaEnBogota(ahora),
-    leidoEn: ahora.getTime(),
-    esEjemplo: [...rutinas, ...entrenamientos].some(({ esEjemplo }) => esEjemplo),
-    rutinas,
-    entrenamientos,
-    motivos,
-  };
+export function leerMotivos(usuarioId: string) {
+  return db.orm.public.MotivoFalta.where({ usuarioId }).select("fecha", "motivo", "detalle").all();
 }
 
 // Lo que hiciste para cumplir ese día, aunque haya sido otro

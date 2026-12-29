@@ -47,9 +47,11 @@ function Dialogo({ alCerrar, titulo, alternativa, children }: Omit<PropsHoja, "a
   useLayoutEffect(() => {
     const elemento = dialogo.current!;
     elemento.showModal();
-    encabezado.current?.focus();
     return () => cerrar(elemento);
   }, []);
+
+  // El foco empieza en el título, y vuelve a él si la hoja pasa a preguntar otra cosa.
+  useLayoutEffect(() => encabezado.current?.focus(), [titulo]);
 
   return (
     <motion.dialog

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useOffline } from "next/offline";
 import { Icono, type NombreIcono } from "@/componentes/icono";
 import estilos from "./aviso.module.css";
 
@@ -16,5 +17,14 @@ export function Aviso({ icono = "alerta", className = "", accion, children }: Pr
       <p role="alert">{children}</p>
       {accion}
     </div>
+  );
+}
+
+export function AvisoSinConexion({ className }: { className?: string }) {
+  if (!useOffline()) return null;
+  return (
+    <Aviso icono="sinRed" className={className}>
+      Sin conexión. Lo que abras o guardes espera a que vuelva.
+    </Aviso>
   );
 }
