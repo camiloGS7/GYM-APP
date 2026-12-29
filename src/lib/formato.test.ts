@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   escribirDia,
   escribirFecha,
+  escribirHora,
   escribirMarca,
   escribirMes,
   escribirNumero,
@@ -49,6 +50,18 @@ test("el reloj del descanso cuenta la fracción como un segundo entero", () => {
     "0:10",
     "0:01",
     "0:00",
+  ]);
+});
+
+test("la hora se escribe como en Colombia", () => {
+  const horas = ["00:15", "07:00", "11:59", "12:00", "13:30", "20:00"].map(escribirHora);
+  expect(horas.map((hora) => hora.replaceAll("\u00a0", " "))).toEqual([
+    "12:15 a. m.",
+    "7:00 a. m.",
+    "11:59 a. m.",
+    "12:00 p. m.",
+    "1:30 p. m.",
+    "8:00 p. m.",
   ]);
 });
 

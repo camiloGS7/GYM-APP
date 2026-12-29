@@ -1,0 +1,65 @@
+/* Como llega un aviso al teléfono: el icono de la app, el título y el texto */
+.muestra {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  font: var(--letra-apoyo);
+}
+
+.muestra p {
+  overflow-wrap: anywhere;
+}
+
+.muestra p:first-child {
+  font-weight: 600;
+}
+
+.icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.activar {
+  margin-top: 8px;
+}
+
+.tipo h2 > button {
+  width: 100%;
+}
+
+.hora {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  font: var(--letra-apoyo);
+}
+
+.hora input {
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  color: inherit;
+  font: var(--letra-fuerte); /* con menos de 16px, el iPhone acerca la página al tocar el campo */
+}
+
+.hora input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.cada {
+  flex: 1;
+  font: var(--letra-apoyo);
+}

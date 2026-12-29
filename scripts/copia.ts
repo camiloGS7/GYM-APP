@@ -4,8 +4,9 @@
 //
 // Para restaurar la base real se agrega --produccion: pide confirmarlo y antes guarda otra copia.
 //
-// Una copia lleva las cuentas y todas las tablas de la app, no las sesiones abiertas. Tiene correos y
-// huellas de contraseñas: no la compartas. Git la ignora.
+// Una copia lleva las cuentas y todas las tablas de la app, no las sesiones abiertas ni lo que cuelga de ellas,
+// como los dispositivos que reciben avisos. Tiene correos y huellas de contraseñas: no la compartas. Git la
+// ignora.
 import { produccion } from "./base.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
@@ -51,6 +52,9 @@ async function tablasEnOrden(conexion: PoolClient) {
     from pg_class t
     where t.relkind = 'r'
       and (t.relnamespace = 'public'::regnamespace or t.oid in (to_regclass('auth.user'), to_regclass('auth.account')))
+      and not exists (
+        select from pg_constraint where conrelid = t.oid and confrelid = to_regclass('auth.session')
+      )
     order by 1`);
   const orden: string[] = [];
   const agregar = (nombre: string) => {

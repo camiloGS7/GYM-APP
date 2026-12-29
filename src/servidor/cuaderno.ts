@@ -22,29 +22,29 @@ export async function abrirCuaderno() {
 }
 
 // Todo lo que el teléfono necesita para saber qué toca, hoy y los días que vienen. Null si aún no tienes rutina.
-export async function leerCuaderno(usuario: Usuario): Promise<Cuaderno | null> {
+export async function leerCuaderno({ id, nombre }: Usuario): Promise<Cuaderno | null> {
   const ahora = new Date();
   const hoy = diaEnBogota(ahora);
 
   // Una después de otra, para que todas usen la conexión que ya abrió la revisión de la sesión.
   // A la vez necesitarían otras, y abrirlas tarda más que la consulta.
-  const rutinas = await leerRutinas(db.orm.public, usuario.id);
+  const rutinas = await leerRutinas(db.orm.public, id);
   if (!planDe(rutinas, hoy)) return null;
-  const entrenamientos = await leerEntrenamientos(db.orm.public, usuario.id);
+  const entrenamientos = await leerEntrenamientos(db.orm.public, id);
   const entrenaste = entrenamientos.some(({ fecha }) => fecha === hoy);
   // Las rutinas de antes solo cuentan para la racha. Una falta se recupera en la misma semana.
   const dias = vigentesDesde(rutinas, lunesDe(hoy)).flatMap((rutina) => rutina.dias);
 
   return {
-    usuario,
+    usuario: { id, nombre },
     hoy,
     leidoEn: ahora.getTime(),
     esEjemplo: [...rutinas, ...entrenamientos].some(({ esEjemplo }) => esEjemplo),
     rutinas: rutinas.map(({ vigenteDesde, dias }) => ({ vigenteDesde, dias })),
     planes: await leerPlaneados(dias.map(({ id }) => id)),
     entrenamientos: entrenamientos.map(({ fecha, cubreFecha }) => ({ fecha, cubreFecha })),
-    catalogo: await leerEjercicios(usuario.id),
-    entrenamiento: entrenaste ? await leerEntrenamiento(usuario.id, hoy) : null,
-    agua: await leerAgua(usuario.id, hoy),
+    catalogo: await leerEjercicios(id),
+    entrenamiento: entrenaste ? await leerEntrenamiento(id, hoy) : null,
+    agua: await leerAgua(id, hoy),
   };
 }

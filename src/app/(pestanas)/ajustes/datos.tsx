@@ -2,6 +2,7 @@
 
 import { createContext, use, type ReactNode } from "react";
 import type { AjustesAgua } from "@/lib/agua";
+import type { AjustesAvisos } from "@/lib/avisos";
 import type { Ejercicio } from "@/lib/ejercicios";
 import type { Dia } from "@/lib/rutina";
 
@@ -12,6 +13,13 @@ export type Ajustes = {
   esEjemplo: boolean;
   desdeManana: boolean; // hoy ya entrenaste, así que lo que cambies vale desde mañana
   agua: AjustesAgua;
+  avisos: Promise<Avisos>; // llega después, para que las demás pantallas no la esperen
+};
+
+export type Avisos = {
+  ajustes: AjustesAvisos;
+  activo: boolean; // a este navegador le llegan
+  clave: string; // la pública: el navegador solo acepta los avisos firmados con su pareja
 };
 
 const Contexto = createContext<Promise<Ajustes> | null>(null);

@@ -5,6 +5,7 @@ import {
   diasDelMes,
   domingoDe,
   esFecha,
+  instanteEnBogota,
   lunesDe,
   mesDe,
   sumarDias,
@@ -20,6 +21,14 @@ test("el día cambia a medianoche en Bogotá, no en UTC", () => {
 
 test("la última noche del año sigue siendo del año viejo", () => {
   expect(diaEnBogota(new Date("2027-01-01T03:00:00Z"))).toBe("2026-12-31");
+});
+
+test("las 7 de la mañana en Bogotá son las 7 todo el año", () => {
+  const reloj = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Bogota", timeStyle: "short" });
+  for (const fecha of diasDelMes("2027-01").concat(diasDelMes("2027-07"), diasDelMes("2030-12"))) {
+    const instante = instanteEnBogota(fecha, "07:00");
+    expect([diaEnBogota(instante), reloj.format(instante)]).toEqual([fecha, "07:00"]);
+  }
 });
 
 test("reconoce las fechas que existen", () => {

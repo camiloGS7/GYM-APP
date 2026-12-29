@@ -16,6 +16,14 @@ export function diaEnBogota(instante: Date): Fecha {
   return `${leer("year")}-${leer("month")}-${leer("day")}`;
 }
 
+// Una hora de Bogotá, como "07:00" o "13:30". También se compara con < y >.
+export type Hora = string;
+
+// El instante en que un reloj de Bogotá marca esa hora de ese día. Va 5 horas detrás de UTC todo el año.
+export function instanteEnBogota(fecha: Fecha, hora: Hora) {
+  return new Date(`${fecha}T${hora}:00-05:00`);
+}
+
 // Lo que viene en la dirección lo puede escribir cualquiera. "2027-02-30" tiene la forma, pero no existe.
 export function esFecha(texto: string | null | undefined): texto is Fecha {
   const dia = new Date(texto ?? "");

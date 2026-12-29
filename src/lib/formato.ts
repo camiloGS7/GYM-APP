@@ -27,6 +27,12 @@ export function escribirReloj(ms: number) {
   return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
 }
 
+// "13:30" pasa a "1:30 p. m.". Con espacios que no se parten al final de un renglón.
+export function escribirHora(hora: string) {
+  const [horas, minutos] = hora.split(":");
+  return `${Number(horas) % 12 || 12}:${minutos}\u00a0${Number(horas) < 12 ? "a" : "p"}.\u00a0m.`;
+}
+
 // ["hoy", "el viernes", "el domingo"] pasa a "hoy, el viernes o el domingo"
 export function unirConO(opciones: string[]) {
   return LISTA_CON_O.format(opciones);

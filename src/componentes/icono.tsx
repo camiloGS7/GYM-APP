@@ -39,6 +39,7 @@ const TRAZOS = {
       <path d="M12 7.5V12l3 2" />
     </>
   ),
+  campana: <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7M10 20a2.2 2.2 0 0 0 4 0" />,
   chinche: <path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" />,
   lapiz: <path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8.5 19z" />,
   recargar: <path d="M18.6 14.5a7 7 0 1 1-1.65-7.45L20 10M20 5v5h-5" />,

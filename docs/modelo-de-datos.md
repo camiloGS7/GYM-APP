@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Ese mismo día se le añadió el dueño de cada dato, y un día después, con la versión 2, el agua. Este documento explica el porqué. El modelo completo, que es el que manda, está en [`src/prisma/contract.prisma`](../src/prisma/contract.prisma).
+Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Ese mismo día se le añadió el dueño de cada dato; el 28, con la versión 2, el agua; y el 29, con la versión 3, los avisos. Este documento explica el porqué. El modelo completo, que es el que manda, está en [`src/prisma/contract.prisma`](../src/prisma/contract.prisma).
 
 ## Las dos ideas centrales
 
@@ -12,12 +12,13 @@ Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Ese mismo día
 | Lo planeado | Qué toca cada día | `Rutina`, `DiaRutina`, `EjercicioRutina` |
 | Lo que pasó | Qué hiciste | `Entrenamiento`, `EjercicioEntrenamiento`, `Serie`, `MotivoFalta` |
 | Agua | Cuánta tomaste | `Toma`, `AjustesAgua`, `Envase` |
+| Avisos | Cuándo avisarte y en qué dispositivos | `AjustesAvisos`, `Dispositivo` |
 
 **No guardar lo que se puede calcular.** Las faltas, la racha, la última marca y el agua que llevas hoy salen de estas tablas cuando se necesitan. Si corriges un día pasado, una racha guardada quedaría mal; una calculada se corrige sola.
 
 ## De quién es cada dato
 
-`Ejercicio`, `Rutina`, `Entrenamiento`, `MotivoFalta`, `Toma` y `AjustesAgua` llevan `usuarioId`, que señala una cuenta. Las otras cinco tablas cuelgan de una de esas, y así una fila nunca puede decir dos dueños distintos.
+`Ejercicio`, `Rutina`, `Entrenamiento`, `MotivoFalta`, `Toma`, `AjustesAgua` y `AjustesAvisos` llevan `usuarioId`, que señala una cuenta. Otras cinco tablas cuelgan de una de esas, y `Dispositivo`, de una sesión, que ya es de una cuenta. Así una fila nunca puede decir dos dueños distintos.
 
 - Lo que no se repite, no se repite dentro de una cuenta. Dos personas pueden tener su propia "Prensa" y entrenar el mismo día.
 - La base no guarda nada sin dueño ni deja borrar una cuenta que tenga datos.
@@ -35,6 +36,9 @@ erDiagram
   Usuario ||--o{ Toma : "dueño de"
   Usuario ||--o| AjustesAgua : "dueño de"
   AjustesAgua ||--|{ Envase : tiene
+  Usuario ||--o| AjustesAvisos : "dueño de"
+  Usuario ||--o{ Sesion : abre
+  Sesion ||--o| Dispositivo : "recibe avisos en"
   Rutina ||--|{ DiaRutina : tiene
   DiaRutina ||--o{ EjercicioRutina : planea
   Ejercicio ||--o{ EjercicioRutina : "está en"
@@ -110,6 +114,29 @@ erDiagram
     texto nombre
     entero ml
   }
+  AjustesAvisos {
+    texto usuarioId PK, FK
+    booleano entreno
+    hora entrenoHora
+    booleano agua
+    hora aguaDesde
+    hora aguaHasta
+    entero aguaCada
+  }
+  Sesion {
+    texto id PK
+    texto userId FK
+    instante expiresAt
+  }
+  Dispositivo {
+    texto sesionId PK, FK
+    texto endpoint UK
+    texto p256dh
+    texto auth
+    texto origen
+    instante avisadoHasta
+    instante caducoEn
+  }
 ```
 
 ## Por qué cada tabla es así
@@ -171,10 +198,25 @@ erDiagram
 - Una cuenta que no los ha cambiado no tiene fila. Usa los de fábrica, que están en [`src/lib/agua.ts`](../src/lib/agua.ts).
 - Al guardar se reemplazan todos los envases a la vez, en una transacción. Nada más los señala, así que no se pierde nada.
 
+### `AjustesAvisos`
+
+- Guarda a qué horas avisarte. Son de tu cuenta, así que valen en todos tus dispositivos.
+- Como con el agua, una cuenta que no los ha cambiado no tiene fila y usa los de fábrica, que están en [`src/lib/avisos.ts`](../src/lib/avisos.ts).
+- `aguaCada` son las horas entre un aviso de agua y el siguiente, de 1 a 6.
+
+### `Dispositivo`
+
+- Es un navegador donde activaste los avisos. `endpoint` es la dirección que le dio Apple, Google, Microsoft o Mozilla, y con `p256dh` y `auth` se cifra lo que se le envía.
+- Cuelga de la sesión y no de la cuenta. Al cerrar la sesión, la base borra también esta fila: a un teléfono en el que ya no estás no le siguen llegando tus avisos.
+- `avisadoHasta` dice hasta qué instante ya se envió lo que tocaba. Con eso, un aviso no sale dos veces aunque el servidor se reinicie.
+- `caducoEn` se llena cuando el servicio responde que esa dirección ya no existe. La fila se queda para que la app, al abrirla ahí, sepa que tiene que pedir otra.
+- `origen` es la dirección de la app en ese navegador, que es la que se abre al tocar el aviso.
+
 ## Fechas y horas
 
 - `fecha`, `cubreFecha` y `vigenteDesde` son días de calendario, sin hora, calculados con `America/Bogota`.
-- `iniciadoEn`, `terminadoEn`, `confirmadaEn` y `tomadaEn` son instantes, guardados en UTC.
+- `iniciadoEn`, `terminadoEn`, `confirmadaEn`, `tomadaEn`, `avisadoHasta` y `caducoEn` son instantes, guardados en UTC.
+- `entrenoHora`, `aguaDesde` y `aguaHasta` son horas de Bogotá, sin día. Cada día se convierten en un instante.
 - El lunes a las 7:30 p. m. en Bogotá ya es martes en UTC. Por eso el día se calcula al guardar y no se deduce después de la hora en UTC.
 - Un entrenamiento pertenece al día en que lo empezaste, aunque pase de medianoche. Un vaso de agua, al día en que lo tomas.
 
@@ -267,6 +309,18 @@ Un día con entrenamiento usa la meta de entreno y uno de descanso, la otra. Un 
 
 Al confirmar una serie empiezan 2 minutos, iguales para todos los ejercicios, salvo si era la última del día o si solo corregías una. No se guarda en la base: es de este dispositivo. Se recuerda la hora en que termina y no cuánto falta, porque con el teléfono bloqueado el navegador deja de contar.
 
+### Cuándo avisar
+
+Las reglas están en [`src/lib/avisos.ts`](../src/lib/avisos.ts) y el servidor las aplica en [`src/servidor/avisos.ts`](../src/servidor/avisos.ts).
+
+- El de entrenar sale a su hora si ese día tiene plan y todavía no has confirmado ninguna serie. Dice qué toca y con qué empiezas.
+- El de agua sale mientras vayas por debajo de la meta de ese día. Dice cuánta llevas.
+- Si el servidor estaba reiniciándose, el aviso sale con hasta 30 minutos de retraso. Después ya no.
+- Si el teléfono estaba apagado, el de entrenar le llega hasta medianoche y el de agua, hasta la hora del siguiente.
+- Antes de enviarlo se anota en `avisadoHasta`, y solo si nadie lo anotó primero. Al publicar una versión hay dos servidores durante un momento, y así te llega uno y no dos.
+
+Lo que lleves sin enviar en el teléfono no cuenta: el servidor solo conoce lo que ya se guardó.
+
 ### Cambiar un ejercicio
 
 La app ofrece los de tu catálogo que trabajan el mismo músculo, si no están ya en el entrenamiento ni archivados. Primero, el que estaba planeado; luego, los que ya has hecho.
@@ -305,6 +359,9 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 | Pasas dos días sin señal | El teléfono sabe qué toca cada día. Los dos entrenamientos esperan en la cola y se guardan cuando vuelve, cada uno en su fecha. |
 | Tomas un vaso después de medianoche con la app abierta desde ayer | Cuenta para el día nuevo, que empieza en cero. |
 | Tocas dos veces un vaso y solo tomaste uno | Deshacer quita el último. Puedes seguir hasta el primero del día. |
+| Pones el aviso a una hora que hoy ya pasó | Llega desde mañana. |
+| El servidor se reinicia justo a las 7:00 | El aviso sale cuando arranca, una sola vez. |
+| Cierras la sesión en el teléfono | Ahí ya no llegan avisos. Al entrar otra vez, se activan de nuevo. |
 | Borras los datos de ejemplo | Se van los ejemplos y se queda todo lo que usaste tú. |
 
 ## Datos de ejemplo
@@ -317,9 +374,9 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 
 ## Lo que queda fuera
 
-- **Usuarios y sesiones.** Los guarda Better Auth en su propio esquema, `auth`, dentro de la misma base: `user`, `account` (la huella de la contraseña), `session` y `verification`. Las crea `scripts/migrar.ts`. En `contract.prisma` solo se nombra `user`, para poder señalarla desde `usuarioId`, y Prisma nunca la cambia.
+- **Usuarios y sesiones.** Los guarda Better Auth en su propio esquema, `auth`, dentro de la misma base: `user`, `account` (la huella de la contraseña), `session` y `verification`. Las crea `scripts/migrar.ts`. En `contract.prisma` solo se nombran `user` y `session`, para poder señalarlas, y Prisma nunca las cambia.
 - **Calentamiento, ejercicios por tiempo y libras.** Los descartaste.
-- **Avisos y peso corporal.** Llegan en versiones posteriores, cada uno con su tabla.
+- **Peso corporal.** Llega en una versión posterior, con su tabla.
 
 ## Qué se comprobó
 
@@ -333,4 +390,5 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 - Restaurar se ensayó en una copia de la base real, con el mismo comando que se usaría en ella. Después de borrar datos a propósito, la base quedó idéntica a la real en 8 segundos. La copia que el comando guarda antes de empezar también sirve para deshacerlo.
 - Borrar los datos de ejemplo se ensayó en esa misma copia, que ya tenía datos propios. No quedó ninguna fila de ejemplo y lo propio quedó idéntico.
 - La migración del agua se ensayó en otra copia de la base real. Solo crea sus tres tablas, y lo que ya había quedó idéntico. El mismo vaso enviado ocho veces a la vez quedó una, doce distintos quedaron todos, y guardar los ajustes desde tres pantallas dejó completos los de la última.
+- La migración de los avisos se ensayó en otra copia de la base real. Solo crea sus dos tablas, y lo que ya había quedó idéntico. Con tres servidores encendidos a la vez, a cada dispositivo le llegó un solo aviso. Entre un aviso y otro la base se durmió, y el siguiente salió 4 segundos después de su hora.
 - Better Auth 1.7.32 y Prisma 8 funcionan en la misma base sin tocarse, también en Neon. Al crear las tablas de acceso en la base real, las otras ocho quedaron idénticas.

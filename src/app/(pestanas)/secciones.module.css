@@ -58,6 +58,27 @@
   letter-spacing: normal;
 }
 
+/* Un título con lo suyo debajo */
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bloque h2 {
+  font: var(--letra-fuerte);
+  letter-spacing: normal;
+}
+
+.bloque h2:focus {
+  outline: none;
+}
+
+.bloque :global(.boton) {
+  gap: 8px;
+  min-height: 48px;
+}
+
 .lista {
   padding: 0 16px;
   border-radius: var(--radio);

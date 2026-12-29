@@ -1,0 +1,252 @@
+[
+  {
+    "id": "table.ajustes_avisos",
+    "label": "Create table \"ajustes_avisos\"",
+    "summary": "Creates table \"ajustes_avisos\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ajustes_avisos"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ajustes_avisos\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ajustes_avisos\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ajustes_avisos\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ajustes_avisos\"",
+        "sql": "CREATE TABLE \"public\".\"ajustes_avisos\" (\n  \"agua\" bool NOT NULL,\n  \"aguaCada\" int4 NOT NULL,\n  \"aguaDesde\" time(0) NOT NULL,\n  \"aguaHasta\" time(0) NOT NULL,\n  \"entreno\" bool NOT NULL,\n  \"entrenoHora\" time(0) NOT NULL,\n  \"usuarioId\" text NOT NULL,\n  PRIMARY KEY (\"usuarioId\"),\n  CONSTRAINT \"ajustes_avisos_agua_en_orden_070e6a02\" CHECK (\"aguaDesde\" <= \"aguaHasta\"),\n  CONSTRAINT \"ajustes_avisos_cada_valido_b770f4c6\" CHECK (\"aguaCada\" BETWEEN 1 AND 6)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ajustes_avisos\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ajustes_avisos\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ajustes_avisos\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.dispositivo",
+    "label": "Create table \"dispositivo\"",
+    "summary": "Creates table \"dispositivo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "dispositivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"dispositivo\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dispositivo\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"dispositivo\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"dispositivo\"",
+        "sql": "CREATE TABLE \"public\".\"dispositivo\" (\n  \"auth\" text NOT NULL,\n  \"avisadoHasta\" timestamptz(3) NOT NULL,\n  \"caducoEn\" timestamptz(3),\n  \"endpoint\" text NOT NULL,\n  \"origen\" text NOT NULL,\n  \"p256dh\" text NOT NULL,\n  \"sesionId\" text NOT NULL,\n  PRIMARY KEY (\"sesionId\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"dispositivo\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"dispositivo\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"dispositivo\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.dispositivo.dispositivo_endpoint_key",
+    "label": "Add unique constraint on \"dispositivo\" (endpoint)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "dispositivo_endpoint_key",
+        "table": "dispositivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"dispositivo_endpoint_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dispositivo_endpoint_key",
+          "public",
+          "\"public\".\"dispositivo\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"dispositivo_endpoint_key\" on \"dispositivo\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"dispositivo_endpoint_key\"",
+        "sql": "ALTER TABLE \"public\".\"dispositivo\" ADD CONSTRAINT \"dispositivo_endpoint_key\" UNIQUE (\"endpoint\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"dispositivo_endpoint_key\" exists on (endpoint)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "dispositivo_endpoint_key",
+          "public",
+          "\"public\".\"dispositivo\"",
+          "u",
+          "[\"endpoint\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ajustes_avisos.ajustes_avisos_usuarioId_fkey",
+    "label": "Add foreign key \"ajustes_avisos_usuarioId_fkey\" on \"ajustes_avisos\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ajustes_avisos_usuarioId_fkey",
+        "table": "ajustes_avisos"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ajustes_avisos_usuarioId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ajustes_avisos_usuarioId_fkey",
+          "public",
+          "\"public\".\"ajustes_avisos\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ajustes_avisos_usuarioId_fkey\" on \"ajustes_avisos\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ajustes_avisos_usuarioId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ajustes_avisos\"\nADD CONSTRAINT \"ajustes_avisos_usuarioId_fkey\"\nFOREIGN KEY (\"usuarioId\")\nREFERENCES \"auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ajustes_avisos_usuarioId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ajustes_avisos_usuarioId_fkey",
+          "public",
+          "\"public\".\"ajustes_avisos\"",
+          "f",
+          "[\"usuarioId\"]",
+          "\"auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.dispositivo.dispositivo_sesionId_fkey",
+    "label": "Add foreign key \"dispositivo_sesionId_fkey\" on \"dispositivo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "dispositivo_sesionId_fkey",
+        "table": "dispositivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"dispositivo_sesionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dispositivo_sesionId_fkey",
+          "public",
+          "\"public\".\"dispositivo\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"dispositivo_sesionId_fkey\" on \"dispositivo\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"dispositivo_sesionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"dispositivo\"\nADD CONSTRAINT \"dispositivo_sesionId_fkey\"\nFOREIGN KEY (\"sesionId\")\nREFERENCES \"auth\".\"session\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"dispositivo_sesionId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "dispositivo_sesionId_fkey",
+          "public",
+          "\"public\".\"dispositivo\"",
+          "f",
+          "[\"sesionId\"]",
+          "\"auth\".\"session\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

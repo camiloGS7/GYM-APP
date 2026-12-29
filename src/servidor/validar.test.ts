@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { AVISOS_INICIALES } from "../lib/avisos";
 import { diaEnBogota, sumarDias } from "../lib/fechas";
 import { EJERCICIOS_POR_DIA, LARGO_NOMBRE_DIA, SEMANA_VACIA, type Dia } from "../lib/rutina";
-import { Borradores, CambioDelDia, DatosDeEjercicio, DiaPasado, Fecha, Id, MotivoGuardado } from "./validar";
+import {
+  Borradores,
+  CambioDelDia,
+  DatosDeAvisos,
+  DatosDeEjercicio,
+  DatosDeSuscripcion,
+  DiaPasado,
+  EndpointActual,
+  Fecha,
+  Id,
+  MotivoGuardado,
+} from "./validar";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const prensa = { ejercicioId: uuid(1), series: 3, repsMin: 8, repsMax: 12 };
@@ -210,5 +222,60 @@ describe("lo que llega del Historial", () => {
     expect(valeMotivo({ motivo: "pereza" })).toBe(false);
     expect(valeMotivo({ detalle: "x".repeat(201) })).toBe(false);
     expect(valeMotivo({ fecha: sumarDias(ayer, 2) })).toBe(false);
+  });
+});
+
+describe("los avisos", () => {
+  const vale = (cambio: object) => DatosDeAvisos.safeParse({ ...AVISOS_INICIALES, ...cambio }).success;
+
+  it("acepta horas de verdad y en orden", () => {
+    expect(vale({})).toBe(true);
+    expect(vale({ aguaDesde: "00:00", aguaHasta: "23:59", aguaCada: 6 })).toBe(true);
+    expect(vale({ aguaDesde: "10:00", aguaHasta: "10:00" })).toBe(true);
+    expect(vale({ aguaDesde: "20:00", aguaHasta: "09:00" })).toBe(false);
+    for (const entrenoHora of ["24:00", "7:00", "07:60", "07:00:00", "", null]) {
+      expect(vale({ entrenoHora })).toBe(false);
+    }
+    for (const aguaCada of [0, 7, 1.5]) expect(vale({ aguaCada })).toBe(false);
+  });
+
+  const texto = (bytes: number) => Buffer.alloc(bytes, 7).toString("base64url");
+  const dispositivo = {
+    endpoint: "https://web.push.apple.com/QHsk-3",
+    p256dh: texto(65),
+    auth: texto(16),
+    origen: "https://gym.example",
+  };
+  const sirve = (cambio: object) => DatosDeSuscripcion.safeParse({ ...dispositivo, ...cambio }).success;
+
+  it("solo le escribe a los servicios de los navegadores", () => {
+    const buenas = [
+      "https://web.push.apple.com/QHsk-3",
+      "https://fcm.googleapis.com/fcm/send/abc:DEF",
+      "https://updates.push.services.mozilla.com/wpush/v2/abc",
+      "https://wns2-bn3p.notify.windows.com/w/?token=abc",
+    ];
+    for (const endpoint of buenas) expect(sirve({ endpoint })).toBe(true);
+    const malas = [
+      "http://web.push.apple.com/QHsk-3",
+      "https://web.push.apple.com.malo.example/QHsk-3",
+      "https://malopush.apple.com/QHsk-3",
+      "https://storage.googleapis.com/abc",
+      "https://169.254.169.254/latest",
+      "https://localhost/abc",
+      "no es una dirección",
+    ];
+    for (const endpoint of malas) expect(sirve({ endpoint })).toBe(false);
+    expect(EndpointActual.safeParse({ endpoint: null }).success).toBe(true);
+    expect(EndpointActual.safeParse({ endpoint: malas[0] }).success).toBe(false);
+  });
+
+  it("rechaza claves de otro tamaño y un origen que no lo es", () => {
+    expect(sirve({ p256dh: texto(64) })).toBe(false);
+    expect(sirve({ auth: "%%%" })).toBe(false);
+    expect(sirve({ origen: "http://localhost:3001" })).toBe(true);
+    for (const origen of ["https://gym.example/", "https://gym.example/ajustes", "javascript:alert(1)", "null"]) {
+      expect(sirve({ origen })).toBe(false);
+    }
   });
 });

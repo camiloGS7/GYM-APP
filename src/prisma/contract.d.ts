@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'d9cbab39767cafd25afd9eb9be0470fbc89dc4751c17336d5886799e9c9869e4'>;
+  StorageHashBase<'a321270e8afc631ee8c4fd3530dfbd704256cdbe04ac0a4c871b883e8e0a7a07'>;
 export type ExecutionHash =
   ExecutionHashBase<'bc80f39d09544b87861c0b93c7a980c7635e3d4f7351dd62553a0bc52dd08fef'>;
 export type ProfileHash =
@@ -400,6 +400,12 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type auth_Sesion = {
+    expiresAt: FieldOutputTypes['auth']['Sesion']['expiresAt'];
+    id: FieldOutputTypes['auth']['Sesion']['id'];
+    userId: FieldOutputTypes['auth']['Sesion']['userId'];
+    readonly [RelationKeys]?: never;
+  };
   export type auth_Usuario = {
     id: FieldOutputTypes['auth']['Usuario']['id'];
     readonly [RelationKeys]?: never;
@@ -412,6 +418,17 @@ export namespace Models {
     usuario: auth_Usuario;
     readonly [RelationKeys]?: 'envases' | 'usuario';
   };
+  export type public_AjustesAvisos = {
+    agua: FieldOutputTypes['public']['AjustesAvisos']['agua'];
+    aguaCada: FieldOutputTypes['public']['AjustesAvisos']['aguaCada'];
+    aguaDesde: FieldOutputTypes['public']['AjustesAvisos']['aguaDesde'];
+    aguaHasta: FieldOutputTypes['public']['AjustesAvisos']['aguaHasta'];
+    entreno: FieldOutputTypes['public']['AjustesAvisos']['entreno'];
+    entrenoHora: FieldOutputTypes['public']['AjustesAvisos']['entrenoHora'];
+    usuarioId: FieldOutputTypes['public']['AjustesAvisos']['usuarioId'];
+    usuario: auth_Usuario;
+    readonly [RelationKeys]?: 'usuario';
+  };
   export type public_DiaRutina = {
     diaSemana: FieldOutputTypes['public']['DiaRutina']['diaSemana'];
     esDescanso: FieldOutputTypes['public']['DiaRutina']['esDescanso'];
@@ -421,6 +438,17 @@ export namespace Models {
     ejercicios: public_EjercicioRutina[];
     rutina: public_Rutina;
     readonly [RelationKeys]?: 'ejercicios' | 'rutina';
+  };
+  export type public_Dispositivo = {
+    auth: FieldOutputTypes['public']['Dispositivo']['auth'];
+    avisadoHasta: FieldOutputTypes['public']['Dispositivo']['avisadoHasta'];
+    caducoEn: FieldOutputTypes['public']['Dispositivo']['caducoEn'];
+    endpoint: FieldOutputTypes['public']['Dispositivo']['endpoint'];
+    origen: FieldOutputTypes['public']['Dispositivo']['origen'];
+    p256dh: FieldOutputTypes['public']['Dispositivo']['p256dh'];
+    sesionId: FieldOutputTypes['public']['Dispositivo']['sesionId'];
+    sesion: auth_Sesion;
+    readonly [RelationKeys]?: 'sesion';
   };
   export type public_Ejercicio = {
     archivadoEn: FieldOutputTypes['public']['Ejercicio']['archivadoEn'];
@@ -533,11 +561,14 @@ export namespace Models {
 
 export declare const models: {
   auth: {
+    Sesion: Models.auth_Sesion;
     Usuario: Models.auth_Usuario;
   };
   public: {
     AjustesAgua: Models.public_AjustesAgua;
+    AjustesAvisos: Models.public_AjustesAvisos;
     DiaRutina: Models.public_DiaRutina;
+    Dispositivo: Models.public_Dispositivo;
     Ejercicio: Models.public_Ejercicio;
     EjercicioEntrenamiento: Models.public_EjercicioEntrenamiento;
     EjercicioRutina: Models.public_EjercicioRutina;
@@ -568,6 +599,32 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly session: {
+              columns: {
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly user: {
               columns: {
                 readonly id: {
@@ -619,6 +676,72 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'ajustes_agua';
+                    readonly columns: readonly ['usuarioId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ajustes_avisos: {
+              columns: {
+                readonly agua: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly aguaCada: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly aguaDesde: {
+                  readonly dataType: 'pg/time';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 0 };
+                  readonly many: false;
+                };
+                readonly aguaHasta: {
+                  readonly dataType: 'pg/time';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 0 };
+                  readonly many: false;
+                };
+                readonly entreno: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly entrenoHora: {
+                  readonly dataType: 'pg/time';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 0 };
+                  readonly many: false;
+                };
+                readonly usuarioId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['usuarioId'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ajustes_avisos';
                     readonly columns: readonly ['usuarioId'];
                   };
                   readonly target: {
@@ -686,6 +809,71 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'rutina';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly dispositivo: {
+              columns: {
+                readonly auth: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly avisadoHasta: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly caducoEn: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly endpoint: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly origen: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly p256dh: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly sesionId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['sesionId'] };
+              uniques: readonly [{ readonly columns: readonly ['endpoint'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'dispositivo';
+                    readonly columns: readonly ['sesionId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'session';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -1467,9 +1655,17 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'AjustesAgua';
     };
+    readonly ajustes_avisos: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AjustesAvisos';
+    };
     readonly dia_rutina: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'DiaRutina';
+    };
+    readonly dispositivo: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Dispositivo';
     };
     readonly ejercicio: { readonly namespace: 'public' & NamespaceId; readonly model: 'Ejercicio' };
     readonly ejercicio_entrenamiento: {
@@ -1491,6 +1687,7 @@ type ContractBase = Omit<
     };
     readonly rutina: { readonly namespace: 'public' & NamespaceId; readonly model: 'Rutina' };
     readonly serie: { readonly namespace: 'public' & NamespaceId; readonly model: 'Serie' };
+    readonly session: { readonly namespace: 'auth' & NamespaceId; readonly model: 'Sesion' };
     readonly toma: { readonly namespace: 'public' & NamespaceId; readonly model: 'Toma' };
     readonly user: { readonly namespace: 'auth' & NamespaceId; readonly model: 'Usuario' };
   };
@@ -1498,6 +1695,35 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly auth: {
         readonly models: {
+          readonly Sesion: {
+            readonly fields: {
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'session';
+              readonly namespaceId: 'auth';
+              readonly fields: {
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
           readonly Usuario: {
             readonly fields: {
               readonly id: {
@@ -1566,6 +1792,77 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly AjustesAvisos: {
+            readonly fields: {
+              readonly agua: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly aguaCada: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly aguaDesde: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly typeParams: { readonly precision: 0 };
+                };
+              };
+              readonly aguaHasta: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly typeParams: { readonly precision: 0 };
+                };
+              };
+              readonly entreno: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly entrenoHora: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly typeParams: { readonly precision: 0 };
+                };
+              };
+              readonly usuarioId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly usuario: {
+                readonly to: {
+                  readonly namespace: 'auth' & NamespaceId;
+                  readonly model: 'Usuario';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['usuarioId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ajustes_avisos';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly agua: { readonly column: 'agua' };
+                readonly aguaCada: { readonly column: 'aguaCada' };
+                readonly aguaDesde: { readonly column: 'aguaDesde' };
+                readonly aguaHasta: { readonly column: 'aguaHasta' };
+                readonly entreno: { readonly column: 'entreno' };
+                readonly entrenoHora: { readonly column: 'entrenoHora' };
+                readonly usuarioId: { readonly column: 'usuarioId' };
+              };
+            };
+          };
           readonly DiaRutina: {
             readonly fields: {
               readonly diaSemana: {
@@ -1623,6 +1920,70 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly nombre: { readonly column: 'nombre' };
                 readonly rutinaId: { readonly column: 'rutinaId' };
+              };
+            };
+          };
+          readonly Dispositivo: {
+            readonly fields: {
+              readonly auth: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly avisadoHasta: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly caducoEn: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly endpoint: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly origen: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly p256dh: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sesionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly sesion: {
+                readonly to: { readonly namespace: 'auth' & NamespaceId; readonly model: 'Sesion' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['sesionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'dispositivo';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly auth: { readonly column: 'auth' };
+                readonly avisadoHasta: { readonly column: 'avisadoHasta' };
+                readonly caducoEn: { readonly column: 'caducoEn' };
+                readonly endpoint: { readonly column: 'endpoint' };
+                readonly origen: { readonly column: 'origen' };
+                readonly p256dh: { readonly column: 'p256dh' };
+                readonly sesionId: { readonly column: 'sesionId' };
               };
             };
           };

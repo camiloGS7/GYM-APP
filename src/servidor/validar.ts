@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LARGO_ENVASE, LIMITES_AGUA, MAXIMO_ENVASES } from "../lib/agua";
+import { LIMITES_CADA } from "../lib/avisos";
 import { LARGO_NOMBRE, LARGO_NOTA, limpiar, LISTA_GRUPOS, SALTOS_KG } from "../lib/ejercicios";
 import { LIMITES_SERIE } from "../lib/entrenamiento";
 import { diaEnBogota, lunesDe } from "../lib/fechas";
@@ -134,6 +135,37 @@ export const DatosDeAgua = z.strictObject({
     .min(1)
     .max(MAXIMO_ENVASES),
 });
+
+const Hora = z.iso.time({ precision: -1 }); // "07:00", sin segundos
+
+export const DatosDeAvisos = z
+  .strictObject({
+    entreno: z.boolean(),
+    entrenoHora: Hora,
+    agua: z.boolean(),
+    aguaDesde: Hora,
+    aguaHasta: Hora,
+    aguaCada: entre(LIMITES_CADA),
+  })
+  .refine(({ aguaDesde, aguaHasta }) => aguaDesde <= aguaHasta);
+
+// El servidor le escribe a la dirección que le den, así que solo valen las de Safari, Chrome, Firefox y Edge. Si
+// aceptara cualquiera, serviría para hacerlo llamar a donde no debe.
+const SERVICIOS = /(^|\.)(push\.apple|fcm\.googleapis|jmt17\.google|push\.services\.mozilla|notify\.windows)\.com$/;
+const Endpoint = z.url({ protocol: /^https$/, hostname: SERVICIOS }).max(2_000);
+
+const clave = (bytes: number) => {
+  return z.base64url().refine((texto) => Buffer.from(texto, "base64url").length === bytes);
+};
+
+export const DatosDeSuscripcion = z.strictObject({
+  endpoint: Endpoint,
+  p256dh: clave(65),
+  auth: clave(16),
+  origen: z.string().refine((valor) => /^https?:/.test(valor) && URL.parse(valor)?.origin === valor),
+});
+
+export const EndpointActual = z.strictObject({ endpoint: Endpoint.nullable() }); // null: el navegador no tiene
 
 export const Fecha = z.iso.date();
 

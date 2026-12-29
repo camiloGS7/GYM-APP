@@ -9,7 +9,7 @@ import { useVolver } from "./volver";
 
 type Fallo = { texto: string; recargar?: boolean };
 
-const NO_SE_PUDO = { texto: "No se pudo guardar. Inténtalo otra vez en un momento: tus cambios siguen aquí." };
+const NO_SE_PUDO = "No se pudo guardar. Inténtalo otra vez en un momento: tus cambios siguen aquí.";
 const SIN_CONEXION = { texto: "Se guardará cuando vuelva la conexión. No cierres la app." };
 const VERSION_VIEJA = {
   texto: "La app se actualizó mientras editabas. Recárgala y repite estos cambios para guardarlos.",
@@ -23,7 +23,7 @@ type Resultado = {
 };
 
 // Guarda algo en el servidor sin bloquear la pantalla: mientras tanto puedes irte a otra.
-export function useGuardar() {
+export function useGuardar(noSePudo = NO_SE_PUDO) {
   const [pendiente, setPendiente] = useState(false);
   const [, empezar] = useTransition();
   const [fallo, setFallo] = useState<Fallo | null>(null);
@@ -53,7 +53,7 @@ export function useGuardar() {
     } catch (error) {
       terminar = () => {
         unstable_rethrow(error); // la sesión ya no estaba, y Next.js te está llevando a Entrar
-        setFallo(unstable_isUnrecognizedActionError(error) ? VERSION_VIEJA : NO_SE_PUDO);
+        setFallo(unstable_isUnrecognizedActionError(error) ? VERSION_VIEJA : { texto: noSePudo });
       };
     }
     // Con una sola transición, todo aparece a la vez: cuando ya llegaron los datos nuevos. Volver antes

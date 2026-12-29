@@ -32,14 +32,24 @@ enum Motivo {
 
 // ---------- Cuentas ----------
 
-// Seis modelos dicen de quién son con usuarioId: Ejercicio, Rutina, Entrenamiento, MotivoFalta, Toma y
-// AjustesAgua. Los demás cuelgan de ellos. La tabla de cuentas la crea y la cuida Better Auth; aquí solo
-// se nombra para poder señalarla, y Prisma nunca la toca.
+// Siete modelos dicen de quién son con usuarioId: Ejercicio, Rutina, Entrenamiento, MotivoFalta, Toma,
+// AjustesAgua y AjustesAvisos. Los demás cuelgan de ellos, menos Dispositivo, que cuelga de una sesión. Las
+// tablas de cuentas y sesiones las crea y las cuida Better Auth; aquí solo se nombran para poder señalarlas,
+// y Prisma nunca las toca.
 namespace auth {
   model Usuario {
     id String @id
 
     @@map("user")
+    @@control(external)
+  }
+
+  model Sesion {
+    id        String   @id
+    userId    String
+    expiresAt TimestamptzJsDate
+
+    @@map("session")
     @@control(external)
   }
 }
@@ -238,4 +248,38 @@ model Envase {
   @@unique([usuarioId, orden])
   @@check(expression: sql`ml BETWEEN 1 AND 5000`, name: "envase_ml_validos")
   @@map("envase")
+}
+
+// ---------- Avisos ----------
+
+// Cuándo avisarte, en hora de Bogotá. Quien no lo ha cambiado no tiene fila: usa lo de src/lib/avisos.ts.
+model AjustesAvisos {
+  usuarioId   String  @id
+  entreno     Boolean
+  entrenoHora Time(precision: 0)
+  agua        Boolean
+  aguaDesde   Time(precision: 0)
+  aguaHasta   Time(precision: 0)
+  aguaCada    Int                // horas entre un aviso y el siguiente
+
+  usuario auth.Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@check(expression: sql`"aguaDesde" <= "aguaHasta"`, name: "ajustes_avisos_agua_en_orden")
+  @@check(expression: sql`"aguaCada" BETWEEN 1 AND 6`, name: "ajustes_avisos_cada_valido")
+  @@map("ajustes_avisos")
+}
+
+// Un navegador donde activaste los avisos. Al cerrar su sesión, la base borra también esta fila.
+model Dispositivo {
+  sesionId     String    @id
+  endpoint     String    @unique // la dirección que le dio Apple, Google o Microsoft
+  p256dh       String            // con esta y la siguiente se cifra el aviso: solo lo lee ese navegador
+  auth         String
+  origen       String            // la dirección de la app que se abre al tocarlo
+  avisadoHasta DateTime          // lo que tocaba hasta este instante ya se envió
+  caducoEn     DateTime?         // cuándo dejó de servir su dirección
+
+  sesion auth.Sesion @relation(fields: [sesionId], references: [id], onDelete: Cascade)
+
+  @@map("dispositivo")
 }

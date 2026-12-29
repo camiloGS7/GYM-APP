@@ -8,8 +8,16 @@
       "model": "AjustesAgua",
       "namespace": "public"
     },
+    "ajustes_avisos": {
+      "model": "AjustesAvisos",
+      "namespace": "public"
+    },
     "dia_rutina": {
       "model": "DiaRutina",
+      "namespace": "public"
+    },
+    "dispositivo": {
+      "model": "Dispositivo",
       "namespace": "public"
     },
     "ejercicio": {
@@ -44,6 +52,10 @@
       "model": "Serie",
       "namespace": "public"
     },
+    "session": {
+      "model": "Sesion",
+      "namespace": "auth"
+    },
     "toma": {
       "model": "Toma",
       "namespace": "public"
@@ -57,6 +69,47 @@
     "namespaces": {
       "auth": {
         "models": {
+          "Sesion": {
+            "fields": {
+              "expiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "auth",
+              "table": "session"
+            }
+          },
           "Usuario": {
             "fields": {
               "id": {
@@ -235,6 +288,113 @@
               "table": "ajustes_agua"
             }
           },
+          "AjustesAvisos": {
+            "fields": {
+              "agua": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "aguaCada": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "aguaDesde": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/time-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 0
+                  }
+                }
+              },
+              "aguaHasta": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/time-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 0
+                  }
+                }
+              },
+              "entreno": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "entrenoHora": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/time-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 0
+                  }
+                }
+              },
+              "usuarioId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "usuario": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "usuarioId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "auth"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "agua": {
+                  "column": "agua"
+                },
+                "aguaCada": {
+                  "column": "aguaCada"
+                },
+                "aguaDesde": {
+                  "column": "aguaDesde"
+                },
+                "aguaHasta": {
+                  "column": "aguaHasta"
+                },
+                "entreno": {
+                  "column": "entreno"
+                },
+                "entrenoHora": {
+                  "column": "entrenoHora"
+                },
+                "usuarioId": {
+                  "column": "usuarioId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ajustes_avisos"
+            }
+          },
           "DiaRutina": {
             "fields": {
               "diaSemana": {
@@ -326,6 +486,110 @@
               },
               "namespaceId": "public",
               "table": "dia_rutina"
+            }
+          },
+          "Dispositivo": {
+            "fields": {
+              "auth": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "avisadoHasta": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "caducoEn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "endpoint": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "origen": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "p256dh": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sesionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "sesion": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "sesionId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Sesion",
+                  "namespace": "auth"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "auth": {
+                  "column": "auth"
+                },
+                "avisadoHasta": {
+                  "column": "avisadoHasta"
+                },
+                "caducoEn": {
+                  "column": "caducoEn"
+                },
+                "endpoint": {
+                  "column": "endpoint"
+                },
+                "origen": {
+                  "column": "origen"
+                },
+                "p256dh": {
+                  "column": "p256dh"
+                },
+                "sesionId": {
+                  "column": "sesionId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "dispositivo"
             }
           },
           "Ejercicio": {
@@ -1391,6 +1655,34 @@
       "auth": {
         "entries": {
           "table": {
+            "session": {
+              "columns": {
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "control": "external",
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "user": {
               "columns": {
                 "id": {
@@ -1454,6 +1746,95 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "ajustes_agua"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "usuarioId"
+                ]
+              },
+              "uniques": []
+            },
+            "ajustes_avisos": {
+              "checks": [
+                {
+                  "expression": "\"aguaDesde\" <= \"aguaHasta\"",
+                  "name": "ajustes_avisos_agua_en_orden_070e6a02",
+                  "prefix": "ajustes_avisos_agua_en_orden"
+                },
+                {
+                  "expression": "\"aguaCada\" BETWEEN 1 AND 6",
+                  "name": "ajustes_avisos_cada_valido_b770f4c6",
+                  "prefix": "ajustes_avisos_cada_valido"
+                }
+              ],
+              "columns": {
+                "agua": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "nullable": false
+                },
+                "aguaCada": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "aguaDesde": {
+                  "codecId": "pg/time-string@1",
+                  "dataType": "pg/time",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 0
+                  }
+                },
+                "aguaHasta": {
+                  "codecId": "pg/time-string@1",
+                  "dataType": "pg/time",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 0
+                  }
+                },
+                "entreno": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "nullable": false
+                },
+                "entrenoHora": {
+                  "codecId": "pg/time-string@1",
+                  "dataType": "pg/time",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 0
+                  }
+                },
+                "usuarioId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "primaryKey": true
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "usuarioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ajustes_avisos"
                   },
                   "target": {
                     "columns": [
@@ -1553,6 +1934,86 @@
                   "columns": [
                     "rutinaId",
                     "diaSemana"
+                  ]
+                }
+              ]
+            },
+            "dispositivo": {
+              "columns": {
+                "auth": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "avisadoHasta": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "caducoEn": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "endpoint": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "origen": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "p256dh": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "sesionId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "primaryKey": true
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "sesionId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "dispositivo"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "session"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "sesionId"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "endpoint"
                   ]
                 }
               ]
@@ -2594,7 +3055,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d9cbab39767cafd25afd9eb9be0470fbc89dc4751c17336d5886799e9c9869e4"
+    "storageHash": "a321270e8afc631ee8c4fd3530dfbd704256cdbe04ac0a4c871b883e8e0a7a07"
   },
   "execution": {
     "executionHash": "bc80f39d09544b87861c0b93c7a980c7635e3d4f7351dd62553a0bc52dd08fef",

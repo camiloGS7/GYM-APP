@@ -1,16 +1,17 @@
 "use client";
 
-import { Suspense, type ReactNode } from "react";
+import { Suspense, use, type ReactNode } from "react";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { Icono, type NombreIcono } from "@/componentes/icono";
-import { escribirNumero, plural } from "@/lib/formato";
+import { escribirHora, escribirNumero, plural } from "@/lib/formato";
 import { MarcoSecciones } from "../marco-secciones";
 import estilos from "../secciones.module.css";
 import { CerrarSesion } from "./cerrar-sesion";
-import { useAjustes, type Ajustes } from "./datos";
+import { useAjustes } from "./datos";
 
-type Seccion = { nombre: string; titulo: string; icono: NombreIcono; contar: (ajustes: Ajustes) => string };
+// "Cuenta" es lo que se lee a la derecha, un adelanto de lo que hay dentro.
+type Seccion = { nombre: string; titulo: string; icono: NombreIcono; Cuenta: () => string };
 
 const GRUPOS: { titulo: string; secciones: Seccion[] }[] = [
   {
@@ -20,13 +21,13 @@ const GRUPOS: { titulo: string; secciones: Seccion[] }[] = [
         nombre: "rutina",
         titulo: "Rutina semanal",
         icono: "calendario",
-        contar: ({ semana }) => plural(semana.filter(({ esDescanso }) => !esDescanso).length, "día"),
+        Cuenta: () => plural(useAjustes().semana.filter(({ esDescanso }) => !esDescanso).length, "día"),
       },
       {
         nombre: "ejercicios",
         titulo: "Ejercicios",
         icono: "pesa",
-        contar: ({ catalogo }) => `${catalogo.filter(({ archivado }) => !archivado).length}`,
+        Cuenta: () => `${useAjustes().catalogo.filter(({ archivado }) => !archivado).length}`,
       },
     ],
   },
@@ -37,7 +38,18 @@ const GRUPOS: { titulo: string; secciones: Seccion[] }[] = [
         nombre: "agua",
         titulo: "Agua",
         icono: "gota",
-        contar: ({ agua }) => `${escribirNumero(agua.metaEntreno)} ml`,
+        Cuenta: () => `${escribirNumero(useAjustes().agua.metaEntreno)} ml`,
+      },
+      {
+        nombre: "avisos",
+        titulo: "Avisos",
+        icono: "campana",
+        Cuenta() {
+          const { activo, ajustes } = use(useAjustes().avisos);
+          if (!activo) return "Sin activar"; // en este dispositivo
+          if (ajustes.entreno) return escribirHora(ajustes.entrenoHora);
+          return ajustes.agua ? "Solo agua" : "Apagados";
+        },
       },
     ],
   },
@@ -56,7 +68,7 @@ export function Marco({ esDesarrollo, children }: { esDesarrollo: boolean; child
           <div key={grupo.titulo}>
             <h2 className={estilos.grupo}>{grupo.titulo}</h2>
             <ul className={estilos.lista}>
-              {grupo.secciones.map(({ nombre, titulo, icono, contar }) => (
+              {grupo.secciones.map(({ nombre, titulo, icono, Cuenta }) => (
                 <li key={nombre}>
                   <Link
                     href={`/ajustes/${nombre}`}
@@ -67,7 +79,9 @@ export function Marco({ esDesarrollo, children }: { esDesarrollo: boolean; child
                     <Icono nombre={icono} />
                     <span className={estilos.textos}>{titulo}</span>
                     <Suspense>
-                      <Cuenta contar={contar} />
+                      <span className={estilos.cuenta}>
+                        <Cuenta />
+                      </span>
                     </Suspense>
                     <Icono nombre="derecha" lado={20} />
                   </Link>
@@ -85,8 +99,4 @@ export function Marco({ esDesarrollo, children }: { esDesarrollo: boolean; child
   );
 
   return <MarcoSecciones menu={menu}>{children}</MarcoSecciones>;
-}
-
-function Cuenta({ contar }: Pick<Seccion, "contar">) {
-  return <span className={estilos.cuenta}>{contar(useAjustes())}</span>;
 }

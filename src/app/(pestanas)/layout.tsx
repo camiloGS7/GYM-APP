@@ -6,6 +6,7 @@ import { OlvidarAviso } from "./aviso-guardado";
 import { Cuenta } from "./cuenta";
 import estilos from "./layout.module.css";
 import { ProveedorMemoria } from "./memoria";
+import { RenovarAvisos } from "./renovar-avisos";
 
 // Marco de las pantallas con pestañas. Al cambiar de una a otra solo se reemplaza "children":
 // la barra sigue montada y por eso su indicador puede deslizarse.
@@ -21,6 +22,7 @@ export default function LayoutPestanas({ children }: LayoutProps<"/">) {
         <Navegacion />
       </div>
       <InstalarSinConexion />
+      <RenovarAvisos />
     </ProveedorMemoria>
   );
 }

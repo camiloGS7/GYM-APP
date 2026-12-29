@@ -94,7 +94,7 @@ export function PantallaAgua() {
       </header>
       <AvisoGuardado />
 
-      <div className={estilos.grupo}>
+      <div className={secciones.bloque}>
         <h2>Meta diaria</h2>
         <div className={secciones.lista}>
           <Contador
@@ -120,7 +120,7 @@ export function PantallaAgua() {
         </p>
       </div>
 
-      <div className={estilos.grupo}>
+      <div className={secciones.bloque}>
         <h2 ref={titulo} tabIndex={-1}>
           Envases
         </h2>

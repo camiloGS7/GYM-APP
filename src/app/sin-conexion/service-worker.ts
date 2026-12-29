@@ -1,8 +1,10 @@
 /// <reference lib="webworker" />
 
-// Un service worker corre en el navegador, aparte de la página, y por él pasa todo lo que la app pide. Este solo hace
-// algo cuando el servidor no responde: en lugar de la página de error del navegador, abre "/sin-conexion".
-// Guarda esa pantalla y sus archivos, que son iguales para todos. Nada tuyo: eso lo copia la app, no él.
+// Un service worker corre en el navegador, aparte de la página: por él pasa todo lo que la app pide, y puede trabajar
+// con la app cerrada. Este hace dos cosas:
+// - Cuando el servidor no responde, abre "/sin-conexion" en lugar de la página de error del navegador. Guarda esa
+//   pantalla y sus archivos, que son iguales para todos. Nada tuyo: eso lo copia la app, no él.
+// - Cuando llega un aviso, lo muestra.
 
 declare const self: ServiceWorkerGlobalScope;
 export {}; // con esto, "self" es el de este archivo y no el de las páginas
@@ -32,6 +34,23 @@ self.addEventListener("fetch", (evento) => {
   if (mode === "navigate" && pathname !== "/salud") evento.respondWith(abrir(evento));
   if (pathname.startsWith("/_next/static/")) evento.respondWith(leerArchivo(evento.request));
 });
+
+// En el iPhone el sistema muestra los avisos sin despertar a este programa. Los demás navegadores se los entregan a él.
+self.addEventListener("push", (evento) => {
+  const { title, ...opciones } = evento.data!.json().notification;
+  evento.waitUntil(self.registration.showNotification(title, { ...opciones, icon: "/icono-192.png" }));
+});
+
+self.addEventListener("notificationclick", (evento) => {
+  evento.notification.close();
+  evento.waitUntil(volverALaApp());
+});
+
+// Si ya está abierta, la trae al frente como la dejaste.
+async function volverALaApp() {
+  const [abierta] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  await (abierta ? abierta.focus() : self.clients.openWindow("/"));
+}
 
 async function abrir(evento: FetchEvent): Promise<Response> {
   const red = pedir(evento);

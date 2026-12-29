@@ -6,6 +6,8 @@ Cada cuenta ve solo sus datos. En Ajustes creas tus ejercicios y armas tu rutina
 
 Entre una serie y otra cuenta el descanso. Sin señal, la app abre igual: entrenas, anotas el agua, y todo se envía cuando vuelve.
 
+También te avisa, aunque esté cerrada, el día que toca entrenar y mientras te falte agua para la meta.
+
 ## Empezar
 
 Hace falta Node 24, pnpm (`npm install -g pnpm@latest`) y una base de datos PostgreSQL 18. Esta app usa Neon.
@@ -39,6 +41,7 @@ Estos comandos usan la base de desarrollo. Con `--produccion` al final, usan la 
 
 - `src/app`: las páginas. Cada carpeta es una dirección; las que llevan paréntesis solo agrupan.
 - `src/app/api`: adonde la pantalla envía cada serie y cada vaso de agua, y de donde trae el cuaderno.
+- `src/instrumentation.ts`: lo que hace el servidor al arrancar, que es poner el reloj de los avisos.
 - `src/app/sin-conexion`: lo que se abre cuando no hay señal y el service worker que lo guarda.
 - `src/proxy.ts`: el portero. Decide qué se puede abrir sin sesión.
 - `src/app/globals.css`: colores, letra y medidas.
@@ -112,6 +115,24 @@ Al cerrar la sesión se borra de ese navegador la copia de tus datos.
 
 El service worker solo se instala en la versión construida, no con `pnpm dev`.
 
+## Los avisos
+
+Hay dos: el de entrenar, si ese día toca y todavía no has empezado, y el de agua, mientras no cumplas la meta. En Ajustes, Avisos, cambias las horas o los apagas. El permiso se da en cada dispositivo.
+
+Llegan con la app cerrada porque los entrega el servicio del navegador, que en el iPhone es el de Apple. Eso se llama Web Push:
+
+1. Al dar el permiso, el navegador le pide a su servicio una dirección. La app la guarda en la base, con las claves para cifrar lo que se le envíe.
+2. Cuando el servidor arranca, pone un reloj que lo despierta a la hora del próximo aviso (`src/servidor/reloj.ts`). Mientras tanto, la base puede dormir.
+3. A esa hora mira cómo va tu día y decide si hace falta avisarte (`src/servidor/avisos.ts`). Las reglas están en `src/lib/avisos.ts`.
+4. Cifra el aviso, lo firma y se lo entrega al servicio (`src/servidor/envio.ts`), que lo lleva a tu dispositivo. El servicio sabe a dónde va, pero no qué dice.
+5. El iPhone lo muestra por su cuenta. En los demás navegadores lo muestra el service worker.
+
+Las claves para firmar salen de `BETTER_AUTH_SECRET`, así que no hay que guardar otra.
+
+Al cerrar la sesión dejan de llegar a ese dispositivo. Cuando entres otra vez, actívalos de nuevo.
+
+En el iPhone hacen falta iOS 16.4 o posterior y la app instalada. Con `pnpm dev` no se pueden activar, porque ahí no hay service worker.
+
 ## La base de datos
 
 Hay dos, en el mismo proyecto de Neon. En la de desarrollo puedes probar lo que quieras sin tocar tus datos.
@@ -133,7 +154,7 @@ En cada base viven dos grupos de tablas. Las de los entrenamientos las maneja Pr
 ### Cambiar el modelo
 
 1. Edita `src/prisma/contract.prisma` y corre `pnpm db:generar`, que actualiza los tipos.
-2. `pnpm db:planear --name agregar-avisos` escribe la migración en `migrations`. Al final muestra el SQL: léelo.
+2. `pnpm db:planear --name agregar-peso` escribe la migración en `migrations`. Al final muestra el SQL: léelo.
 3. `pnpm db:migrar` la aplica en la base de desarrollo. Prueba ahí la app.
 4. `pnpm db:migrar --produccion` guarda una copia de la base real y la aplica en ella. Hazlo cuando nadie esté usando la app: durante unos segundos puede tardar o mostrar un error.
 
@@ -141,7 +162,7 @@ Una migración que ya se aplicó no se edita ni se borra. Para corregirla se cre
 
 ### Copias de seguridad
 
-Neon solo deja volver 6 horas atrás. `pnpm copia` guarda en `copias/` las cuentas y todos los datos de la base real.
+Neon solo deja volver 6 horas atrás. `pnpm copia` guarda en `copias/` las cuentas y todos los datos de la base real, menos las sesiones y los dispositivos que reciben avisos.
 
 Una copia tiene correos y huellas de contraseñas: no la compartas. Git ignora esa carpeta, así que las copias están solo en este computador. Guarda alguna también en otro sitio que sea tuyo.
 
@@ -150,7 +171,7 @@ Para volver a una:
 1. `pnpm copia:restaurar copias/<archivo>.json` la pone en la base de desarrollo. Abre la app en tu computador y mira que esté lo que buscas.
 2. El mismo comando con `--produccion` la pone en la real. Pide confirmarlo y antes guarda otra copia.
 
-Restaurar cambia todo lo que hay en la base por lo que hay en la copia, y después toca entrar otra vez en cada dispositivo. Una base nueva necesita primero sus tablas: `pnpm db:migrar`.
+Restaurar cambia todo lo que hay en la base por lo que hay en la copia. Después toca entrar otra vez en cada dispositivo y activar ahí los avisos. Una base nueva necesita primero sus tablas: `pnpm db:migrar`.
 
 ## Verla en el iPhone sin publicarla
 
@@ -159,7 +180,7 @@ Restaurar cambia todo lo que hay en la base por lo que hay en la copia, y despu�
 
 Así la contraseña viaja sin cifrar por esa red, porque la dirección es `http`. Hazlo solo en la de tu casa.
 
-Por `http` el iPhone tampoco deja instalar el modo sin conexión ni mantener la pantalla encendida en el descanso. Eso se prueba en la app publicada.
+Por `http` el iPhone tampoco deja instalar el modo sin conexión, recibir avisos ni mantener la pantalla encendida en el descanso. Eso se prueba en la app publicada.
 
 ## Publicar en Railway
 
@@ -170,6 +191,7 @@ Por `http` el iPhone tampoco deja instalar el modo sin conexión ni mantener la 
 3. En **Settings**:
    - Elige la región US East (Virginia), la más cercana a Bogotá y a la base.
    - Añade un healthcheck de tipo HTTP con la ruta `/salud`.
+   - Deja **Serverless** apagado, como viene. Con él, el servidor se duerme cuando nadie lo usa y los avisos no saldrían.
    - En **Networking**, pulsa **Generate Domain** para crear la dirección pública.
 
 Si falta una variable o está mal escrita, `/salud` responde con un error que dice cuál. Con el healthcheck, esa versión no se publica y el motivo queda en sus **Deploy Logs**.
@@ -183,3 +205,4 @@ Después, cada `git push` a `main` publica la versión nueva. Railway mantiene l
 3. Deja activado «Abrir como app web» y toca Agregar.
 4. Ábrela desde el icono. Es normal que pida entrar otra vez, porque la app instalada guarda su sesión aparte de Safari.
 5. Deja Hoy abierta unos segundos con señal. Desde ahí ya abre sin conexión.
+6. En Ajustes, Avisos, toca Activar avisos y permite las notificaciones.
