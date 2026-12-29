@@ -127,10 +127,11 @@ describe("el descanso entre series", () => {
 
   test("se puede alargar y acortar", () => {
     const e = reducir(pierna(), confirmar(100, 12));
-    expect(reducir(e, alargar(15, 10)).descanso).toEqual({ hasta: inicio + 105_000, total: 95_000 });
-    expect(reducir(e, alargar(-15, 10)).descanso).toEqual({ hasta: inicio + 75_000, total: DESCANSO });
+    expect(reducir(e, alargar(15, 10)).descanso).toEqual({ hasta: inicio + DESCANSO + 15_000, total: DESCANSO + 5000 });
+    expect(reducir(e, alargar(-15, 10)).descanso).toEqual({ hasta: inicio + DESCANSO - 15_000, total: DESCANSO });
     // Nunca queda en cero: así termina solo, como siempre
-    expect(reducir(e, alargar(-15, 80)).descanso).toEqual({ hasta: inicio + 81_000, total: DESCANSO });
+    const alFinal = DESCANSO / 1000 - 10;
+    expect(reducir(e, alargar(-15, alFinal)).descanso).toEqual({ hasta: inicio + DESCANSO - 9000, total: DESCANSO });
     expect(reducir(pierna(), alargar(15, 0))).toEqual(pierna());
   });
 

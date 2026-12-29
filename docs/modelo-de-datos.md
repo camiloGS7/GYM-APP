@@ -265,7 +265,7 @@ Un día con entrenamiento usa la meta de entreno y uno de descanso, la otra. Un 
 
 ### Descanso
 
-Al confirmar una serie empiezan 90 segundos, salvo si era la última del día o si solo corregías una. No se guarda en la base: es de este dispositivo. Se recuerda la hora en que termina y no cuánto falta, porque con el teléfono bloqueado el navegador deja de contar.
+Al confirmar una serie empiezan 2 minutos, iguales para todos los ejercicios, salvo si era la última del día o si solo corregías una. No se guarda en la base: es de este dispositivo. Se recuerda la hora en que termina y no cuánto falta, porque con el teléfono bloqueado el navegador deja de contar.
 
 ### Cambiar un ejercicio
 

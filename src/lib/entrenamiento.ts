@@ -51,7 +51,7 @@ export type Entrenamiento = {
 // Se guarda la hora en que termina y no cuánto falta: así sigue bien aunque bloquees el teléfono. En milisegundos.
 export type Descanso = { hasta: number; total: number };
 
-export const DESCANSO = 90_000;
+export const DESCANSO = 120_000;
 
 // Solo trae la que cambió. Null: la borraste.
 type Notas = { siempre?: string | null; hoy?: string | null };
