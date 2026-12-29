@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { empacar, type AccionCola, type Cola, type Envio } from "@/lib/cola";
+import type { Cuaderno } from "@/lib/cuaderno";
 
 const TARDA = 2_000;
 const LIMITE = 15_000;
@@ -41,11 +42,12 @@ export function useEnvios({ envios, enviando, fallo }: Cola, despachar: (accion:
 }
 
 async function guardar(envio: Envio): Promise<AccionCola> {
+  const esAgua = "agua" in envio;
   try {
-    const respuesta = await fetch("/api/entrenamiento", {
+    const respuesta = await fetch(esAgua ? "/api/agua" : "/api/entrenamiento", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(empacar(envio)),
+      body: JSON.stringify(esAgua ? envio : empacar(envio)),
       keepalive: true, // si cierras la app justo después de confirmar, termina de enviarse
       redirect: "manual",
       signal: AbortSignal.timeout(LIMITE),
@@ -58,4 +60,14 @@ async function guardar(envio: Envio): Promise<AccionCola> {
     // Sin señal, o pasó el límite
   }
   return { tipo: "fallo", fallo: "conexion" };
+}
+
+// Null si no hay señal, si la sesión se cerró o si aún no tienes rutina
+export async function pedirCuaderno(): Promise<Cuaderno | null> {
+  try {
+    const respuesta = await fetch("/api/cuaderno", { redirect: "manual", signal: AbortSignal.timeout(LIMITE) });
+    return respuesta.ok ? await respuesta.json() : null;
+  } catch {
+    return null;
+  }
 }

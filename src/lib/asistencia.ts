@@ -31,9 +31,25 @@ export type Registro = {
   cubiertos: Map<Fecha, Fecha>; // día programado → día en que se hizo
 };
 
+// Los días que entrenaste, listos para preguntar por el que cumplen
+export function registroDe(
+  { hoy, rutinas, entrenamientos }: {
+    hoy: Fecha;
+    rutinas: Rutina[];
+    entrenamientos: { fecha: Fecha; cubreFecha: Fecha }[];
+  },
+): Registro {
+  return { hoy, rutinas, cubiertos: new Map(entrenamientos.map(({ fecha, cubreFecha }) => [cubreFecha, fecha])) };
+}
+
 export function planDe<Dia extends DiaRutina>(rutinas: Rutina<Dia>[], fecha: Fecha) {
   const rutina = rutinas.findLast(({ vigenteDesde }) => vigenteDesde <= fecha);
   return rutina?.dias.find(({ diaSemana }) => diaSemana === diaDeLaSemana(fecha));
+}
+
+// Las que valen ese día o después
+export function vigentesDesde<Dia extends DiaRutina>(rutinas: Rutina<Dia>[], fecha: Fecha) {
+  return rutinas.slice(Math.max(0, rutinas.findLastIndex(({ vigenteDesde }) => vigenteDesde <= fecha)));
 }
 
 // Un día que todavía no tiene ejercicios no cuenta: no hay nada que hacer ni que faltar.

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LARGO_ENVASE, LIMITES_AGUA, MAXIMO_ENVASES } from "../lib/agua";
 import { LARGO_NOMBRE, LARGO_NOTA, limpiar, LISTA_GRUPOS, SALTOS_KG } from "../lib/ejercicios";
 import { LIMITES_SERIE } from "../lib/entrenamiento";
 import { diaEnBogota, lunesDe } from "../lib/fechas";
@@ -104,6 +105,35 @@ export const CambioDelDia = z
   .refine(({ ejercicios, cambio }) => {
     return !("ejercicioId" in cambio) || ejercicios.some(({ ejercicioId }) => ejercicioId === cambio.ejercicioId);
   });
+
+export type CambioDeAgua = z.infer<typeof CambioDeAgua>;
+export const CambioDeAgua = z
+  .strictObject({
+    usuarioId: z.string(),
+    fecha: z.iso.date(),
+    agua: z.discriminatedUnion("tipo", [
+      z.strictObject({
+        tipo: z.literal("tomar"),
+        toma: z.strictObject({ id: z.uuid(), ml: entre(LIMITES_AGUA.envase), tomadaEn: Instante }),
+      }),
+      z.strictObject({ tipo: z.literal("deshacer"), tomaId: z.uuid() }),
+    ]),
+  })
+  .refine(({ fecha }) => hastaHoy(fecha));
+
+export const DatosDeAgua = z.strictObject({
+  metaEntreno: entre(LIMITES_AGUA.meta),
+  metaDescanso: entre(LIMITES_AGUA.meta),
+  envases: z
+    .array(
+      z.strictObject({
+        nombre: z.string().transform(limpiar).pipe(z.string().min(1).max(LARGO_ENVASE)),
+        ml: entre(LIMITES_AGUA.envase),
+      }),
+    )
+    .min(1)
+    .max(MAXIMO_ENVASES),
+});
 
 export const Fecha = z.iso.date();
 

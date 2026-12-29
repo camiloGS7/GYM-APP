@@ -1,3 +1,4 @@
+import { leerAjustesDeAgua } from "@/servidor/agua";
 import { leerCatalogo } from "@/servidor/ejercicios";
 import { leerRutina } from "@/servidor/rutina";
 import { exigirSesion } from "@/servidor/sesion";
@@ -26,5 +27,6 @@ async function leerAjustes(): Promise<Ajustes> {
     sinRutina: ultima === null,
     esEjemplo: ultima?.esEjemplo ?? false,
     desdeManana: desde > hoy,
+    agua: await leerAjustesDeAgua(id),
   };
 }

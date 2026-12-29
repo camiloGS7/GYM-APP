@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'0ec5dd836d0ca75a0fc86e59629988e0ba5839aee236948c7f5ab0ed3f29be0d'>;
+  StorageHashBase<'d9cbab39767cafd25afd9eb9be0470fbc89dc4751c17336d5886799e9c9869e4'>;
 export type ExecutionHash =
-  ExecutionHashBase<'1ba7186e464e4fd8f57fdcab104b7def1de334820b0efbf746ac82028007a9bd'>;
+  ExecutionHashBase<'bc80f39d09544b87861c0b93c7a980c7635e3d4f7351dd62553a0bc52dd08fef'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -404,6 +404,14 @@ export namespace Models {
     id: FieldOutputTypes['auth']['Usuario']['id'];
     readonly [RelationKeys]?: never;
   };
+  export type public_AjustesAgua = {
+    metaDescanso: FieldOutputTypes['public']['AjustesAgua']['metaDescanso'];
+    metaEntreno: FieldOutputTypes['public']['AjustesAgua']['metaEntreno'];
+    usuarioId: FieldOutputTypes['public']['AjustesAgua']['usuarioId'];
+    envases: public_Envase[];
+    usuario: auth_Usuario;
+    readonly [RelationKeys]?: 'envases' | 'usuario';
+  };
   export type public_DiaRutina = {
     diaSemana: FieldOutputTypes['public']['DiaRutina']['diaSemana'];
     esDescanso: FieldOutputTypes['public']['DiaRutina']['esDescanso'];
@@ -473,6 +481,15 @@ export namespace Models {
     usuario: auth_Usuario;
     readonly [RelationKeys]?: 'ejercicios' | 'usuario';
   };
+  export type public_Envase = {
+    id: FieldOutputTypes['public']['Envase']['id'];
+    ml: FieldOutputTypes['public']['Envase']['ml'];
+    nombre: FieldOutputTypes['public']['Envase']['nombre'];
+    orden: FieldOutputTypes['public']['Envase']['orden'];
+    usuarioId: FieldOutputTypes['public']['Envase']['usuarioId'];
+    ajustes: public_AjustesAgua;
+    readonly [RelationKeys]?: 'ajustes';
+  };
   export type public_MotivoFalta = {
     detalle: FieldOutputTypes['public']['MotivoFalta']['detalle'];
     esEjemplo: FieldOutputTypes['public']['MotivoFalta']['esEjemplo'];
@@ -503,6 +520,15 @@ export namespace Models {
     ejercicioEntrenamiento: public_EjercicioEntrenamiento;
     readonly [RelationKeys]?: 'ejercicioEntrenamiento';
   };
+  export type public_Toma = {
+    fecha: FieldOutputTypes['public']['Toma']['fecha'];
+    id: FieldOutputTypes['public']['Toma']['id'];
+    ml: FieldOutputTypes['public']['Toma']['ml'];
+    tomadaEn: FieldOutputTypes['public']['Toma']['tomadaEn'];
+    usuarioId: FieldOutputTypes['public']['Toma']['usuarioId'];
+    usuario: auth_Usuario;
+    readonly [RelationKeys]?: 'usuario';
+  };
 }
 
 export declare const models: {
@@ -510,14 +536,17 @@ export declare const models: {
     Usuario: Models.auth_Usuario;
   };
   public: {
+    AjustesAgua: Models.public_AjustesAgua;
     DiaRutina: Models.public_DiaRutina;
     Ejercicio: Models.public_Ejercicio;
     EjercicioEntrenamiento: Models.public_EjercicioEntrenamiento;
     EjercicioRutina: Models.public_EjercicioRutina;
     Entrenamiento: Models.public_Entrenamiento;
+    Envase: Models.public_Envase;
     MotivoFalta: Models.public_MotivoFalta;
     Rutina: Models.public_Rutina;
     Serie: Models.public_Serie;
+    Toma: Models.public_Toma;
   };
 };
 
@@ -561,6 +590,45 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly ajustes_agua: {
+              columns: {
+                readonly metaDescanso: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly metaEntreno: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly usuarioId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['usuarioId'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ajustes_agua';
+                    readonly columns: readonly ['usuarioId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly dia_rutina: {
               columns: {
                 readonly diaSemana: {
@@ -1032,6 +1100,64 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly envase: {
+              columns: {
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ml: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly nombre: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly orden: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly usuarioId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['usuarioId', 'orden'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'envase_usuarioId_idx_5f01c7d6';
+                  readonly prefix: 'envase_usuarioId_idx';
+                  readonly columns: readonly ['usuarioId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'envase';
+                    readonly columns: readonly ['usuarioId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ajustes_agua';
+                    readonly columns: readonly ['usuarioId'];
+                  };
+                },
+              ];
+            };
             readonly motivo_falta: {
               columns: {
                 readonly detalle: {
@@ -1232,6 +1358,71 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly toma: {
+              columns: {
+                readonly fecha: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ml: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly tomadaEn: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly usuarioId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'toma_usuarioId_fecha_idx_c02c2249';
+                  readonly prefix: 'toma_usuarioId_fecha_idx';
+                  readonly columns: readonly ['usuarioId', 'fecha'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'toma_usuarioId_idx_5f01c7d6';
+                  readonly prefix: 'toma_usuarioId_idx';
+                  readonly columns: readonly ['usuarioId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'toma';
+                    readonly columns: readonly ['usuarioId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'auth' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly GrupoMuscular: {
@@ -1272,6 +1463,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly ajustes_agua: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AjustesAgua';
+    };
     readonly dia_rutina: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'DiaRutina';
@@ -1289,12 +1484,14 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Entrenamiento';
     };
+    readonly envase: { readonly namespace: 'public' & NamespaceId; readonly model: 'Envase' };
     readonly motivo_falta: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'MotivoFalta';
     };
     readonly rutina: { readonly namespace: 'public' & NamespaceId; readonly model: 'Rutina' };
     readonly serie: { readonly namespace: 'public' & NamespaceId; readonly model: 'Serie' };
+    readonly toma: { readonly namespace: 'public' & NamespaceId; readonly model: 'Toma' };
     readonly user: { readonly namespace: 'auth' & NamespaceId; readonly model: 'Usuario' };
   };
   readonly domain: {
@@ -1319,6 +1516,56 @@ type ContractBase = Omit<
       };
       readonly public: {
         readonly models: {
+          readonly AjustesAgua: {
+            readonly fields: {
+              readonly metaDescanso: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly metaEntreno: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly usuarioId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly envases: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Envase';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['usuarioId'];
+                  readonly targetFields: readonly ['usuarioId'];
+                };
+              };
+              readonly usuario: {
+                readonly to: {
+                  readonly namespace: 'auth' & NamespaceId;
+                  readonly model: 'Usuario';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['usuarioId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ajustes_agua';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly metaDescanso: { readonly column: 'metaDescanso' };
+                readonly metaEntreno: { readonly column: 'metaEntreno' };
+                readonly usuarioId: { readonly column: 'usuarioId' };
+              };
+            };
+          };
           readonly DiaRutina: {
             readonly fields: {
               readonly diaSemana: {
@@ -1765,6 +2012,55 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Envase: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly ml: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly nombre: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly orden: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly usuarioId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly ajustes: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AjustesAgua';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['usuarioId'];
+                  readonly targetFields: readonly ['usuarioId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'envase';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly ml: { readonly column: 'ml' };
+                readonly nombre: { readonly column: 'nombre' };
+                readonly orden: { readonly column: 'orden' };
+                readonly usuarioId: { readonly column: 'usuarioId' };
+              };
+            };
+          };
           readonly MotivoFalta: {
             readonly fields: {
               readonly detalle: {
@@ -1945,6 +2241,59 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Toma: {
+            readonly fields: {
+              readonly fecha: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly ml: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly tomadaEn: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly usuarioId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly usuario: {
+                readonly to: {
+                  readonly namespace: 'auth' & NamespaceId;
+                  readonly model: 'Usuario';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['usuarioId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'toma';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly fecha: { readonly column: 'fecha' };
+                readonly id: { readonly column: 'id' };
+                readonly ml: { readonly column: 'ml' };
+                readonly tomadaEn: { readonly column: 'tomadaEn' };
+                readonly usuarioId: { readonly column: 'usuarioId' };
+              };
+            };
+          };
         };
         readonly enum: {
           readonly GrupoMuscular: {
@@ -2051,6 +2400,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'ejercicio_rutina';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'envase';
             readonly field: 'id';
             readonly namespace: 'public';
           };

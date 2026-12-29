@@ -1,12 +1,13 @@
 import "server-only";
-import type { Grupo } from "@/lib/ejercicios";
+import { VECES, type EjercicioAnotado } from "@/lib/cuaderno";
 import { reabrir, type EjercicioConocido, type Entrenamiento } from "@/lib/entrenamiento";
 import type { Fecha } from "@/lib/fechas";
 import type { DiaPlaneado } from "@/lib/hoy";
+import type { EjercicioDelDia } from "@/lib/rutina";
 import { db } from "@/prisma/db";
 import type { Tablas } from "./turno";
 
-// Lo que Hoy y el Historial leen de la base. No revisan de quién es la sesión: eso lo hace quien las llama.
+// Lo que el cuaderno y el Historial leen de la base. No revisan de quién es la sesión: eso lo hace quien las llama.
 
 // Todas sus versiones, de la más antigua a la más nueva
 export function leerRutinas(t: Tablas, usuarioId: string) {
@@ -58,12 +59,43 @@ function conocer(ejercicio: FilaEjercicio | null): EjercicioConocido {
   return { ...datos, saltoKg: Number(saltoKg), anteriores: (realizados[0]?.series ?? []).map(conPeso) };
 }
 
-export async function leerAlternativas(usuarioId: string, grupos: Set<Grupo>, fecha: Fecha) {
-  if (grupos.size === 0) return [];
-  const ejercicios = await conUltimaVez(fecha)(
-    db.orm.public.Ejercicio.where({ usuarioId, archivadoEn: null }).where(({ grupo }) => grupo.in([...grupos])),
-  ).all();
-  return ejercicios.map(conocer);
+// Todos los de tu catálogo, con las últimas veces que hiciste cada uno
+export async function leerEjercicios(usuarioId: string): Promise<EjercicioAnotado[]> {
+  const ejercicios = await db.orm.public.Ejercicio.where({ usuarioId })
+    .select("id", "nombre", "grupo", "usaPeso", "saltoKg", "nota", "archivadoEn")
+    .include("realizados", (realizados) =>
+      realizados
+        .select("id")
+        .where((realizado) => realizado.series.some())
+        .orderBy((realizado) => realizado.entrenamiento.fecha.desc())
+        .limit(VECES)
+        .include("entrenamiento", (entrenamiento) => entrenamiento.select("fecha"))
+        .include("series", (series) =>
+          series.select("pesoKg", "repeticiones", "rir").orderBy((serie) => serie.numero.asc()),
+        ),
+    )
+    .all();
+
+  return ejercicios.map(({ saltoKg, archivadoEn, realizados, ...ejercicio }) => ({
+    ...ejercicio,
+    saltoKg: Number(saltoKg),
+    archivado: archivadoEn !== null,
+    veces: realizados.map(({ entrenamiento, series }) => ({ fecha: entrenamiento!.fecha, series: series.map(conPeso) })),
+  }));
+}
+
+// Qué ejercicios lleva cada uno de esos días, por el id del día. No filtra por persona porque los días ya salieron
+// de tus rutinas, y de ellos solo cuelga lo tuyo.
+export async function leerPlaneados(ids: string[]): Promise<Record<string, EjercicioDelDia[]>> {
+  const dias = await db.orm.public.DiaRutina.select("id")
+    .where((dia) => dia.id.in(ids))
+    .include("ejercicios", (planeados) =>
+      planeados
+        .select("ejercicioId", "series", "repsMin", "repsMax")
+        .orderBy((planeado) => planeado.orden.asc()),
+    )
+    .all();
+  return Object.fromEntries(dias.map(({ id, ejercicios }) => [id, ejercicios]));
 }
 
 // Lo que hiciste ese día, con todas sus series
@@ -103,25 +135,16 @@ export async function leerEntrenamiento(usuarioId: string, fecha: Fecha): Promis
   });
 }
 
-// Los ejercicios de esos días. No filtra por persona porque los días ya salieron de tus rutinas, y de ellos
-// solo cuelga lo tuyo.
-export async function leerPlanes(ids: string[], fecha: Fecha): Promise<Map<string, DiaPlaneado>> {
-  if (ids.length === 0) return new Map();
-
-  const dias = await db.orm.public.DiaRutina.select("id", "nombre")
-    .where((dia) => dia.id.in(ids))
+// Un día que también salió de tu rutina, con cada ejercicio como lo habías hecho antes de esa fecha
+export async function leerPlan(id: string, fecha: Fecha): Promise<DiaPlaneado> {
+  const { nombre, ejercicios } = (await db.orm.public.DiaRutina.where({ id })
+    .select("nombre")
     .include("ejercicios", (planeados) =>
       planeados
         .select("series", "repsMin", "repsMax")
         .orderBy((planeado) => planeado.orden.asc())
         .include("ejercicio", conUltimaVez(fecha)),
     )
-    .all();
-
-  return new Map(
-    dias.map(({ id, nombre, ejercicios }) => [
-      id,
-      { nombre, ejercicios: ejercicios.map(({ ejercicio, ...objetivo }) => ({ ...conocer(ejercicio), ...objetivo })) },
-    ]),
-  );
+    .first())!;
+  return { nombre, ejercicios: ejercicios.map(({ ejercicio, ...objetivo }) => ({ ...conocer(ejercicio), ...objetivo })) };
 }

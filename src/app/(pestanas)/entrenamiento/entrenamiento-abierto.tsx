@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EstadoVacio } from "@/componentes/estado-vacio";
 import { sinGuardar } from "@/lib/cola";
-import { conEntrenamiento, type Hoy } from "@/lib/hoy";
-import { AvisoCola } from "../aviso-cola";
+import type { Cuaderno } from "@/lib/cuaderno";
+import { conEntrenamiento } from "@/lib/hoy";
+import { Agua } from "../agua";
+import { AvisoDelDia } from "../aviso-cola";
 import { useLlegada } from "../llegada";
 import { useMemoria } from "../memoria";
 import { PantallaFallo } from "../pantalla-fallo";
@@ -15,21 +17,28 @@ import { Resumen } from "./resumen";
 
 // El que está en la memoria. Si ya lo terminaste, su resumen.
 export function EntrenamientoAbierto() {
-  const { enCurso, respuesta, cola, despachar } = useMemoria();
+  const { enCurso, cuaderno, respuesta, cola, despachar } = useMemoria();
   const router = useRouter();
   if (!enCurso) {
     if (respuesta === "fallo") return <PantallaFallo alReintentar={() => router.refresh()} />;
-    return respuesta === "llego" ? <NingunoEnCurso /> : <Esqueleto />;
+    return respuesta === "espera" ? <Esqueleto /> : <NingunoEnCurso />;
   }
 
   const { entrenamiento } = enCurso;
   const hoy = conEntrenamiento(enCurso.hoy, entrenamiento);
+  // En el teléfono se anota en Hoy: aquí el sitio es para las series.
+  const agua = cuaderno && (
+    <div className="solo-escritorio">
+      <Agua {...cuaderno.agua} hoy={hoy} />
+    </div>
+  );
   if (entrenamiento.terminadoEn !== null) {
     return (
       <Resumen
         hoy={hoy}
         entrenamiento={entrenamiento}
-        aviso={<AvisoCola />}
+        aviso={<AvisoDelDia />}
+        agua={agua}
         alSeguir={() => despachar({ tipo: "retomar" })}
       />
     );
@@ -39,7 +48,8 @@ export function EntrenamientoAbierto() {
       hoy={hoy}
       entrenamiento={entrenamiento}
       sinGuardar={sinGuardar(cola)}
-      aviso={<AvisoCola />}
+      aviso={<AvisoDelDia />}
+      agua={agua}
       despachar={despachar}
     />
   );
@@ -65,7 +75,7 @@ function NingunoEnCurso() {
 }
 
 // No dibuja nada: pasa a la memoria lo que llegó de la base, y de ahí sale lo que ves.
-export function Retomar({ hoy }: { hoy: Hoy | null | undefined }) {
-  useLlegada(hoy);
+export function Retomar({ cuaderno }: { cuaderno: Cuaderno | null | undefined }) {
+  useLlegada(cuaderno);
   return null;
 }

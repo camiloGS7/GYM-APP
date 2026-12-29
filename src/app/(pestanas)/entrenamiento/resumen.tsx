@@ -15,10 +15,11 @@ type Props = {
   hoy: Hoy;
   entrenamiento: Entrenamiento;
   aviso: ReactNode;
+  agua: ReactNode;
   alSeguir: () => void; // si lo terminaste sin querer
 };
 
-export function Resumen({ hoy, entrenamiento, aviso, alSeguir }: Props) {
+export function Resumen({ hoy, entrenamiento, aviso, agua, alSeguir }: Props) {
   const { nombre, recupera } = entrenamiento;
   const titulo = useRef<HTMLHeadingElement>(null);
   const racha = describirRacha(hoy);
@@ -32,7 +33,7 @@ export function Resumen({ hoy, entrenamiento, aviso, alSeguir }: Props) {
         <div className="solo-escritorio">
           <CabeceraDia hoy={hoy} titulo={nombre} />
         </div>
-        <Columnas racha={hoy.racha} detalle={racha}>
+        <Columnas agua={agua} racha={hoy.racha} detalle={racha}>
           <div className={estilos.resumen}>
             <h1 className="oculto solo-telefono">Resumen</h1>
             <section className={estilos.hecho}>

@@ -3,6 +3,7 @@ import {
   aplicar,
   cambioDe,
   contarSeries,
+  DESCANSO,
   empezar,
   posicionActiva,
   precargar,
@@ -57,6 +58,7 @@ const hacer = (inicio: Entrenamiento, ...acciones: Accion[]) => acciones.reduce(
 const hechas = (e: Entrenamiento) => e.ejercicios[e.actual].hechas;
 const repsHechas = (e: Entrenamiento) => hechas(e).map((s) => s.repeticiones);
 const panel = (e: Entrenamiento) => precargar(e.ejercicios[e.actual], e.corrigiendo);
+const seguir: Accion = { tipo: "seguir" };
 
 describe("confirmar y corregir series", () => {
   test("se confirman en orden y no pasan del total", () => {
@@ -83,11 +85,11 @@ describe("confirmar y corregir series", () => {
     expect(reducir(e, { tipo: "corregir", posicion: 0 })).toBe(e);
   });
 
-  test("siguiente va al primer ejercicio sin terminar", () => {
+  test("seguir pasa al primer ejercicio sin terminar", () => {
     const prensaHecha = hacer(pierna(), ...[12, 11, 10].map((reps) => confirmar(100, reps)));
-    const enCurl = reducir(prensaHecha, { tipo: "siguiente" });
+    const enCurl = reducir(prensaHecha, seguir);
     expect(enCurl.actual).toBe(1);
-    expect(hacer(prensaHecha, { tipo: "corregir", posicion: 0 }, { tipo: "siguiente" })).toEqual(enCurl);
+    expect(hacer(prensaHecha, { tipo: "corregir", posicion: 0 }, seguir)).toEqual(enCurl);
 
     const todo = hacer(enCurl, confirmar(20, 10), confirmar(20, 9));
     expect(siguientePendiente(todo)).toBe(-1);
@@ -99,6 +101,57 @@ describe("confirmar y corregir series", () => {
     const despues = reducir(antes, confirmar(100, 12));
     expect(antes.ejercicios[0].hechas).toEqual([]);
     expect(despues.ejercicios[1]).toBe(antes.ejercicios[1]); // lo que no cambió se comparte
+  });
+});
+
+describe("el descanso entre series", () => {
+  const inicio = Date.parse(ahora);
+  const otras = (cuantas: number) => Array.from({ length: cuantas }, () => confirmar(100, 10));
+  const alargar = (segundos: number, pasaron: number): Accion => {
+    return { tipo: "alargar", ms: segundos * 1000, ahora: inicio + pasaron * 1000 };
+  };
+
+  test("empieza con cada serie nueva", () => {
+    expect(pierna().descanso).toBeNull();
+    const e = reducir(pierna(), confirmar(100, 12));
+    expect(e.descanso).toEqual({ hasta: inicio + DESCANSO, total: DESCANSO });
+    // También entre un ejercicio y otro
+    expect(hacer(pierna(), ...otras(3)).descanso).not.toBeNull();
+  });
+
+  test("después de la última serie no hay", () => {
+    const todo = hacer(pierna(), ...otras(3), seguir, ...otras(2));
+    expect(contarSeries(todo)).toEqual({ hechas: 5, total: 5 });
+    expect(todo.descanso).toBeNull();
+  });
+
+  test("se puede alargar y acortar", () => {
+    const e = reducir(pierna(), confirmar(100, 12));
+    expect(reducir(e, alargar(15, 10)).descanso).toEqual({ hasta: inicio + 105_000, total: 95_000 });
+    expect(reducir(e, alargar(-15, 10)).descanso).toEqual({ hasta: inicio + 75_000, total: DESCANSO });
+    // Nunca queda en cero: así termina solo, como siempre
+    expect(reducir(e, alargar(-15, 80)).descanso).toEqual({ hasta: inicio + 81_000, total: DESCANSO });
+    expect(reducir(pierna(), alargar(15, 0))).toEqual(pierna());
+  });
+
+  test("al terminar sigues en el mismo ejercicio, o pasas al que falta si ya lo acabaste", () => {
+    const enPrensa = hacer(pierna(), ...otras(2), seguir);
+    expect(enPrensa).toMatchObject({ actual: 0, descanso: null });
+    expect(hacer(pierna(), ...otras(3), seguir)).toMatchObject({ actual: 1, descanso: null });
+  });
+
+  test("corregir una serie lo termina, y guardarla no empieza otro", () => {
+    const corrigiendo = hacer(pierna(), ...otras(1), { tipo: "corregir", posicion: 0 });
+    expect(corrigiendo.descanso).toBeNull();
+    expect(reducir(corrigiendo, confirmar(95, 8)).descanso).toBeNull();
+  });
+
+  test("dejar el ejercicio para después o anotar algo no lo interrumpe", () => {
+    const e = reducir(pierna(), confirmar(100, 12));
+    for (const accion of [{ tipo: "posponer" }, { tipo: "anotar", hoy: "Rodilla" }] satisfies Accion[]) {
+      expect(reducir(e, accion).descanso).toBe(e.descanso);
+    }
+    expect(reducir(e, { tipo: "terminar", ahora }).descanso).toBeNull();
   });
 });
 
@@ -144,7 +197,8 @@ describe("lo que se guarda en la base", () => {
   test("moverse por la pantalla no cambia nada en la base", () => {
     const e = conDos();
     expect(cambioDe(e, { tipo: "corregir", posicion: 0 })).toBeNull();
-    expect(cambioDe(e, { tipo: "siguiente" })).toBeNull();
+    expect(cambioDe(e, seguir)).toBeNull();
+    expect(cambioDe(e, { tipo: "alargar", ms: 15_000, ahora: 0 })).toBeNull();
     expect(cambioDe(hacer(e, confirmar(100, 10)), confirmar(100, 9))).toBeNull(); // ya estaban las tres
   });
 
@@ -235,13 +289,12 @@ describe("hacer otro ejercicio en su lugar", () => {
 
 describe("dejar un ejercicio para después", () => {
   const posponer: Accion = { tipo: "posponer" };
-  const siguiente: Accion = { tipo: "siguiente" };
 
   test("sigue el que venía, y al terminarlo vuelves", () => {
     const e = reducir(cuatro(), posponer);
     expect([enPantalla(e), e.despues]).toEqual(["Curl", ["Prensa"]]);
     expect(lista(e)).toEqual(["Curl 0/3", "Prensa 0/3", "Hack 0/3", "Gemelos 0/3"]);
-    const vuelta = hacer(e, ...series(3), siguiente);
+    const vuelta = hacer(e, ...series(3), seguir);
     expect([enPantalla(vuelta), vuelta.despues]).toEqual(["Prensa", []]);
     expect(lista(vuelta)).toEqual(lista(hacer(e, ...series(3)))); // volver no cambia el orden
   });
@@ -250,7 +303,7 @@ describe("dejar un ejercicio para después", () => {
     const e = hacer(cuatro(), posponer, posponer);
     expect([enPantalla(e), e.despues]).toEqual(["Hack", ["Prensa", "Curl"]]);
     expect(lista(e)).toEqual(["Hack 0/3", "Prensa 0/3", "Curl 0/3", "Gemelos 0/3"]);
-    expect(enPantalla(hacer(e, ...series(3), siguiente))).toBe("Prensa");
+    expect(enPantalla(hacer(e, ...series(3), seguir))).toBe("Prensa");
   });
 
   test("puedes volver antes de terminar el que estás haciendo, que queda detrás", () => {
@@ -262,7 +315,7 @@ describe("dejar un ejercicio para después", () => {
   });
 
   test("si solo quedan los que dejaste, van dando la vuelta", () => {
-    const quedan = hacer(cuatro(), posponer, posponer, ...series(3), siguiente);
+    const quedan = hacer(cuatro(), posponer, posponer, ...series(3), seguir);
     expect(enPantalla(quedan)).toBe("Prensa");
     const enGemelos = reducir(quedan, posponer);
     expect([enPantalla(enGemelos), enGemelos.despues]).toEqual(["Gemelos", ["Curl", "Prensa"]]);
@@ -278,7 +331,7 @@ describe("dejar un ejercicio para después", () => {
   });
 
   test("volver a uno que ya no está, o que ya terminaste, no hace nada", () => {
-    const e = hacer(cuatro(), ...series(3), siguiente);
+    const e = hacer(cuatro(), ...series(3), seguir);
     expect(reducir(e, { tipo: "volver", id: "Prensa" })).toBe(e);
     expect(reducir(e, { tipo: "volver", id: "Zancada" })).toBe(e);
   });

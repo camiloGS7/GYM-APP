@@ -1,4 +1,4 @@
-import { useId } from "react";
+import type { ReactNode } from "react";
 import { escribirNumero } from "@/lib/formato";
 import { Icono } from "./icono";
 import estilos from "./contador.module.css";
@@ -10,11 +10,11 @@ type Props = {
   valores: readonly number[]; // los posibles, de menor a mayor
   unidad?: string;
   alCambiar: (valor: number) => void;
+  children?: ReactNode; // lo que se ve en lugar del nombre
 };
 
 // Cambia un número con dos botones, sin abrir el teclado.
-export function Contador({ nombre, detalle, valor, valores, unidad, alCambiar }: Props) {
-  const id = useId();
+export function Contador({ nombre, detalle, valor, valores, unidad, alCambiar, children }: Props) {
   const boton = (icono: "menos" | "mas", nuevo: number | undefined) => (
     <button
       type="button"
@@ -28,11 +28,13 @@ export function Contador({ nombre, detalle, valor, valores, unidad, alCambiar }:
   );
 
   return (
-    <div role="group" aria-labelledby={id} className={estilos.contador}>
-      <span id={id} className={estilos.nombre}>
-        {nombre}
-        {detalle && <span className={estilos.detalle}>{detalle}</span>}
-      </span>
+    <div role="group" aria-label={nombre} className={estilos.contador}>
+      {children ?? (
+        <span className={estilos.nombre}>
+          {nombre}
+          {detalle && <span className={estilos.detalle}>{detalle}</span>}
+        </span>
+      )}
       {boton("menos", valores.findLast((otro) => otro < valor))}
       <output className={estilos.valor} data-ancho={unidad ? true : undefined}>
         {escribirNumero(valor)}

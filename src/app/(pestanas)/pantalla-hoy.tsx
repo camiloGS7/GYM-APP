@@ -13,11 +13,12 @@ import estilos from "./pantalla-hoy.module.css";
 type Props = {
   hoy: Hoy;
   aviso: ReactNode;
+  agua: ReactNode;
   alEmpezar: () => void;
 };
 
 // Solo dibuja lo que recibe: no sabe de dónde salen los datos.
-export function PantallaHoy({ hoy, aviso, alEmpezar }: Props) {
+export function PantallaHoy({ hoy, aviso, agua, alEmpezar }: Props) {
   const { plan, falta, sinEjercicios, entrenamiento } = hoy;
 
   return (
@@ -29,7 +30,7 @@ export function PantallaHoy({ hoy, aviso, alEmpezar }: Props) {
         detalleEnEscritorio={!plan}
       />
       {aviso}
-      <Columnas racha={hoy.racha}>
+      <Columnas agua={agua} racha={hoy.racha}>
         <div className={estilos.bloques}>
           {entrenamiento?.terminadoEn ? (
             <Terminado entrenamiento={entrenamiento} manana={hoy.manana} />
@@ -217,7 +218,7 @@ function ListaCorta({ ejercicios }: { ejercicios: EjercicioPlaneado[] }) {
 // En el teléfono el botón queda fijo sobre las pestañas; en escritorio va dentro de la tarjeta.
 function Bloque({ children, boton }: { children: ReactNode; boton?: ReactNode }) {
   return (
-    <section className={estilos.bloque} data-con-boton={boton ? true : undefined}>
+    <section className={estilos.bloque}>
       <div className={`${estilos.contenido} tarjeta`}>{children}</div>
       {boton && <div className={estilos.pie}>{boton}</div>}
     </section>

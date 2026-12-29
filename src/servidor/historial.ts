@@ -1,10 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { planDe } from "@/lib/asistencia";
+import { planDe, registroDe } from "@/lib/asistencia";
 import { diaEnBogota, type Fecha } from "@/lib/fechas";
-import { diasParaRegistrar, registroDe, type DiaLeido, type FaltaLeida, type Historial } from "@/lib/historial";
+import { diasParaRegistrar, type DiaLeido, type FaltaLeida, type Historial } from "@/lib/historial";
 import { db } from "@/prisma/db";
-import { leerEntrenamiento, leerEntrenamientos, leerPlanes, leerRutinas } from "./lecturas";
+import { leerEntrenamiento, leerEntrenamientos, leerPlan, leerRutinas } from "./lecturas";
 import { exigirSesion } from "./sesion";
 import { enTurno, esRepetido, type Tablas } from "./turno";
 import type { DiaPasado, MotivoGuardado } from "./validar";
@@ -54,8 +54,7 @@ export async function leerFalta(fecha: Fecha): Promise<FaltaLeida | null> {
   const { id } = await exigirSesion();
   const { plan, dias } = await buscarFalta(db.orm.public, id, fecha);
   if (!plan || dias.length === 0) return null;
-  const planes = await leerPlanes([plan.id], fecha);
-  return { dias, plan: planes.get(plan.id)! };
+  return { dias, plan: await leerPlan(plan.id, fecha) };
 }
 
 async function buscarFalta(t: Tablas, usuarioId: string, fecha: Fecha) {

@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
+  aguaPorEnviar,
   COLA_VACIA,
   crearEnvio,
+  diasPorEnviar,
   empacar,
   encolar,
   faltaGuardar,
@@ -12,11 +14,13 @@ import {
   type AccionCola,
   type Cola,
   type Envio,
+  type EnvioAgua,
+  type EnvioEntrenamiento,
 } from "./cola";
 import { empezar, reducir, type EjercicioConocido } from "./entrenamiento";
 import type { Hoy } from "./hoy";
 
-function envio(id: string, fecha = "2027-01-12"): Envio {
+function envio(id: string, fecha = "2027-01-12"): EnvioEntrenamiento {
   const serie = { id, pesoKg: 100, repeticiones: 10, rir: null, confirmadaEn: "2027-01-12T23:00:00.000Z" };
   return {
     usuarioId: "ana",
@@ -28,6 +32,11 @@ function envio(id: string, fecha = "2027-01-12"): Envio {
     cambio: { tipo: "serie", ejercicioId: "prensa", serie },
   };
 }
+
+const vaso = (id: string, fecha = "2027-01-12"): EnvioAgua => {
+  const toma = { id, ml: 200, tomadaEn: "2027-01-12T23:00:00.000Z" };
+  return { usuarioId: "ana", fecha, agua: { tipo: "tomar", toma } };
+};
 
 const [una, dos, tres] = ["una", "dos", "tres"].map((id) => envio(id));
 const conDos = [una, dos].reduce(encolar, COLA_VACIA);
@@ -95,6 +104,16 @@ describe("la cola", () => {
     const cola = encolar(conDos, envio("de ayer", "2027-01-11"));
     expect(porEnviar(cola, "2027-01-12")).toEqual([una.cambio, dos.cambio]);
   });
+
+  test("lleva también el agua, sin mezclarla con el entrenamiento", () => {
+    const cola = [una, vaso("a"), dos, vaso("de ayer", "2027-01-11")].reduce(encolar, COLA_VACIA);
+    expect(cola.envios).toHaveLength(4); // salen en el orden en que los tocaste
+    expect(porEnviar(cola, "2027-01-12")).toEqual([una.cambio, dos.cambio]);
+    expect(aguaPorEnviar(cola, "2027-01-12")).toEqual([vaso("a").agua]);
+    expect(porEnviar(cola, "2027-01-11")).toEqual([]);
+    expect(diasPorEnviar(cola)).toEqual(["2027-01-12", "2027-01-12"]);
+    expect(sinGuardar(pasar(cola, sinConexion))).toEqual(new Set(["una", "dos"]));
+  });
 });
 
 describe("cerrar la sesión", () => {
@@ -115,7 +134,7 @@ describe("cerrar la sesión", () => {
   });
 });
 
-describe("las series marcadas como sin guardar", () => {
+describe("las series marcadas como por enviar", () => {
   test("si se guardan rápido no se marca ninguna", () => {
     expect(sinGuardar(conDos).size).toBe(0);
     expect(sinGuardar(pasar(conDos, recibido(una))).size).toBe(0);

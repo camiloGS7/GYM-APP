@@ -46,6 +46,7 @@ describe("sin sesión", () => {
       "/inicio-iphone-15-pro.png",
       "/manifest.webmanifest",
       "/salud",
+      "/sin-conexion",
     ]);
   });
 

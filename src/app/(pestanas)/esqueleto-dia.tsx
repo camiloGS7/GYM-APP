@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AguaCargando } from "./agua";
 import marco from "./marco-dia.module.css";
 import estilos from "./esqueleto-dia.module.css";
 
@@ -22,11 +23,16 @@ export function CabeceraCargando() {
   );
 }
 
-export function ColumnasCargando({ children }: { children: ReactNode }) {
+export function ColumnasCargando({ claseAgua, children }: { claseAgua?: string; children: ReactNode }) {
   return (
     <div className={marco.columnas}>
       {children}
-      <div className={`${estilos.racha} tarjeta solo-escritorio`} />
+      <div className={marco.derecha}>
+        <div className={claseAgua}>
+          <AguaCargando />
+        </div>
+        <div className={`${estilos.racha} tarjeta solo-escritorio`} />
+      </div>
     </div>
   );
 }

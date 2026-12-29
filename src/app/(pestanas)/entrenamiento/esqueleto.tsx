@@ -10,7 +10,7 @@ export function Esqueleto() {
       <div className="solo-escritorio">
         <CabeceraCargando />
       </div>
-      <ColumnasCargando>
+      <ColumnasCargando claseAgua="solo-escritorio">
         <div className={`${marco.sesion} ${estilos.sesion}`}>
           <div className={estilos.series}>
             <span />

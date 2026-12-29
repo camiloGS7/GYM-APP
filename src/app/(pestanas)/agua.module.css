@@ -1,0 +1,127 @@
+/* El anillo y los botones van lado a lado. Donde no caben, los botones pasan debajo. */
+.agua {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.anillo {
+  position: relative;
+  flex: none;
+  width: 120px;
+  height: 120px;
+}
+
+/* La línea empieza arriba y no a la derecha */
+.anillo svg {
+  display: block;
+  fill: none;
+  stroke: var(--superficie-alta);
+  stroke-width: 10;
+  transform: rotate(-90deg);
+}
+
+.anillo circle + circle {
+  stroke: var(--acento);
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 500ms ease-out,
+    opacity 500ms;
+}
+
+/* Sin nada, la punta redonda se vería como un punto */
+.anillo circle[data-vacio] {
+  opacity: 0;
+}
+
+.centro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+}
+
+.centro span {
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+  font-variant-numeric: tabular-nums;
+}
+
+.centro strong {
+  font: var(--letra-seccion);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
+}
+
+.envases {
+  display: grid;
+  flex: 1 1 160px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.envases > * {
+  height: 56px;
+}
+
+.envases button {
+  display: grid;
+  align-content: center;
+  padding: 0 4px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+}
+
+.envases strong {
+  font: var(--letra-apoyo);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.envases button span {
+  overflow: hidden;
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.envases .deshacer {
+  justify-items: center;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--superficie-alta);
+  color: var(--texto-suave);
+  font: var(--letra-detalle);
+}
+
+.envases .deshacer[aria-disabled="true"] {
+  color: var(--texto-tenue);
+  cursor: default;
+}
+
+@media (min-width: 1024px) {
+  .agua {
+    gap: 24px;
+  }
+
+  .anillo {
+    width: 160px;
+    height: 160px;
+  }
+
+  .centro span {
+    font: var(--letra-apoyo);
+  }
+
+  .centro strong {
+    font-size: 28px;
+    line-height: 32px;
+  }
+
+  .envases {
+    flex-basis: 200px;
+  }
+}

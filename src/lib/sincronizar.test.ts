@@ -115,6 +115,14 @@ describe("al llegar datos de la base", () => {
     expect(junto?.entrenamiento.despues).toEqual([]);
   });
 
+  test("sigues descansando, salvo que en otro dispositivo hayas terminado", () => {
+    const abierto = { hoy: martes, entrenamiento: conUna };
+    const enLaBase = (entrenamiento: Entrenamiento) => ({ ...martes, entrenamiento: { ...entrenamiento, descanso: null } });
+    expect(sincronizar(abierto, guardadoA(50), enLaBase(conUna))?.entrenamiento.descanso).toEqual(conUna.descanso);
+    const todo = hacer(conUna, confirmar("b"), confirmar("c"), { tipo: "seguir" }, ...["d", "e", "f"].map((id) => confirmar(id)));
+    expect(sincronizar(abierto, guardadoA(50), enLaBase(todo))?.entrenamiento.descanso).toBeNull();
+  });
+
   test("un cambio de ejercicio que no ha llegado se hace encima de lo que hay", () => {
     const cambiar: Accion = { tipo: "cambiar", por: conocido("hack") };
     const abierto = { hoy: martes, entrenamiento: hacer(conUna, cambiar) };
@@ -209,6 +217,10 @@ describe("al día siguiente", () => {
 
   test("si te fuiste sin terminar, ya no", () => {
     expect(sincronizar(abierto, COLA_VACIA, miercoles("2027-01-13T03:01:00Z"))).toBeNull();
+    // Sin señal, lo que se sabe del miércoles se leyó el martes: lo que cuenta es la hora de ahora.
+    const leidoAyer = { ...martes, fecha: "2027-01-13" };
+    expect(sincronizar(abierto, COLA_VACIA, leidoAyer)).toBe(abierto);
+    expect(sincronizar(abierto, COLA_VACIA, leidoAyer, Date.parse("2027-01-13T14:00:00Z"))).toBeNull();
   });
 
   test("el de hoy reemplaza al de ayer", () => {

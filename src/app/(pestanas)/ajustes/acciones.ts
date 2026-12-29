@@ -1,13 +1,15 @@
 "use server";
 
 import { headers } from "next/headers";
+import type { AjustesAgua } from "@/lib/agua";
 import type { DatosEjercicio } from "@/lib/ejercicios";
 import type { Borrador } from "@/lib/rutina";
+import * as agua from "@/servidor/agua";
 import { auth } from "@/servidor/auth";
 import * as ejercicios from "@/servidor/ejercicios";
 import * as rutina from "@/servidor/rutina";
 import { copiarCookies, exigirSesion } from "@/servidor/sesion";
-import { Borradores, DatosDeEjercicio, Id } from "@/servidor/validar";
+import { Borradores, DatosDeAgua, DatosDeEjercicio, Id } from "@/servidor/validar";
 
 // A una acción la puede llamar cualquiera, no solo estos botones. Por eso todas empiezan igual: de
 // quién es la sesión y, después, si los datos tienen la forma correcta.
@@ -30,6 +32,11 @@ export async function archivarEjercicio(id: string) {
 export async function recuperarEjercicio(id: string) {
   const usuario = await exigirSesion();
   await ejercicios.recuperarEjercicio(usuario.id, Id.parse(id));
+}
+
+export async function guardarAgua(ajustes: AjustesAgua) {
+  const usuario = await exigirSesion();
+  await agua.guardarAjustesDeAgua(usuario.id, DatosDeAgua.parse(ajustes));
 }
 
 // Borra la sesión en la base y la cookie en este navegador. Tus otros dispositivos siguen dentro.

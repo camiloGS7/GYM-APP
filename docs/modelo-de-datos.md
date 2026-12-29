@@ -1,6 +1,6 @@
-# Modelo de datos de la versión 1
+# Modelo de datos
 
-Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Ese mismo día se le añadió el dueño de cada dato. Este documento explica el porqué. El modelo completo, que es el que manda, está en [`src/prisma/contract.prisma`](../src/prisma/contract.prisma).
+Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Ese mismo día se le añadió el dueño de cada dato, y un día después, con la versión 2, el agua. Este documento explica el porqué. El modelo completo, que es el que manda, está en [`src/prisma/contract.prisma`](../src/prisma/contract.prisma).
 
 ## Las dos ideas centrales
 
@@ -11,12 +11,13 @@ Aprobado el 27 de diciembre de 2026 con el plan de la versión 1. Ese mismo día
 | Catálogo | Qué ejercicios existen | `Ejercicio` |
 | Lo planeado | Qué toca cada día | `Rutina`, `DiaRutina`, `EjercicioRutina` |
 | Lo que pasó | Qué hiciste | `Entrenamiento`, `EjercicioEntrenamiento`, `Serie`, `MotivoFalta` |
+| Agua | Cuánta tomaste | `Toma`, `AjustesAgua`, `Envase` |
 
-**No guardar lo que se puede calcular.** Las faltas, la racha y la última marca salen de estas tablas cuando se necesitan. Si corriges un día pasado, una racha guardada quedaría mal; una calculada se corrige sola.
+**No guardar lo que se puede calcular.** Las faltas, la racha, la última marca y el agua que llevas hoy salen de estas tablas cuando se necesitan. Si corriges un día pasado, una racha guardada quedaría mal; una calculada se corrige sola.
 
 ## De quién es cada dato
 
-`Ejercicio`, `Rutina`, `Entrenamiento` y `MotivoFalta` llevan `usuarioId`, que señala una cuenta. Las otras cuatro tablas no lo repiten: cuelgan de una de esas, y así una fila nunca puede decir dos dueños distintos.
+`Ejercicio`, `Rutina`, `Entrenamiento`, `MotivoFalta`, `Toma` y `AjustesAgua` llevan `usuarioId`, que señala una cuenta. Las otras cinco tablas cuelgan de una de esas, y así una fila nunca puede decir dos dueños distintos.
 
 - Lo que no se repite, no se repite dentro de una cuenta. Dos personas pueden tener su propia "Prensa" y entrenar el mismo día.
 - La base no guarda nada sin dueño ni deja borrar una cuenta que tenga datos.
@@ -31,6 +32,9 @@ erDiagram
   Usuario ||--o{ Ejercicio : "dueño de"
   Usuario ||--o{ Entrenamiento : "dueño de"
   Usuario ||--o{ MotivoFalta : "dueño de"
+  Usuario ||--o{ Toma : "dueño de"
+  Usuario ||--o| AjustesAgua : "dueño de"
+  AjustesAgua ||--|{ Envase : tiene
   Rutina ||--|{ DiaRutina : tiene
   DiaRutina ||--o{ EjercicioRutina : planea
   Ejercicio ||--o{ EjercicioRutina : "está en"
@@ -89,6 +93,23 @@ erDiagram
     enum motivo
     texto detalle
   }
+  Toma {
+    texto usuarioId FK
+    fecha fecha
+    entero ml
+    instante tomadaEn
+  }
+  AjustesAgua {
+    texto usuarioId PK, FK
+    entero metaEntreno
+    entero metaDescanso
+  }
+  Envase {
+    texto usuarioId FK
+    entero orden
+    texto nombre
+    entero ml
+  }
 ```
 
 ## Por qué cada tabla es así
@@ -138,12 +159,24 @@ erDiagram
 - El motivo no perdona la falta. Es para que después recuerdes qué pasó: la racha se corta igual.
 - `detalle` es opcional. Si solo escribes un detalle, el motivo queda en "Otro".
 
+### `Toma`
+
+- Hay una fila por cada vez que tomas agua, no un total por día. Así, deshacer es borrar la última, y lo que anotas en dos dispositivos se suma en lugar de pisarse.
+- El teléfono crea el `id`, como el de una serie: enviarla dos veces no la duplica.
+- Guarda los `ml` y no el envase. Si después cambias el tamaño de tu botella, lo que ya tomaste sigue igual.
+
+### `AjustesAgua` y `Envase`
+
+- Guardan tus dos metas y los botones que ves en Hoy.
+- Una cuenta que no los ha cambiado no tiene fila. Usa los de fábrica, que están en [`src/lib/agua.ts`](../src/lib/agua.ts).
+- Al guardar se reemplazan todos los envases a la vez, en una transacción. Nada más los señala, así que no se pierde nada.
+
 ## Fechas y horas
 
 - `fecha`, `cubreFecha` y `vigenteDesde` son días de calendario, sin hora, calculados con `America/Bogota`.
-- `iniciadoEn`, `terminadoEn` y `confirmadaEn` son instantes, guardados en UTC.
+- `iniciadoEn`, `terminadoEn`, `confirmadaEn` y `tomadaEn` son instantes, guardados en UTC.
 - El lunes a las 7:30 p. m. en Bogotá ya es martes en UTC. Por eso el día se calcula al guardar y no se deduce después de la hora en UTC.
-- Un entrenamiento pertenece al día en que lo empezaste, aunque pase de medianoche.
+- Un entrenamiento pertenece al día en que lo empezaste, aunque pase de medianoche. Un vaso de agua, al día en que lo tomas.
 
 ## Reglas que calcula el código
 
@@ -216,6 +249,24 @@ Repetir un envío deja la base igual, así que la app puede insistir cuando no s
 
 El navegador guarda una copia de lo que falta por enviar ([`src/lib/recuerdo.ts`](../src/lib/recuerdo.ts)). Así, una recarga a mitad del entrenamiento no pierde nada. La copia es de cada cuenta: si en ese navegador entra otra, ni la ve ni la envía.
 
+El agua va por la misma cola. Solo tiene dos cambios, tomar y deshacer, y el servidor los recibe en [`src/servidor/agua.ts`](../src/servidor/agua.ts).
+
+### Saber qué toca sin preguntarle a la base
+
+El servidor no envía la pantalla Hoy ya resuelta, sino el cuaderno ([`src/lib/cuaderno.ts`](../src/lib/cuaderno.ts)): las versiones de tu rutina, los ejercicios de cada día, tu catálogo con las dos últimas veces que hiciste cada uno, los días que entrenaste y el agua de hoy. Con eso, el teléfono calcula lo demás: qué toca, qué debes recuperar y cuánto va la racha.
+
+Son las mismas reglas de arriba y el mismo código, así que con señal y sin ella el resultado es igual. Lo que haces se anota en el cuaderno, y por eso mañana la racha y las marcas salen bien aunque la base no haya respondido.
+
+Cuando llega un cuaderno nuevo, reemplaza al anterior y encima van los cambios que siguen en la cola. Si llega uno más viejo, se ignora.
+
+### Meta de agua
+
+Un día con entrenamiento usa la meta de entreno y uno de descanso, la otra. Un descanso en el que recuperas una falta pasa a la de entreno con la primera serie.
+
+### Descanso
+
+Al confirmar una serie empiezan 90 segundos, salvo si era la última del día o si solo corregías una. No se guarda en la base: es de este dispositivo. Se recuerda la hora en que termina y no cuánto falta, porque con el teléfono bloqueado el navegador deja de contar.
+
 ### Cambiar un ejercicio
 
 La app ofrece los de tu catálogo que trabajan el mismo músculo, si no están ya en el entrenamiento ni archivados. Primero, el que estaba planeado; luego, los que ya has hecho.
@@ -251,11 +302,14 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 | Quitas la única serie que habías confirmado | El entrenamiento se borra y el día vuelve a estar sin hacer. |
 | Cambias la rutina a mitad de un entrenamiento | Hoy sigues con el plan que copiaste al empezar. El cambio vale desde mañana. |
 | Un día se llama "Pierna" y todavía no tiene ejercicios | Cuenta como descanso: no suma a la racha ni la corta. |
+| Pasas dos días sin señal | El teléfono sabe qué toca cada día. Los dos entrenamientos esperan en la cola y se guardan cuando vuelve, cada uno en su fecha. |
+| Tomas un vaso después de medianoche con la app abierta desde ayer | Cuenta para el día nuevo, que empieza en cero. |
+| Tocas dos veces un vaso y solo tomaste uno | Deshacer quita el último. Puedes seguir hasta el primero del día. |
 | Borras los datos de ejemplo | Se van los ejemplos y se queda todo lo que usaste tú. |
 
 ## Datos de ejemplo
 
-`Ejercicio`, `Rutina`, `Entrenamiento` y `MotivoFalta` tienen la marca `esEjemplo`. `pnpm ejemplos` los crea en una cuenta, salvo que ya tenga datos propios. `pnpm ejemplos:borrar` elimina esas filas y lo que depende de ellas, con estos cuidados:
+`Ejercicio`, `Rutina`, `Entrenamiento` y `MotivoFalta` tienen la marca `esEjemplo`. El agua no: los ejemplos no traen. `pnpm ejemplos` los crea en una cuenta, salvo que ya tenga datos propios. `pnpm ejemplos:borrar` elimina esas filas y lo que depende de ellas, con estos cuidados:
 
 - Un ejercicio de ejemplo que ya está en tu rutina o en un entrenamiento tuyo se queda y pasa a ser tuyo.
 - Si editas un ejercicio de ejemplo, también pasa a ser tuyo.
@@ -264,8 +318,8 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 ## Lo que queda fuera
 
 - **Usuarios y sesiones.** Los guarda Better Auth en su propio esquema, `auth`, dentro de la misma base: `user`, `account` (la huella de la contraseña), `session` y `verification`. Las crea `scripts/migrar.ts`. En `contract.prisma` solo se nombra `user`, para poder señalarla desde `usuarioId`, y Prisma nunca la cambia.
-- **Calentamiento, ejercicios por tiempo y libras.** Los descartaste para esta versión.
-- **Agua, avisos y peso corporal.** Llegan en versiones posteriores, cada uno con su tabla.
+- **Calentamiento, ejercicios por tiempo y libras.** Los descartaste.
+- **Avisos y peso corporal.** Llegan en versiones posteriores, cada uno con su tabla.
 
 ## Qué se comprobó
 
@@ -278,4 +332,5 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 - Registrar, corregir y borrar el mismo día a la vez se ensayó en otra copia de la base real. Desde cinco pantallas quedó un solo entrenamiento, y uno borrado no volvió a aparecer. Con dos años de datos, el calendario abre igual de rápido.
 - Restaurar se ensayó en una copia de la base real, con el mismo comando que se usaría en ella. Después de borrar datos a propósito, la base quedó idéntica a la real en 8 segundos. La copia que el comando guarda antes de empezar también sirve para deshacerlo.
 - Borrar los datos de ejemplo se ensayó en esa misma copia, que ya tenía datos propios. No quedó ninguna fila de ejemplo y lo propio quedó idéntico.
+- La migración del agua se ensayó en otra copia de la base real. Solo crea sus tres tablas, y lo que ya había quedó idéntico. El mismo vaso enviado ocho veces a la vez quedó una, doce distintos quedaron todos, y guardar los ajustes desde tres pantallas dejó completos los de la última.
 - Better Auth 1.7.32 y Prisma 8 funcionan en la misma base sin tocarse, también en Neon. Al crear las tablas de acceso en la base real, las otras ocho quedaron idénticas.

@@ -1,4 +1,4 @@
-import { estadoDe, planDe, seEntrena, type EstadoDia, type Registro, type Rutina } from "./asistencia";
+import { estadoDe, planDe, registroDe, seEntrena, type EstadoDia, type Registro, type Rutina } from "./asistencia";
 import { vaAdelante, type Cola } from "./cola";
 import { contarSeries, empezar, resumir, serieAnterior, type Entrenamiento } from "./entrenamiento";
 import { diasDelMes, domingoDe, mesDe, sumarDias, type Fecha, type Mes } from "./fechas";
@@ -42,11 +42,6 @@ export type Dia = {
   nombre: string | null; // "Pierna". Null si no tocaba nada
   hechoEl: Fecha | null;
 };
-
-export function registroDe({ hoy, rutinas, entrenamientos }: Pick<Historial, "hoy" | "rutinas" | "entrenamientos">) {
-  const cubiertos = new Map(entrenamientos.map(({ fecha, cubreFecha }) => [cubreFecha, fecha]));
-  return { hoy, rutinas, cubiertos } satisfies Registro;
-}
 
 export function diaDe(historial: Historial, fecha: Fecha, registro = registroDe(historial)): Dia {
   const hecho = historial.entrenamientos.find(({ cubreFecha }) => cubreFecha === fecha);

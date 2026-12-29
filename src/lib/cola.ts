@@ -1,3 +1,4 @@
+import type { CambioAgua } from "./agua";
 import type { Cambio, Entrenamiento } from "./entrenamiento";
 import type { Fecha } from "./fechas";
 import type { EjercicioDelDia } from "./rutina";
@@ -5,8 +6,10 @@ import type { EjercicioDelDia } from "./rutina";
 // La cola de lo que falta por llegar a la base. Cada cambio se ve en la pantalla al instante y espera
 // aquí hasta que el servidor responde que lo guardó. Se envían de a uno y en orden.
 
-// Un cambio con todo lo que hace falta para guardarlo, aunque sea el primero del día.
-export type Envio = {
+export type Envio = EnvioEntrenamiento | EnvioAgua;
+
+// Un cambio del entrenamiento, con todo lo que hace falta para guardarlo aunque sea el primero del día
+export type EnvioEntrenamiento = {
   usuarioId: string; // de quién es
   fecha: Fecha; // el día en que entrenas
   cubreFecha: Fecha; // el día programado que cumples
@@ -15,6 +18,12 @@ export type Envio = {
   // El plan de hoy, tal como lo ves
   ejercicios: (EjercicioDelDia & { sustituyeAId: string | null; nota: string | null })[];
   cambio: Cambio;
+};
+
+export type EnvioAgua = {
+  usuarioId: string;
+  fecha: Fecha;
+  agua: CambioAgua;
 };
 
 export type Fallo =
@@ -57,7 +66,7 @@ export function crearEnvio(
   { usuario, fecha }: { usuario: { id: string }; fecha: Fecha },
   entrenamiento: Entrenamiento,
   cambio: Cambio,
-): Envio {
+): EnvioEntrenamiento {
   const { nombre, recupera, iniciadoEn, ejercicios } = entrenamiento;
   return {
     usuarioId: usuario.id,
@@ -73,7 +82,7 @@ export function crearEnvio(
 }
 
 // Lo que viaja. Un cambio de plan no lleva su lista, porque ya va en "ejercicios".
-export function empacar({ cambio, ...envio }: Envio) {
+export function empacar({ cambio, ...envio }: EnvioEntrenamiento) {
   return { ...envio, cambio: cambio.tipo === "plan" ? { tipo: cambio.tipo } : cambio };
 }
 
@@ -110,9 +119,20 @@ function sinEnvio(cola: Cola, atendido: Envio): Cola {
   return { ...cola, envios, enviando: quedan, tarda, fallo: null };
 }
 
-// Los cambios de ese día que la base todavía no tiene
-export function porEnviar({ envios }: Cola, fecha: Fecha) {
-  return envios.filter((envio) => envio.fecha === fecha).map(({ cambio }) => cambio);
+const esDeEntrenamiento = (envio: Envio) => "cambio" in envio;
+
+// Los cambios del entrenamiento de ese día que la base todavía no tiene
+export function porEnviar({ envios }: Pick<Cola, "envios">, fecha: Fecha) {
+  return envios.filter(esDeEntrenamiento).flatMap((envio) => (envio.fecha === fecha ? [envio.cambio] : []));
+}
+
+// Los días que entrenaste y que la base no tiene completos
+export function diasPorEnviar({ envios }: Pick<Cola, "envios">) {
+  return envios.filter(esDeEntrenamiento).map(({ fecha }) => fecha);
+}
+
+export function aguaPorEnviar({ envios }: Pick<Cola, "envios">, fecha: Fecha) {
+  return envios.flatMap((envio) => ("agua" in envio && envio.fecha === fecha ? [envio.agua] : []));
 }
 
 // Si aquí hay algo de ese día que no estaba en la base cuando se leyó
@@ -126,9 +146,11 @@ export function faltaGuardar({ envios, fallo }: Cola) {
   return envios.length > 0 && fallo !== "sesion";
 }
 
-// Las series que hay que marcar como "sin guardar". Lo normal es que se guarden en menos de un segundo,
+// Las series que hay que marcar como "por enviar". Lo normal es que se guarden en menos de un segundo,
 // así que solo se marcan si tardan o si algo falló.
 export function sinGuardar({ envios, tarda, fallo }: Cola): Set<string> {
   if (!tarda && !fallo) return new Set();
-  return new Set(envios.flatMap(({ cambio }) => (cambio.tipo === "serie" ? [cambio.serie.id] : [])));
+  return new Set(
+    envios.filter(esDeEntrenamiento).flatMap(({ cambio }) => (cambio.tipo === "serie" ? [cambio.serie.id] : [])),
+  );
 }

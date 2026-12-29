@@ -18,6 +18,7 @@ const TRAZOS = {
   ),
   chulo: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   equis: <path d="M7 7l10 10M17 7L7 17" />,
+  gota: <path d="M12 3.5s6 6.3 6 10.5a6 6 0 0 1-12 0c0-4.2 6-10.5 6-10.5z" />,
   menos: <path d="M5 12h14" />,
   mas: <path d="M5 12h14M12 5v14" />,
   abajo: <path d="M5 9l7 7 7-7" />,
@@ -41,6 +42,10 @@ const TRAZOS = {
   chinche: <path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" />,
   lapiz: <path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8.5 19z" />,
   recargar: <path d="M18.6 14.5a7 7 0 1 1-1.65-7.45L20 10M20 5v5h-5" />,
+  deshacer: <path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3" />,
+  sinRed: (
+    <path d="M4 4l16 16M8.5 16.5a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 4.5-2.4M19 12.5a10 10 0 0 0-5-2.7M12 20h.01" />
+  ),
   salir: <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
   ojo: (
     <>

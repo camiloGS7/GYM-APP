@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Icono } from "@/componentes/icono";
 import {
   contarSeries,
+  estaCompleto,
   posicionActiva,
   precargar,
   serieAnterior,
@@ -12,20 +13,22 @@ import {
   type Accion,
   type Entrenamiento,
 } from "@/lib/entrenamiento";
-import { escribirObjetivo, plural } from "@/lib/formato";
+import { escribirObjetivo, escribirSerie, plural } from "@/lib/formato";
 import { nuevoId } from "@/lib/id";
 import { CamposSerie, leerSerie } from "../campos-serie";
+import { RelojDescanso } from "./descanso";
 import estilos from "./panel.module.css";
 
 type Props = {
   entrenamiento: Entrenamiento;
+  quieto: boolean; // hay una hoja abierta encima
   despachar: (accion: Accion) => void;
   alTerminar: () => void;
 };
 
-// El panel de abajo: registra la serie que toca y, al acabar el ejercicio, lleva al siguiente.
-export function Panel({ entrenamiento, despachar, alTerminar }: Props) {
-  const { ejercicios, actual, corrigiendo, despues } = entrenamiento;
+// El panel de abajo: registra la serie que toca, cuenta el descanso y, al acabar el ejercicio, lleva al siguiente.
+export function Panel({ entrenamiento, quieto, despachar, alTerminar }: Props) {
+  const { ejercicios, actual, corrigiendo, despues, descanso } = entrenamiento;
   const ejercicio = ejercicios[actual];
   const posicion = posicionActiva(entrenamiento);
   const corregida = corrigiendo === null ? null : ejercicio.hechas[corrigiendo];
@@ -43,28 +46,48 @@ export function Panel({ entrenamiento, despachar, alTerminar }: Props) {
   }, [recienGuardada]);
 
   let texto = "Terminar entrenamiento";
-  if (registrando) texto = `${corrigiendo === null ? "Confirmar" : "Guardar"} serie ${posicion + 1}`;
+  if (descanso && registrando) texto = "Saltar descanso";
+  else if (registrando) texto = `${corrigiendo === null ? "Confirmar" : "Guardar"} serie ${posicion + 1}`;
   else if (pendiente >= 0) texto = "Ir al siguiente ejercicio";
+
+  // Los botones del reloj se van. Si el teclado estaba en uno de ellos, pasa a este.
+  function seguir() {
+    if (boton.current?.form?.contains(document.activeElement)) boton.current.focus({ preventScroll: true });
+    despachar({ tipo: "seguir" });
+  }
 
   function enviar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (recienGuardada) return; // un toque doble no confirma dos series
 
-    if (registrando) {
+    if (registrando && !descanso) {
       const serie = leerSerie(new FormData(evento.currentTarget));
       despachar({ tipo: "confirmar", serie, id: nuevoId(), ahora: new Date().toISOString() });
       setRecienGuardada(true);
       boton.current?.focus({ preventScroll: true });
     } else if (pendiente >= 0) {
-      despachar({ tipo: "siguiente" });
+      seguir();
     } else {
       alTerminar();
     }
   }
 
   return (
-    <form className={estilos.panel} aria-label="Registrar serie" onSubmit={enviar} noValidate>
-      {registrando ? (
+    <form
+      className={estilos.panel}
+      aria-label={descanso ? "Descanso" : "Registrar serie"}
+      onSubmit={enviar}
+      noValidate
+    >
+      {descanso ? (
+        <RelojDescanso
+          descanso={descanso}
+          sigue={queSigue(entrenamiento)}
+          quieto={quieto}
+          despachar={despachar}
+          alSeguir={seguir}
+        />
+      ) : registrando ? (
         // Con otra "key", React crea los campos de nuevo y toman los valores de esa serie.
         <CamposSerie
           key={corregida?.id ?? `${ejercicio.id}-${posicion}`}
@@ -89,7 +112,11 @@ export function Panel({ entrenamiento, despachar, alTerminar }: Props) {
         </div>
       )}
 
-      <button ref={boton} type="submit" className="boton pulsable">
+      <button
+        ref={boton}
+        type="submit"
+        className={`boton ${descanso && !recienGuardada ? "secundario" : ""} pulsable`}
+      >
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={recienGuardada ? "chulo" : texto}
@@ -112,4 +139,15 @@ export function Panel({ entrenamiento, despachar, alTerminar }: Props) {
       </button>
     </form>
   );
+}
+
+// "Sigue la serie 3: 100 kg × 12" o "Sigue Curl femoral"
+function queSigue(entrenamiento: Entrenamiento) {
+  const { ejercicios, actual, despues } = entrenamiento;
+  const ejercicio = ejercicios[actual];
+  if (!estaCompleto(ejercicio)) {
+    return `Sigue la serie ${ejercicio.hechas.length + 1}: ${escribirSerie(precargar(ejercicio, null))}`;
+  }
+  const { id, nombre } = ejercicios[siguientePendiente(entrenamiento)];
+  return `Sigue ${nombre}${despues.includes(id) ? ", que dejaste para después" : ""}`;
 }

@@ -19,8 +19,7 @@ export type Hoy = {
   falta: (DiaPlaneado & { fecha: Fecha }) | null; // lo que puedes recuperar hoy
   manana: DiaPlaneado | null; // null: mañana toca descanso
   entrenamiento: Entrenamiento | null; // null: hoy no has confirmado ninguna serie
-  // Ejercicios de los mismos músculos, por si cambias alguno. Llegan con lo demás porque en el gimnasio puede
-  // no haber señal.
+  // Tus ejercicios, por si cambias alguno. Llegan con lo demás porque en el gimnasio puede no haber señal.
   alternativas: EjercicioConocido[];
 };
 

@@ -8,6 +8,7 @@ import { variable } from "./servidor/variables";
 const SIN_SESION = new Set([
   "/entrar",
   "/salud", // la revisa el hosting
+  "/sin-conexion", // no lleva datos de nadie: queda guardada en el navegador para cuando no hay señal
   // Los archivos que el iPhone lee para instalar la app
   "/manifest.webmanifest",
   "/icon.svg",

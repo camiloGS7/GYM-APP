@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { Rutina } from "./asistencia";
+import { registroDe, type Rutina } from "./asistencia";
 import { COLA_VACIA, crearEnvio, encolar, type Cola } from "./cola";
 import { aplicar, empezar, type Cambio, type EjercicioPlaneado, type Entrenamiento, type Serie } from "./entrenamiento";
 import {
@@ -15,7 +15,6 @@ import {
   ponerAlDia,
   prellenar,
   primerMes,
-  registroDe,
   ultimaHora,
   ultimoDia,
   verMes,

@@ -45,7 +45,13 @@ export type Entrenamiento = {
   actual: number; // posición del ejercicio en pantalla
   corrigiendo: number | null; // posición de la serie que se corrige
   despues: string[]; // los ejercicios que dejaste para después, el primero que retomas va primero
+  descanso: Descanso | null; // null: no estás descansando
 };
+
+// Se guarda la hora en que termina y no cuánto falta: así sigue bien aunque bloquees el teléfono. En milisegundos.
+export type Descanso = { hasta: number; total: number };
+
+export const DESCANSO = 90_000;
 
 // Solo trae la que cambió. Null: la borraste.
 type Notas = { siempre?: string | null; hoy?: string | null };
@@ -56,7 +62,8 @@ export type Accion =
   | { tipo: "confirmar"; serie: Serie; id: string; ahora: string }
   | { tipo: "corregir"; posicion: number }
   | { tipo: "quitar" } // la serie que corriges
-  | { tipo: "siguiente" }
+  | { tipo: "alargar"; ms: number; ahora: number } // el descanso; con menos, lo acortas
+  | { tipo: "seguir" } // termina el descanso y, si ya acabaste el ejercicio, pasa al que falta
   | { tipo: "cambiar"; por: EjercicioConocido } // hacer otro en lugar del que está en pantalla
   | { tipo: "posponer" }
   | { tipo: "volver"; id: string } // a uno que dejaste para después
@@ -79,8 +86,11 @@ export function empezar(
   iniciadoEn: string | null,
 ): Entrenamiento {
   const ejercicios = planeados.map((planeado) => ({ ...planeado, sustituyeA: null, notaDeHoy: null, hechas: [] }));
-  return { nombre, recupera, ejercicios, iniciadoEn, terminadoEn: null, actual: 0, corrigiendo: null, despues: [] };
+  return { nombre, recupera, ejercicios, iniciadoEn, terminadoEn: null, ...EN_PANTALLA, actual: 0 };
 }
+
+// Lo que solo se sabe en este dispositivo
+const EN_PANTALLA = { corrigiendo: null, despues: [], descanso: null };
 
 export function estaCompleto(ejercicio: EjercicioEnCurso) {
   return ejercicio.hechas.length >= ejercicio.series;
@@ -97,10 +107,10 @@ export function siguientePendiente({ ejercicios }: Pick<Entrenamiento, "ejercici
 }
 
 // Lo que hay en la base, listo para seguir en el primer ejercicio que falte. Si no falta ninguno, en el último.
-export function reabrir(guardado: Omit<Entrenamiento, "actual" | "corrigiendo" | "despues">): Entrenamiento {
+export function reabrir(guardado: Omit<Entrenamiento, "actual" | keyof typeof EN_PANTALLA>): Entrenamiento {
   const pendiente = siguientePendiente(guardado);
   const actual = pendiente < 0 ? guardado.ejercicios.length - 1 : pendiente;
-  return { ...guardado, actual, corrigiendo: null, despues: [] };
+  return { ...guardado, ...EN_PANTALLA, actual };
 }
 
 // Las del plan, o las que hiciste si son más. Puede pasar si confirmas en dos dispositivos.
@@ -231,12 +241,33 @@ export function reducir(estado: Entrenamiento, accion: Accion): Entrenamiento {
   const { ejercicios, actual } = estado;
 
   switch (accion.tipo) {
-    case "corregir":
-      return ejercicios[actual].hechas[accion.posicion] ? { ...estado, corrigiendo: accion.posicion } : estado;
+    case "confirmar": {
+      const cambio = cambioDe(estado, accion);
+      if (!cambio) return estado;
+      const nuevo = { ...aplicar(estado, cambio), corrigiendo: null };
+      // Corregir una serie no es hacer otra, y después de la última no hay para qué esperar.
+      const descansas = estado.corrigiendo === null && siguientePendiente(nuevo) >= 0;
+      const hasta = Date.parse(accion.ahora) + DESCANSO;
+      return { ...nuevo, descanso: descansas ? { hasta, total: DESCANSO } : null };
+    }
 
-    case "siguiente": {
+    case "alargar": {
+      if (!estado.descanso) return estado;
+      const { hasta, total } = estado.descanso;
+      const falta = Math.max(1000, hasta - accion.ahora + accion.ms);
+      return { ...estado, descanso: { hasta: accion.ahora + falta, total: Math.max(total, falta) } };
+    }
+
+    case "seguir": {
+      const descansado = estado.descanso ? { ...estado, descanso: null } : estado;
       const pendiente = siguientePendiente(estado);
-      return pendiente < 0 ? estado : pasarA(estado, ejercicios[pendiente], ejercicios);
+      if (pendiente < 0 || !estaCompleto(ejercicios[actual])) return descansado;
+      return pasarA(descansado, ejercicios[pendiente], ejercicios);
+    }
+
+    case "corregir": {
+      const existe = accion.posicion in ejercicios[actual].hechas;
+      return existe ? { ...estado, corrigiendo: accion.posicion, descanso: null } : estado;
     }
 
     case "cambiar":
@@ -255,7 +286,7 @@ export function reducir(estado: Entrenamiento, accion: Accion): Entrenamiento {
 
     default: {
       const cambio = cambioDe(estado, accion);
-      return cambio ? { ...aplicar(estado, cambio), corrigiendo: null } : estado;
+      return cambio ? { ...aplicar(estado, cambio), corrigiendo: null, descanso: null } : estado;
     }
   }
 }

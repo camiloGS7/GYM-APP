@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { unstable_rethrow } from "next/navigation";
-import { leerHoy } from "@/servidor/hoy";
+import { abrirCuaderno } from "@/servidor/cuaderno";
 import { EntrenamientoAbierto, Retomar } from "./entrenamiento-abierto";
 
 export const metadata: Metadata = { title: "Entrenamiento" };
@@ -20,12 +19,5 @@ export default function PaginaEntrenamiento() {
 }
 
 async function Guardado() {
-  return <Retomar hoy={await leerHoy().catch(noRespondio)} />;
-}
-
-// Que la base falle un momento no te saca del entrenamiento: sigues con el que tienes abierto.
-function noRespondio(error: unknown) {
-  unstable_rethrow(error); // sin sesión, Next.js te está llevando a Entrar
-  console.error(error);
-  return undefined;
+  return <Retomar cuaderno={(await abrirCuaderno())?.cuaderno} />;
 }

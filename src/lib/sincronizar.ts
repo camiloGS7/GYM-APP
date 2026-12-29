@@ -1,5 +1,13 @@
 import { porEnviar, type Cola } from "./cola";
-import { aplicar, contarSeries, empezar, estaCompleto, type Cambio, type Entrenamiento } from "./entrenamiento";
+import {
+  aplicar,
+  contarSeries,
+  empezar,
+  estaCompleto,
+  siguientePendiente,
+  type Cambio,
+  type Entrenamiento,
+} from "./entrenamiento";
 import { esElMismoDia, type Hoy } from "./hoy";
 import type { Recuerdo } from "./recuerdo";
 
@@ -8,8 +16,8 @@ export type EnCurso = { hoy: Hoy; entrenamiento: Entrenamiento };
 
 // Lo que estaba abierto la última vez, si todavía vale. Si le falta algo por enviar, vale siempre: la base no
 // lo tiene completo.
-export function retomar({ enCurso, envios }: Recuerdo, ahora: number): EnCurso | null {
-  if (!enCurso || envios.some(({ fecha }) => fecha === enCurso.hoy.fecha)) return enCurso;
+export function retomar({ enCurso, envios }: Pick<Recuerdo, "enCurso" | "envios">, ahora: number): EnCurso | null {
+  if (!enCurso || porEnviar({ envios }, enCurso.hoy.fecha).length > 0) return enCurso;
   return quedoAbandonado(enCurso.entrenamiento, ahora) ? null : enCurso;
 }
 
@@ -37,13 +45,14 @@ export function abrir(enCurso: EnCurso | null, cola: Cola, hoy: Hoy, ahora: stri
 }
 
 // Qué queda abierto cuando llegan datos de la base. Manda la base, y encima van los cambios que todavía no
-// le han llegado: así ves lo que hiciste en otro dispositivo sin perder lo de este.
-export function sincronizar(enCurso: EnCurso | null, cola: Cola, hoy: Hoy): EnCurso | null {
+// le han llegado: así ves lo que hiciste en otro dispositivo sin perder lo de este. Sin señal se hace lo mismo con el
+// cuaderno, que se leyó hace rato: por eso la hora puede venir aparte.
+export function sincronizar(enCurso: EnCurso | null, cola: Cola, hoy: Hoy, ahora = hoy.leidoEn): EnCurso | null {
   const abierto = enCurso && esElMismoDia(enCurso.hoy, hoy) ? enCurso.entrenamiento : null;
 
   if (!abierto && !hoy.entrenamiento) {
     // Es de otro día. Si pasaste de medianoche entrenando, sigues; si te fuiste sin terminar, ya no.
-    return enCurso && !quedoAbandonado(enCurso.entrenamiento, hoy.leidoEn) ? enCurso : null;
+    return enCurso && !quedoAbandonado(enCurso.entrenamiento, ahora) ? enCurso : null;
   }
   // Se leyó antes de guardar tu último cambio: aquí hay más que allá.
   if (abierto && hoy.leidoEn < cola.guardadoEn) return { hoy, entrenamiento: abierto };
@@ -68,7 +77,9 @@ function juntar(guardado: Entrenamiento | null, abierto: Entrenamiento | null, p
   const despues = abierto.despues.filter((dejado) => {
     return dejado !== id && junto.ejercicios.some((ejercicio) => ejercicio.id === dejado && !estaCompleto(ejercicio));
   });
-  return { ...junto, actual, corrigiendo: posicion < 0 ? null : posicion, despues };
+  // Y sigues descansando, salvo que en otro dispositivo hayas hecho lo que faltaba.
+  const descanso = siguientePendiente(junto) < 0 ? null : abierto.descanso;
+  return { ...junto, actual, corrigiendo: posicion < 0 ? null : posicion, despues, descanso };
 }
 
 function sinSeries(entrenamiento: Entrenamiento): Entrenamiento {

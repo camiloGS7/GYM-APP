@@ -46,7 +46,13 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 16px;
   min-height: 0;
+}
+
+/* En el teléfono no hace de caja: lo que tiene dentro sigue en la única columna */
+.derecha {
+  display: contents;
 }
 
 .tarjetaRacha {
@@ -78,5 +84,11 @@
     grid-template-columns: minmax(400px, 1fr) minmax(0, 1fr);
     gap: 24px;
     align-items: start;
+  }
+
+  .derecha {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
   }
 }

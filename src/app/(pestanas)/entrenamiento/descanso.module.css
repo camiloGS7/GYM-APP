@@ -1,0 +1,65 @@
+.titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.titulo h3 {
+  font: var(--letra-fuerte);
+}
+
+.reloj {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reloj button {
+  flex: none;
+  width: 72px;
+  height: 64px;
+  border-radius: var(--radio);
+  background: var(--superficie-alta);
+  font: var(--letra-fuerte);
+}
+
+.reloj p {
+  font: 700 72px/80px var(--fuente);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -2px;
+}
+
+/* --parte es lo que falta, de 1 a 0 */
+.barra {
+  flex: none;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--superficie-alta);
+}
+
+.barra::before {
+  display: block;
+  height: 100%;
+  background: var(--acento);
+  content: "";
+  transform: scaleX(var(--parte));
+  transform-origin: left;
+  transition: transform 200ms linear;
+}
+
+.sigue {
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Un teléfono pequeño, o el tuyo con el zoom de pantalla activado */
+@media (max-width: 359px) {
+  .reloj button {
+    width: 56px;
+  }
+
+  .reloj p {
+    font-size: 64px;
+  }
+}

@@ -5,6 +5,7 @@ import {
   escribirMarca,
   escribirMes,
   escribirNumero,
+  escribirReloj,
   escribirSerie,
   escribirMeta,
   leerNumero,
@@ -37,6 +38,18 @@ test("series con peso y sin peso", () => {
   expect(escribirSerie({ pesoKg: null, repeticiones: 8, rir: null })).toBe("8 reps");
   expect(escribirMarca({ pesoKg: 102.5, repeticiones: 12, rir: null })).toBe("102,5 × 12");
   expect(escribirMarca({ pesoKg: null, repeticiones: 1, rir: null })).toBe("1 rep");
+});
+
+test("el reloj del descanso cuenta la fracción como un segundo entero", () => {
+  expect([90_000, 89_999, 89_000, 60_000, 9_100, 1, 0].map(escribirReloj)).toEqual([
+    "1:30",
+    "1:30",
+    "1:29",
+    "1:00",
+    "0:10",
+    "0:01",
+    "0:00",
+  ]);
 });
 
 test("singular, plural y listas", () => {

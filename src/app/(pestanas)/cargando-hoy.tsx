@@ -1,15 +1,27 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import estilos from "./esqueleto-dia.module.css";
 import { CabeceraCargando, ColumnasCargando } from "./esqueleto-dia";
 import { HoyEnCurso } from "./hoy-en-curso";
+import { useLlegada } from "./llegada";
 import { useMemoria } from "./memoria";
+import { PantallaFallo } from "./pantalla-fallo";
 
-// Lo que se ve mientras responde la base. Si ya habías abierto Hoy, es lo último que llegó,
-// así que volver a la pestaña es instantáneo. Si no, es un esqueleto con la misma forma.
+// Lo que se ve mientras responde la base. Si ya habías abierto Hoy en este navegador, es lo último que se sabe, así
+// que aparece al instante. Si no, es un esqueleto con la misma forma.
 export function CargandoHoy() {
-  const { hoy } = useMemoria();
-  return hoy ? <HoyEnCurso hoy={hoy} /> : <Esqueleto />;
+  const { cuaderno } = useMemoria();
+  return cuaderno ? <HoyEnCurso llegado={cuaderno} /> : <Esqueleto />;
+}
+
+// La base falló. Si hay una copia, se queda.
+export function HoySinRespuesta() {
+  const { cuaderno, respuesta } = useMemoria();
+  const router = useRouter();
+  useLlegada(undefined);
+  if (respuesta === "espera" || cuaderno) return <CargandoHoy />;
+  return <PantallaFallo alReintentar={() => router.refresh()} />;
 }
 
 function Esqueleto() {

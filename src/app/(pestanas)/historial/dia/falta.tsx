@@ -4,7 +4,7 @@ import { useId, useState, type SubmitEvent } from "react";
 import Link from "next/link";
 import campos from "@/componentes/campos.module.css";
 import { Opciones } from "@/componentes/opciones";
-import { faltaPorRecuperar } from "@/lib/asistencia";
+import { faltaPorRecuperar, registroDe } from "@/lib/asistencia";
 import { domingoDe } from "@/lib/fechas";
 import { escribirDia } from "@/lib/formato";
 import {
@@ -12,7 +12,6 @@ import {
   LARGO_DETALLE,
   LISTA_MOTIVOS,
   MOTIVOS,
-  registroDe,
   type Dia,
   type Motivo,
 } from "@/lib/historial";

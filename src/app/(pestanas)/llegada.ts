@@ -1,18 +1,18 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import type { Hoy } from "@/lib/hoy";
+import type { Cuaderno } from "@/lib/cuaderno";
 import { useEntrar, useMemoria } from "./memoria";
 
 // Pasa a la memoria lo que llegó de la base. Null: no tienes rutina. Undefined: la base no respondió.
-export function useLlegada(hoy: Hoy | null | undefined) {
+export function useLlegada(cuaderno: Cuaderno | null | undefined) {
   const { despachar } = useMemoria();
   const entrar = useEntrar();
   useActualizarAlVolver();
 
   useEffect(() => {
-    if (hoy) entrar(hoy.usuario.id); // primero, para que lo que llega se junte con lo que estaba copiado aquí
-    despachar(hoy === undefined ? { tipo: "noLlego" } : { tipo: "llego", hoy });
-  }, [entrar, despachar, hoy]);
+    if (cuaderno) entrar(cuaderno.usuario.id); // primero, para juntar lo que llega con lo que estaba copiado aquí
+    despachar(cuaderno === undefined ? { tipo: "noLlego" } : { tipo: "llego", cuaderno });
+  }, [entrar, despachar, cuaderno]);
 }
 
 // Vuelve a pedir los datos cuando regresas a la app: pudo cambiar el día, o entrenaste con otro dispositivo.

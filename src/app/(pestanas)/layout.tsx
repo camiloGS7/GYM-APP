@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Navegacion } from "@/componentes/navegacion";
 import { quienVisita } from "@/servidor/sesion";
+import { InstalarSinConexion } from "../sin-conexion/instalar";
 import { OlvidarAviso } from "./aviso-guardado";
 import { Cuenta } from "./cuenta";
 import estilos from "./layout.module.css";
@@ -19,6 +20,7 @@ export default function LayoutPestanas({ children }: LayoutProps<"/">) {
         {children}
         <Navegacion />
       </div>
+      <InstalarSinConexion />
     </ProveedorMemoria>
   );
 }

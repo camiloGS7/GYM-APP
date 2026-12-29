@@ -1,0 +1,53 @@
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grupo h2 {
+  font: var(--letra-fuerte);
+  letter-spacing: normal;
+}
+
+.grupo h2:focus {
+  outline: none;
+}
+
+.grupo :global(.boton) {
+  gap: 8px;
+  min-height: 48px;
+}
+
+/* Se toca para cambiarlo */
+.nombre {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 60px;
+  font: var(--letra-fuerte);
+  text-align: left;
+}
+
+.nombre span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nombre svg {
+  flex: none;
+  color: var(--texto-suave);
+}
+
+.detalle {
+  padding-bottom: 8px;
+}
+
+.quitar {
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--error);
+  font: var(--letra-apoyo);
+  font-weight: 600;
+}

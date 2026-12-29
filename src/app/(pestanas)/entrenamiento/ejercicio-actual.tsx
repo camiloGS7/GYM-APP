@@ -35,7 +35,7 @@ export function EjercicioActual(props: Props) {
 }
 
 function Contenido({ entrenamiento, sinGuardar, titulo, despachar, alCambiar, alAnotar }: Props) {
-  const { nombre, recupera, ejercicios, actual } = entrenamiento;
+  const { nombre, recupera, ejercicios, actual, descanso } = entrenamiento;
   const ejercicio = ejercicios[actual];
   const sinEmpezar = contarSeries(entrenamiento).hechas === 0;
   // Lo que se desliza al cambiar de ejercicio. Con movimiento reducido solo se funde.
@@ -93,6 +93,7 @@ function Contenido({ entrenamiento, sinGuardar, titulo, despachar, alCambiar, al
       <Series
         ejercicio={ejercicio}
         activa={posicionActiva(entrenamiento)}
+        descansando={descanso !== null}
         sinGuardar={sinGuardar}
         alCorregir={(posicion) => despachar({ tipo: "corregir", posicion })}
         alQuitar={() => despachar({ tipo: "quitar" })}
@@ -155,12 +156,13 @@ function Plegable({ visible, children }: { visible: boolean; children: ReactNode
 type PropsSeries = {
   ejercicio: EjercicioEnCurso;
   activa: number;
+  descansando: boolean; // todavía no toca: no la resalta
   sinGuardar: Set<string>;
   alCorregir: (posicion: number) => void;
   alQuitar: () => void; // la que se corrige
 };
 
-function Series({ ejercicio, activa, sinGuardar, alCorregir, alQuitar }: PropsSeries) {
+function Series({ ejercicio, activa, descansando, sinGuardar, alCorregir, alQuitar }: PropsSeries) {
   const lista = useRef<HTMLOListElement>(null);
 
   // Si no caben todas, desplaza lo justo para que se vea la que toca. Lo revisa otra vez si cambia el
@@ -185,7 +187,7 @@ function Series({ ejercicio, activa, sinGuardar, alCorregir, alQuitar }: PropsSe
     <ol ref={lista} className={estilos.series} aria-label="Series" tabIndex={-1}>
       {Array.from({ length: cuantasSeries(ejercicio) }, (_, posicion) => {
         const hecha = ejercicio.hechas.at(posicion);
-        const esActiva = posicion === activa;
+        const esActiva = posicion === activa && !descansando;
         return (
           <li key={posicion} aria-current={esActiva ? "step" : undefined}>
             <Fila
@@ -224,7 +226,7 @@ function Fila({ ejercicio, posicion, esActiva, sinGuardar, alCorregir }: PropsFi
 
   let extra = "";
   if (!hecha) extra = anterior ? "última vez" : "";
-  else if (sinGuardar) extra = "sin guardar";
+  else if (sinGuardar) extra = "por enviar";
   else if (hecha.rir !== null) extra = `RIR ${hecha.rir}`;
 
   return (

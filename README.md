@@ -1,8 +1,10 @@
 # App de gym
 
-App personal para registrar entrenamientos. Se instala en el iPhone y también funciona en el computador.
+App personal para registrar entrenamientos y el agua del día. Se instala en el iPhone y también funciona en el computador.
 
 Cada cuenta ve solo sus datos. En Ajustes creas tus ejercicios y armas tu rutina. Al entrenar, cada serie se guarda cuando la confirmas, y puedes cambiar un ejercicio por otro, dejarlo para después o anotar algo. El Historial muestra en un calendario qué días entrenaste y cuáles faltaste. Desde ahí corriges un día, registras uno que no anotaste o dices por qué faltaste.
+
+Entre una serie y otra cuenta el descanso. Sin señal, la app abre igual: entrenas, anotas el agua, y todo se envía cuando vuelve.
 
 ## Empezar
 
@@ -36,7 +38,8 @@ Estos comandos usan la base de desarrollo. Con `--produccion` al final, usan la 
 ## Dónde está cada cosa
 
 - `src/app`: las páginas. Cada carpeta es una dirección; las que llevan paréntesis solo agrupan.
-- `src/app/api/entrenamiento`: adonde la pantalla envía cada serie.
+- `src/app/api`: adonde la pantalla envía cada serie y cada vaso de agua, y de donde trae el cuaderno.
+- `src/app/sin-conexion`: lo que se abre cuando no hay señal y el service worker que lo guarda.
 - `src/proxy.ts`: el portero. Decide qué se puede abrir sin sesión.
 - `src/app/globals.css`: colores, letra y medidas.
 - `src/app/icon.svg`: el icono. De él salen los PNG de `public` y `src/app/apple-icon.png`.
@@ -90,9 +93,24 @@ Si abres en el Historial el entrenamiento de hoy, lo que corrijas va también po
 
 Al volver a la app se lee la base otra vez, así que también ves lo que hiciste en otro dispositivo. Encima van los cambios que todavía no llegan. Eso está en `src/lib/sincronizar.ts`.
 
-Cambiar un ejercicio, reordenarlos, anotar y terminar van por la misma cola.
+Cambiar un ejercicio, reordenarlos, anotar y terminar van por la misma cola. El agua también, por `PUT /api/agua`.
 
-El navegador guarda una copia de la cola y del entrenamiento abierto, aparte para cada cuenta. Si la página se cierra o se recarga antes de guardar, al volver se recuperan y se envían. De eso se encarga `src/lib/recuerdo.ts`. No es un modo sin conexión: sin señal, la app todavía no abre. Tampoco deja cerrar la sesión hasta que todo esté guardado.
+El navegador guarda una copia de la cola y del entrenamiento abierto, aparte para cada cuenta. Si la página se cierra o se recarga antes de guardar, al volver se recuperan y se envían. De eso se encarga `src/lib/recuerdo.ts`. La app no deja cerrar la sesión hasta que todo esté guardado.
+
+El descanso no se guarda en la base. Solo se recuerda a qué hora termina, para que siga bien aunque bloquees el teléfono.
+
+## Sin conexión
+
+Hacen falta dos cosas, y cada una se guarda por su lado:
+
+- **La app.** La primera vez que la abres con señal, el navegador instala un service worker (`src/app/sin-conexion/service-worker.ts`). Es un programa que queda entre la app y la red. Guarda la pantalla `/sin-conexion` con sus archivos, que son iguales para todos, y la abre si el servidor no responde en 4 segundos.
+- **Tus datos.** Cada vez que se lee la base llega el cuaderno: la rutina, los ejercicios con sus últimas marcas, los días que entrenaste y el agua. El navegador lo copia, y con él la app sabe qué toca hoy y los días que siguen, qué debes recuperar y cómo va la racha. Eso está en `src/lib/cuaderno.ts`.
+
+Sin señal funcionan Hoy y Entrenamiento. El Historial y Ajustes necesitan conexión. Cuando vuelve, la cola se envía y la app se carga de nuevo; si estás entrenando, espera a que salgas de esa pantalla.
+
+Al cerrar la sesión se borra de ese navegador la copia de tus datos.
+
+El service worker solo se instala en la versión construida, no con `pnpm dev`.
 
 ## La base de datos
 
@@ -115,7 +133,7 @@ En cada base viven dos grupos de tablas. Las de los entrenamientos las maneja Pr
 ### Cambiar el modelo
 
 1. Edita `src/prisma/contract.prisma` y corre `pnpm db:generar`, que actualiza los tipos.
-2. `pnpm db:planear --name agregar-agua` escribe la migración en `migrations`. Al final muestra el SQL: léelo.
+2. `pnpm db:planear --name agregar-avisos` escribe la migración en `migrations`. Al final muestra el SQL: léelo.
 3. `pnpm db:migrar` la aplica en la base de desarrollo. Prueba ahí la app.
 4. `pnpm db:migrar --produccion` guarda una copia de la base real y la aplica en ella. Hazlo cuando nadie esté usando la app: durante unos segundos puede tardar o mostrar un error.
 
@@ -141,6 +159,8 @@ Restaurar cambia todo lo que hay en la base por lo que hay en la copia, y despu�
 
 Así la contraseña viaja sin cifrar por esa red, porque la dirección es `http`. Hazlo solo en la de tu casa.
 
+Por `http` el iPhone tampoco deja instalar el modo sin conexión ni mantener la pantalla encendida en el descanso. Eso se prueba en la app publicada.
+
 ## Publicar en Railway
 
 1. En https://railway.com/new elige **Deploy from GitHub repo** y este repositorio.
@@ -162,3 +182,4 @@ Después, cada `git push` a `main` publica la versión nueva. Railway mantiene l
 2. Toca Compartir y luego Agregar a Inicio.
 3. Deja activado «Abrir como app web» y toca Agregar.
 4. Ábrela desde el icono. Es normal que pida entrar otra vez, porque la app instalada guarda su sesión aparte de Safari.
+5. Deja Hoy abierta unos segundos con señal. Desde ahí ya abre sin conexión.

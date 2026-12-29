@@ -32,9 +32,9 @@ enum Motivo {
 
 // ---------- Cuentas ----------
 
-// Cuatro modelos dicen de quién son con usuarioId: Ejercicio, Rutina, Entrenamiento y MotivoFalta.
-// Los demás cuelgan de ellos. La tabla de cuentas la crea y la cuida Better Auth; aquí solo se
-// nombra para poder señalarla, y Prisma nunca la toca.
+// Seis modelos dicen de quién son con usuarioId: Ejercicio, Rutina, Entrenamiento, MotivoFalta, Toma y
+// AjustesAgua. Los demás cuelgan de ellos. La tabla de cuentas la crea y la cuida Better Auth; aquí solo
+// se nombra para poder señalarla, y Prisma nunca la toca.
 namespace auth {
   model Usuario {
     id String @id
@@ -193,4 +193,49 @@ model MotivoFalta {
 
   @@id([usuarioId, fecha])
   @@map("motivo_falta")
+}
+
+// ---------- Agua ----------
+
+// Cada vez que tomas agua. El total del día se calcula, así que deshacer es borrar la última.
+model Toma {
+  id        Uuid     @id // lo crea el teléfono, como el de una serie
+  usuarioId String
+  fecha     Date         // el día al que cuenta (Bogotá)
+  ml        Int
+  tomadaEn  DateTime     // instante, en UTC
+
+  usuario auth.Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@index([usuarioId, fecha])
+  @@check(expression: sql`ml BETWEEN 1 AND 5000`, name: "toma_ml_validos")
+  @@map("toma")
+}
+
+// Tus metas y tus envases. Quien no los ha cambiado no tiene fila: usa los de src/lib/agua.ts.
+model AjustesAgua {
+  usuarioId    String @id
+  metaEntreno  Int    // ml, los días que entrenas
+  metaDescanso Int
+
+  usuario auth.Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  envases Envase[]
+
+  @@check(expression: sql`"metaEntreno" > 0 AND "metaDescanso" > 0`, name: "ajustes_agua_metas_positivas")
+  @@map("ajustes_agua")
+}
+
+// Cada uno es un botón en Hoy.
+model Envase {
+  id        Uuid   @id @onCreate(uuid(7))
+  usuarioId String
+  orden     Int
+  nombre    String // "Owala"
+  ml        Int
+
+  ajustes AjustesAgua @relation(fields: [usuarioId], references: [usuarioId], onDelete: Cascade)
+
+  @@unique([usuarioId, orden])
+  @@check(expression: sql`ml BETWEEN 1 AND 5000`, name: "envase_ml_validos")
+  @@map("envase")
 }

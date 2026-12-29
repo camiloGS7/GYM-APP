@@ -6,7 +6,7 @@ import { useOffline } from "next/offline";
 import { useAlSalir } from "@/componentes/al-salir";
 import { Icono } from "@/componentes/icono";
 import { faltaGuardar } from "@/lib/cola";
-import { copiarEnCurso } from "@/lib/recuerdo";
+import { olvidar } from "@/lib/recuerdo";
 import { useMemoria } from "../memoria";
 import { salir } from "./acciones";
 import estilos from "../secciones.module.css";
@@ -33,7 +33,7 @@ export function CerrarSesion() {
     window.onpageshow = () => window.location.reload();
     try {
       await salir();
-      if (cuenta) copiarEnCurso(cuenta, null);
+      if (cuenta) olvidar(cuenta);
       window.location.replace("/entrar"); // carga desde cero, sin nada tuyo en la memoria
     } catch (error) {
       // Se publicó otra versión de la app con esta pantalla abierta

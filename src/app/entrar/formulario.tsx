@@ -1,9 +1,10 @@
 "use client";
 
-import { startTransition, useActionState, useId, useState, type SubmitEvent } from "react";
+import { startTransition, useActionState, useEffect, useId, useState, type SubmitEvent } from "react";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useOffline } from "next/offline";
 import { Icono } from "@/componentes/icono";
+import { recordarCuenta } from "@/lib/recuerdo";
 import { entrar } from "./acciones";
 import estilos from "./entrar.module.css";
 
@@ -29,6 +30,9 @@ export function Formulario() {
   const [visible, setVisible] = useState(false);
   const esperando = useOffline() && enviando; // Next.js lo envía cuando vuelve la conexión
   const id = useId();
+
+  // Aquí no hay sesión: lo que copió quien entró antes en este navegador no se muestra hasta que vuelva a entrar.
+  useEffect(() => recordarCuenta(null), []);
 
   // React vacía los campos al terminar una acción. Llamándola así se quedan, y puedes corregir la
   // contraseña en vez de escribirla otra vez.

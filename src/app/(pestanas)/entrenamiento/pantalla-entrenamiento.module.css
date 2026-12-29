@@ -77,7 +77,7 @@
   border-radius: 2px;
   background: var(--acento);
   content: "";
-  transform: translateX(calc((var(--parte) - 1) * 100%));
+  transform: translateX(calc((var(--parte) - 1) * 101%)); /* con 100, en cero puede asomar una raya */
   transition: transform 300ms ease-out;
 }
 

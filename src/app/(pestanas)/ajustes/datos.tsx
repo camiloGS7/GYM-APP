@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, use, type ReactNode } from "react";
+import type { AjustesAgua } from "@/lib/agua";
 import type { Ejercicio } from "@/lib/ejercicios";
 import type { Dia } from "@/lib/rutina";
 
@@ -10,6 +11,7 @@ export type Ajustes = {
   sinRutina: boolean; // todavía no guardas ningún día
   esEjemplo: boolean;
   desdeManana: boolean; // hoy ya entrenaste, así que lo que cambies vale desde mañana
+  agua: AjustesAgua;
 };
 
 const Contexto = createContext<Promise<Ajustes> | null>(null);

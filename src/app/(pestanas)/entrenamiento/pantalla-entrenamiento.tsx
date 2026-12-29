@@ -4,7 +4,13 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { MotionConfig } from "motion/react";
 import { Icono } from "@/componentes/icono";
-import { contarSeries, cuantasSeries, type Accion, type Entrenamiento } from "@/lib/entrenamiento";
+import {
+  contarSeries,
+  cuantasSeries,
+  estaCompleto,
+  type Accion,
+  type Entrenamiento,
+} from "@/lib/entrenamiento";
 import type { Hoy } from "@/lib/hoy";
 import { CabeceraDia, Columnas } from "../marco-dia";
 import { EjercicioActual } from "./ejercicio-actual";
@@ -19,11 +25,13 @@ type Props = {
   entrenamiento: Entrenamiento;
   sinGuardar: Set<string>; // los id de las series que la base todavía no tiene
   aviso: ReactNode;
+  agua: ReactNode;
   despachar: (accion: Accion) => void;
 };
 
-export function PantallaEntrenamiento({ hoy, entrenamiento, sinGuardar, aviso, despachar }: Props) {
-  const { nombre, ejercicios, actual } = entrenamiento;
+export function PantallaEntrenamiento({ hoy, entrenamiento, sinGuardar, aviso, agua, despachar }: Props) {
+  const { nombre, ejercicios, actual, descanso } = entrenamiento;
+  const ejercicio = ejercicios[actual];
   const { hechas, total } = contarSeries(entrenamiento);
   const [abierta, setAbierta] = useState<"cambiar" | "notas" | "terminar" | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -38,7 +46,7 @@ export function PantallaEntrenamiento({ hoy, entrenamiento, sinGuardar, aviso, d
           <CabeceraDia hoy={hoy} titulo={nombre} />
         </div>
 
-        <Columnas racha={hoy.racha}>
+        <Columnas agua={agua} racha={hoy.racha}>
           <section className={estilos.sesion} aria-label="Entrenamiento">
             <header className={estilos.cabecera}>
               <h1 className="oculto solo-telefono">{nombre}</h1>
@@ -63,7 +71,8 @@ export function PantallaEntrenamiento({ hoy, entrenamiento, sinGuardar, aviso, d
               </div>
               {/* Lo mismo que la barra. Los lectores de pantalla lo leen cada vez que cambia */}
               <p className="oculto" role="status">
-                {hechas} de {total} series hechas. {ejercicios[actual].nombre}.
+                {hechas} de {total} series hechas. {ejercicio.nombre}.{" "}
+                {descanso ? "Descansa." : !estaCompleto(ejercicio) && `Sigue la serie ${ejercicio.hechas.length + 1}.`}
               </p>
             </header>
 
@@ -76,7 +85,12 @@ export function PantallaEntrenamiento({ hoy, entrenamiento, sinGuardar, aviso, d
               alCambiar={() => setAbierta("cambiar")}
               alAnotar={() => setAbierta("notas")}
             />
-            <Panel entrenamiento={entrenamiento} despachar={despachar} alTerminar={terminar} />
+            <Panel
+              entrenamiento={entrenamiento}
+              quieto={abierta !== null}
+              despachar={despachar}
+              alTerminar={terminar}
+            />
           </section>
         </Columnas>
 
@@ -91,7 +105,7 @@ export function PantallaEntrenamiento({ hoy, entrenamiento, sinGuardar, aviso, d
         <HojaNotas
           abierta={abierta === "notas"}
           alCerrar={cerrar}
-          ejercicio={ejercicios[actual]}
+          ejercicio={ejercicio}
           despachar={despachar}
         />
         <HojaTerminar

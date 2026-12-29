@@ -1,0 +1,500 @@
+[
+  {
+    "id": "table.ajustes_agua",
+    "label": "Create table \"ajustes_agua\"",
+    "summary": "Creates table \"ajustes_agua\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ajustes_agua"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ajustes_agua\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ajustes_agua\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ajustes_agua\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ajustes_agua\"",
+        "sql": "CREATE TABLE \"public\".\"ajustes_agua\" (\n  \"metaDescanso\" int4 NOT NULL,\n  \"metaEntreno\" int4 NOT NULL,\n  \"usuarioId\" text NOT NULL,\n  PRIMARY KEY (\"usuarioId\"),\n  CONSTRAINT \"ajustes_agua_metas_positivas_8fb4241c\" CHECK (\"metaEntreno\" > 0 AND \"metaDescanso\" > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ajustes_agua\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ajustes_agua\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ajustes_agua\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.envase",
+    "label": "Create table \"envase\"",
+    "summary": "Creates table \"envase\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "envase"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"envase\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"envase\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"envase\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"envase\"",
+        "sql": "CREATE TABLE \"public\".\"envase\" (\n  \"id\" uuid NOT NULL,\n  \"ml\" int4 NOT NULL,\n  \"nombre\" text NOT NULL,\n  \"orden\" int4 NOT NULL,\n  \"usuarioId\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"envase_ml_validos_33b3eac8\" CHECK (ml BETWEEN 1 AND 5000)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"envase\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"envase\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"envase\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.toma",
+    "label": "Create table \"toma\"",
+    "summary": "Creates table \"toma\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "toma"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"toma\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"toma\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"toma\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"toma\"",
+        "sql": "CREATE TABLE \"public\".\"toma\" (\n  \"fecha\" date NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"ml\" int4 NOT NULL,\n  \"tomadaEn\" timestamptz(3) NOT NULL,\n  \"usuarioId\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"toma_ml_validos_33b3eac8\" CHECK (ml BETWEEN 1 AND 5000)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"toma\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"toma\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"toma\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.envase.envase_usuarioId_orden_key",
+    "label": "Add unique constraint on \"envase\" (usuarioId, orden)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "envase_usuarioId_orden_key",
+        "table": "envase"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"envase_usuarioId_orden_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "envase_usuarioId_orden_key",
+          "public",
+          "\"public\".\"envase\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"envase_usuarioId_orden_key\" on \"envase\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"envase_usuarioId_orden_key\"",
+        "sql": "ALTER TABLE \"public\".\"envase\" ADD CONSTRAINT \"envase_usuarioId_orden_key\" UNIQUE (\"usuarioId\", \"orden\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"envase_usuarioId_orden_key\" exists on (usuarioId, orden)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "envase_usuarioId_orden_key",
+          "public",
+          "\"public\".\"envase\"",
+          "u",
+          "[\"usuarioId\",\"orden\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.envase.envase_usuarioId_idx_5f01c7d6",
+    "label": "Create index \"envase_usuarioId_idx_5f01c7d6\" on \"envase\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "envase_usuarioId_idx_5f01c7d6",
+        "table": "envase"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"envase_usuarioId_idx_5f01c7d6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"envase_usuarioId_idx_5f01c7d6\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"envase_usuarioId_idx_5f01c7d6\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"envase_usuarioId_idx_5f01c7d6\"",
+        "sql": "CREATE INDEX \"envase_usuarioId_idx_5f01c7d6\" ON \"public\".\"envase\" (\"usuarioId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"envase_usuarioId_idx_5f01c7d6\" exists on \"envase\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"envase_usuarioId_idx_5f01c7d6\"",
+          "i",
+          "I",
+          "\"public\".\"envase\"",
+          "btree",
+          "[\"usuarioId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.toma.toma_usuarioId_fecha_idx_c02c2249",
+    "label": "Create index \"toma_usuarioId_fecha_idx_c02c2249\" on \"toma\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "toma_usuarioId_fecha_idx_c02c2249",
+        "table": "toma"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"toma_usuarioId_fecha_idx_c02c2249\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"toma_usuarioId_fecha_idx_c02c2249\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"toma_usuarioId_fecha_idx_c02c2249\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"toma_usuarioId_fecha_idx_c02c2249\"",
+        "sql": "CREATE INDEX \"toma_usuarioId_fecha_idx_c02c2249\" ON \"public\".\"toma\" (\"usuarioId\", \"fecha\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"toma_usuarioId_fecha_idx_c02c2249\" exists on \"toma\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"toma_usuarioId_fecha_idx_c02c2249\"",
+          "i",
+          "I",
+          "\"public\".\"toma\"",
+          "btree",
+          "[\"usuarioId\",\"fecha\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.toma.toma_usuarioId_idx_5f01c7d6",
+    "label": "Create index \"toma_usuarioId_idx_5f01c7d6\" on \"toma\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "toma_usuarioId_idx_5f01c7d6",
+        "table": "toma"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"toma_usuarioId_idx_5f01c7d6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"toma_usuarioId_idx_5f01c7d6\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"toma_usuarioId_idx_5f01c7d6\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"toma_usuarioId_idx_5f01c7d6\"",
+        "sql": "CREATE INDEX \"toma_usuarioId_idx_5f01c7d6\" ON \"public\".\"toma\" (\"usuarioId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"toma_usuarioId_idx_5f01c7d6\" exists on \"toma\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"toma_usuarioId_idx_5f01c7d6\"",
+          "i",
+          "I",
+          "\"public\".\"toma\"",
+          "btree",
+          "[\"usuarioId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ajustes_agua.ajustes_agua_usuarioId_fkey",
+    "label": "Add foreign key \"ajustes_agua_usuarioId_fkey\" on \"ajustes_agua\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ajustes_agua_usuarioId_fkey",
+        "table": "ajustes_agua"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ajustes_agua_usuarioId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ajustes_agua_usuarioId_fkey",
+          "public",
+          "\"public\".\"ajustes_agua\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ajustes_agua_usuarioId_fkey\" on \"ajustes_agua\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ajustes_agua_usuarioId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ajustes_agua\"\nADD CONSTRAINT \"ajustes_agua_usuarioId_fkey\"\nFOREIGN KEY (\"usuarioId\")\nREFERENCES \"auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ajustes_agua_usuarioId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ajustes_agua_usuarioId_fkey",
+          "public",
+          "\"public\".\"ajustes_agua\"",
+          "f",
+          "[\"usuarioId\"]",
+          "\"auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.envase.envase_usuarioId_fkey",
+    "label": "Add foreign key \"envase_usuarioId_fkey\" on \"envase\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "envase_usuarioId_fkey",
+        "table": "envase"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"envase_usuarioId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "envase_usuarioId_fkey",
+          "public",
+          "\"public\".\"envase\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"envase_usuarioId_fkey\" on \"envase\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"envase_usuarioId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"envase\"\nADD CONSTRAINT \"envase_usuarioId_fkey\"\nFOREIGN KEY (\"usuarioId\")\nREFERENCES \"public\".\"ajustes_agua\" (\"usuarioId\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"envase_usuarioId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "envase_usuarioId_fkey",
+          "public",
+          "\"public\".\"envase\"",
+          "f",
+          "[\"usuarioId\"]",
+          "\"public\".\"ajustes_agua\"",
+          "[\"usuarioId\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.toma.toma_usuarioId_fkey",
+    "label": "Add foreign key \"toma_usuarioId_fkey\" on \"toma\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "toma_usuarioId_fkey",
+        "table": "toma"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"toma_usuarioId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "toma_usuarioId_fkey",
+          "public",
+          "\"public\".\"toma\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"toma_usuarioId_fkey\" on \"toma\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"toma_usuarioId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"toma\"\nADD CONSTRAINT \"toma_usuarioId_fkey\"\nFOREIGN KEY (\"usuarioId\")\nREFERENCES \"auth\".\"user\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"toma_usuarioId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "toma_usuarioId_fkey",
+          "public",
+          "\"public\".\"toma\"",
+          "f",
+          "[\"usuarioId\"]",
+          "\"auth\".\"user\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

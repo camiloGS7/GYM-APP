@@ -21,6 +21,12 @@ export function plural(cantidad: number, palabra: string) {
   return `${cantidad} ${palabra}${cantidad === 1 ? "" : "s"}`;
 }
 
+// 72000 milisegundos pasan a "1:12". Una fracción cuenta como un segundo entero: "0:00" es que ya terminó.
+export function escribirReloj(ms: number) {
+  const segundos = Math.ceil(ms / 1000);
+  return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
+}
+
 // ["hoy", "el viernes", "el domingo"] pasa a "hoy, el viernes o el domingo"
 export function unirConO(opciones: string[]) {
   return LISTA_CON_O.format(opciones);

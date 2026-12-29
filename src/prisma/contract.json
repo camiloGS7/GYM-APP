@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
   "roots": {
+    "ajustes_agua": {
+      "model": "AjustesAgua",
+      "namespace": "public"
+    },
     "dia_rutina": {
       "model": "DiaRutina",
       "namespace": "public"
@@ -24,6 +28,10 @@
       "model": "Entrenamiento",
       "namespace": "public"
     },
+    "envase": {
+      "model": "Envase",
+      "namespace": "public"
+    },
     "motivo_falta": {
       "model": "MotivoFalta",
       "namespace": "public"
@@ -34,6 +42,10 @@
     },
     "serie": {
       "model": "Serie",
+      "namespace": "public"
+    },
+    "toma": {
+      "model": "Toma",
       "namespace": "public"
     },
     "user": {
@@ -150,6 +162,79 @@
           }
         },
         "models": {
+          "AjustesAgua": {
+            "fields": {
+              "metaDescanso": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "metaEntreno": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "usuarioId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "envases": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "usuarioId"
+                  ],
+                  "targetFields": [
+                    "usuarioId"
+                  ]
+                },
+                "to": {
+                  "model": "Envase",
+                  "namespace": "public"
+                }
+              },
+              "usuario": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "usuarioId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "auth"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "metaDescanso": {
+                  "column": "metaDescanso"
+                },
+                "metaEntreno": {
+                  "column": "metaEntreno"
+                },
+                "usuarioId": {
+                  "column": "usuarioId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ajustes_agua"
+            }
+          },
           "DiaRutina": {
             "fields": {
               "diaSemana": {
@@ -853,6 +938,84 @@
               "table": "entrenamiento"
             }
           },
+          "Envase": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "ml": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "orden": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "usuarioId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "ajustes": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "usuarioId"
+                  ],
+                  "targetFields": [
+                    "usuarioId"
+                  ]
+                },
+                "to": {
+                  "model": "AjustesAgua",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "ml": {
+                  "column": "ml"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "orden": {
+                  "column": "orden"
+                },
+                "usuarioId": {
+                  "column": "usuarioId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "envase"
+            }
+          },
           "MotivoFalta": {
             "fields": {
               "detalle": {
@@ -1137,6 +1300,87 @@
               "namespaceId": "public",
               "table": "serie"
             }
+          },
+          "Toma": {
+            "fields": {
+              "fecha": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "ml": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "tomadaEn": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "usuarioId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "usuario": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "usuarioId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "auth"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "fecha": {
+                  "column": "fecha"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "ml": {
+                  "column": "ml"
+                },
+                "tomadaEn": {
+                  "column": "tomadaEn"
+                },
+                "usuarioId": {
+                  "column": "usuarioId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "toma"
+            }
           }
         }
       }
@@ -1173,6 +1417,61 @@
       "public": {
         "entries": {
           "table": {
+            "ajustes_agua": {
+              "checks": [
+                {
+                  "expression": "\"metaEntreno\" > 0 AND \"metaDescanso\" > 0",
+                  "name": "ajustes_agua_metas_positivas_8fb4241c",
+                  "prefix": "ajustes_agua_metas_positivas"
+                }
+              ],
+              "columns": {
+                "metaDescanso": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "metaEntreno": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "usuarioId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "primaryKey": true
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "usuarioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ajustes_agua"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "usuarioId"
+                ]
+              },
+              "uniques": []
+            },
             "dia_rutina": {
               "checks": [
                 {
@@ -1810,6 +2109,87 @@
                 }
               ]
             },
+            "envase": {
+              "checks": [
+                {
+                  "expression": "ml BETWEEN 1 AND 5000",
+                  "name": "envase_ml_validos_33b3eac8",
+                  "prefix": "envase_ml_validos"
+                }
+              ],
+              "columns": {
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "ml": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "orden": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "usuarioId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "envase_usuarioId_idx_5f01c7d6"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "usuarioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "envase"
+                  },
+                  "target": {
+                    "columns": [
+                      "usuarioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ajustes_agua"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "usuarioId"
+                  ],
+                  "name": "envase_usuarioId_idx_5f01c7d6",
+                  "prefix": "envase_usuarioId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "usuarioId",
+                    "orden"
+                  ]
+                }
+              ]
+            },
             "motivo_falta": {
               "checks": [
                 {
@@ -2092,6 +2472,92 @@
                   ]
                 }
               ]
+            },
+            "toma": {
+              "checks": [
+                {
+                  "expression": "ml BETWEEN 1 AND 5000",
+                  "name": "toma_ml_validos_33b3eac8",
+                  "prefix": "toma_ml_validos"
+                }
+              ],
+              "columns": {
+                "fecha": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "ml": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "tomadaEn": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "usuarioId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "toma_usuarioId_idx_5f01c7d6"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "usuarioId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "toma"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "auth",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "usuarioId",
+                    "fecha"
+                  ],
+                  "name": "toma_usuarioId_fecha_idx_c02c2249",
+                  "prefix": "toma_usuarioId_fecha_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "usuarioId"
+                  ],
+                  "name": "toma_usuarioId_idx_5f01c7d6",
+                  "prefix": "toma_usuarioId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             }
           },
           "valueSet": {
@@ -2128,10 +2594,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0ec5dd836d0ca75a0fc86e59629988e0ba5839aee236948c7f5ab0ed3f29be0d"
+    "storageHash": "d9cbab39767cafd25afd9eb9be0470fbc89dc4751c17336d5886799e9c9869e4"
   },
   "execution": {
-    "executionHash": "1ba7186e464e4fd8f57fdcab104b7def1de334820b0efbf746ac82028007a9bd",
+    "executionHash": "bc80f39d09544b87861c0b93c7a980c7635e3d4f7351dd62553a0bc52dd08fef",
     "mutations": {
       "defaults": [
         {
@@ -2163,6 +2629,17 @@
           },
           "ref": {
             "entry": "ejercicio_rutina",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "envase",
             "field": "id",
             "namespace": "public"
           }

@@ -49,21 +49,25 @@ export function Saludo({ nombre }: { nombre: string }) {
   return <p className={estilos.saludo}>{`Hola, ${nombre}`}</p>;
 }
 
-type PropsColumnas = { racha: number; detalle?: string; children: ReactNode };
+type PropsColumnas = { agua: ReactNode; racha: number; detalle?: string; children: ReactNode };
 
-// En el teléfono la racha ya está en la cabecera; en escritorio va en la columna derecha.
-export function Columnas({ racha, detalle, children }: PropsColumnas) {
+// En escritorio, el agua y la racha van en la columna derecha. En el teléfono solo hay una, y la racha ya está en la
+// cabecera.
+export function Columnas({ agua, racha, detalle, children }: PropsColumnas) {
   return (
     <div className={estilos.columnas}>
       {children}
-      <section className={`${estilos.tarjetaRacha} tarjeta solo-escritorio`} aria-label="Racha">
-        <Icono nombre="llama" lado={44} />
-        <div>
-          <p className={estilos.numero}>{racha}</p>
-          <p className="apoyo">{racha === 1 ? "entrenamiento seguido" : "entrenamientos seguidos"}</p>
-          {detalle && <p className="apoyo">{detalle}</p>}
-        </div>
-      </section>
+      <div className={estilos.derecha}>
+        {agua}
+        <section className={`${estilos.tarjetaRacha} tarjeta solo-escritorio`} aria-label="Racha">
+          <Icono nombre="llama" lado={44} />
+          <div>
+            <p className={estilos.numero}>{racha}</p>
+            <p className="apoyo">{racha === 1 ? "entrenamiento seguido" : "entrenamientos seguidos"}</p>
+            {detalle && <p className="apoyo">{detalle}</p>}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
