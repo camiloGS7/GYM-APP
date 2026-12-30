@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Contador } from "@/componentes/contador";
 import { Icono } from "@/componentes/icono";
 import { Interruptor } from "@/componentes/interruptor";
@@ -13,6 +13,7 @@ import {
   type AjustesAvisos,
   type Aviso,
 } from "@/lib/avisos";
+import type { Ajustes } from "@/lib/copias";
 import type { Hora } from "@/lib/fechas";
 import { conMayuscula, escribirHora, nombreDelDia, unirConY } from "@/lib/formato";
 import { AvisoGuardado } from "../../aviso-guardado";
@@ -21,7 +22,7 @@ import { useMemoria } from "../../memoria";
 import secciones from "../../secciones.module.css";
 import { Volver } from "../../volver";
 import { guardarAvisos } from "../acciones";
-import { useAjustes, type Ajustes } from "../datos";
+import { useAjustes } from "../datos";
 import estilos from "./avisos.module.css";
 import { Dispositivo } from "./dispositivo";
 
@@ -31,20 +32,20 @@ const CADA = Array.from({ length: MAXIMO - MINIMO + 1 }, (_, i) => MINIMO + i);
 // Las horas que cambias aquí solo llegan a la base con "Guardar cambios".
 export function PantallaAvisos() {
   const datos = useAjustes();
-  const { ajustes, activo, clave } = use(datos.avisos);
+  const { ajustes, activo, clave } = datos.avisos;
   const { despachar } = useMemoria();
   const { guardando, fallo, guardar } = useGuardar();
-  const [borrador, setBorrador] = useState<AjustesAvisos | null>(null); // null: como está guardado
+  const [borrador, setBorrador] = useState<Partial<AjustesAvisos>>({}); // vacío: como está guardado
   const idError = useId();
 
-  const ahora = borrador ?? ajustes;
+  const ahora = { ...ajustes, ...borrador };
   const { entreno, entrenoHora, agua, aguaDesde, aguaHasta, aguaCada } = ahora;
   const hayCambios = !mismosAvisos(ajustes, ahora);
   const alReves = aguaHasta < aguaDesde;
   const muestra = muestraDe(datos, ahora);
 
   function cambiar(parte: Partial<AjustesAvisos>) {
-    setBorrador({ ...ahora, ...parte });
+    setBorrador({ ...borrador, ...parte });
     despachar({ tipo: "visto" }); // lo que guardaste antes ya no es lo que ves
   }
 
@@ -61,7 +62,7 @@ export function PantallaAvisos() {
       return {
         despues() {
           // Si alcanzaste a cambiarle algo más, eso todavía no está guardado.
-          setBorrador((actual) => (actual === borrador ? null : actual));
+          setBorrador((actual) => (actual === borrador ? {} : actual));
           despachar({ tipo: "guardado", aviso: { ruta: "/ajustes/avisos", texto: "Cambios guardados." } });
         },
       };
@@ -151,7 +152,7 @@ export function PantallaAvisos() {
               <button
                 type="button"
                 className="boton secundario pulsable"
-                onClick={() => !guardando && setBorrador(null)}
+                onClick={() => !guardando && setBorrador({})}
                 aria-disabled={guardando}
               >
                 Descartar

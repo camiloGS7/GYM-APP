@@ -75,7 +75,7 @@ function escribirUltimo({ ultimo }: Ejercicio) {
 }
 
 function Archivados({ ejercicios }: { ejercicios: Ejercicio[] }) {
-  const { despachar } = useMemoria();
+  const { respuesta, despachar } = useMemoria();
   const { guardando, fallo, guardar } = useGuardar();
 
   function recuperar({ id, nombre }: Ejercicio) {
@@ -93,15 +93,17 @@ function Archivados({ ejercicios }: { ejercicios: Ejercicio[] }) {
         {ejercicios.map((ejercicio) => (
           <li key={ejercicio.id} className={estilos.fila}>
             <span className={`${estilos.textos} ${propios.archivado}`}>{ejercicio.nombre}</span>
-            <button
-              type="button"
-              className={`${propios.recuperar} pulsable`}
-              onClick={() => recuperar(ejercicio)}
-              aria-disabled={guardando}
-              aria-label={`Recuperar ${ejercicio.nombre}`}
-            >
-              Recuperar
-            </button>
+            {respuesta !== "sinRed" && (
+              <button
+                type="button"
+                className={`${propios.recuperar} pulsable`}
+                onClick={() => recuperar(ejercicio)}
+                aria-disabled={guardando}
+                aria-label={`Recuperar ${ejercicio.nombre}`}
+              >
+                Recuperar
+              </button>
+            )}
           </li>
         ))}
       </ul>

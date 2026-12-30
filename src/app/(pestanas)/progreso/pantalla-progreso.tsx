@@ -1,12 +1,12 @@
 "use client";
 
-import { Suspense, use, useState } from "react";
+import { Suspense, useState } from "react";
 import { useAlSalir } from "@/componentes/al-salir";
 import { Segmentos } from "@/componentes/segmentos";
 import type { Fecha } from "@/lib/fechas";
 import { conLoDeAqui, ejercicioInicial, type Progreso } from "@/lib/progreso";
-import { AvisoSinConexion } from "../aviso";
-import { useActualizarAlGuardar, useActualizarAlVolver } from "../llegada";
+import { AvisoDeCopia } from "../aviso";
+import { useCopia } from "../llegada";
 import { useMemoria } from "../memoria";
 import { PanelCuerpo } from "./cuerpo";
 import { PanelEjercicios } from "./ejercicios";
@@ -22,11 +22,10 @@ const VISTAS = [
 type Vista = (typeof VISTAS)[number]["valor"];
 
 // En el teléfono se ve una de las tres partes. En escritorio caben todas.
-export function PantallaProgreso({ lectura }: { lectura: Promise<Progreso> }) {
+export function PantallaProgreso() {
   const [vista, setVista] = useState<Vista>("ejercicios");
   const [mirada, setMirada] = useState<Fecha | null>(null); // la fecha que señalas en una gráfica
   useAlSalir(() => setMirada(null));
-  useActualizarAlVolver();
 
   function cambiarVista(nueva: Vista) {
     setVista(nueva);
@@ -36,7 +35,7 @@ export function PantallaProgreso({ lectura }: { lectura: Promise<Progreso> }) {
   return (
     <main className="pantalla">
       <h1>Progreso</h1>
-      <AvisoSinConexion />
+      <AvisoDeCopia />
       <Segmentos
         nombre="Qué quieres ver"
         opciones={[...VISTAS]}
@@ -45,18 +44,18 @@ export function PantallaProgreso({ lectura }: { lectura: Promise<Progreso> }) {
         className="solo-telefono"
       />
       <Suspense fallback={<div className={`${estilos.cargando} cargando`} />}>
-        <Paneles lectura={lectura} vista={vista} mirada={mirada} alMirar={setMirada} />
+        <Paneles vista={vista} mirada={mirada} alMirar={setMirada} />
       </Suspense>
     </main>
   );
 }
 
-type PropsPaneles = Pick<PropsPanel, "mirada" | "alMirar"> & { lectura: Promise<Progreso>; vista: Vista };
+type PropsPaneles = Pick<PropsPanel, "mirada" | "alMirar"> & { vista: Vista };
 
-function Paneles({ lectura, vista, mirada, alMirar }: PropsPaneles) {
+function Paneles({ vista, mirada, alMirar }: PropsPaneles) {
+  const leido = useCopia("progreso");
   const { enCurso, cola } = useMemoria();
-  const progreso = conLoDeAqui(use(lectura), enCurso, cola);
-  useActualizarAlGuardar(progreso);
+  const progreso = conLoDeAqui(leido, enCurso, cola);
 
   // Todas las gráficas comparten el ejercicio y la fecha que señalas.
   const [elegido, setElegido] = useState<string | null>(null);

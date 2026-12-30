@@ -1,23 +1,16 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import { abrirCuaderno } from "@/servidor/cuaderno";
-import { EntrenamientoAbierto, Retomar } from "./entrenamiento-abierto";
+import { leerHoy } from "@/servidor/cuaderno";
+import { exigirSesion } from "@/servidor/sesion";
+import { Llegada } from "../llegada";
+import { EntrenamientoAbierto } from "./entrenamiento-abierto";
 
 export const metadata: Metadata = { title: "Entrenamiento" };
 
-// El que tienes en la memoria aparece al instante. Si abriste la app aquí, llega de la copia de este navegador o
-// de la base.
+// Se ve el que hay en la memoria. Si abriste la app aquí, llega de la copia de este navegador o de la base.
 export default function PaginaEntrenamiento() {
   return (
-    <>
+    <Llegada lectura="hoy" datos={exigirSesion().then(leerHoy)}>
       <EntrenamientoAbierto />
-      <Suspense fallback={null}>
-        <Guardado />
-      </Suspense>
-    </>
+    </Llegada>
   );
-}
-
-async function Guardado() {
-  return <Retomar cuaderno={(await abrirCuaderno())?.cuaderno} />;
 }

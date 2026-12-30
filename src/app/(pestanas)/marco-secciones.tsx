@@ -2,8 +2,9 @@
 
 import { Suspense, type ReactNode } from "react";
 import { useSelectedLayoutSegment } from "next/navigation";
-import { AvisoSinConexion } from "./aviso";
+import { AvisoDeCopia } from "./aviso";
 import { CargandoSeccion } from "./cargando-seccion";
+import { SiFallaLaSeccion } from "./llegada";
 import estilos from "./secciones.module.css";
 
 type Props = {
@@ -20,11 +21,13 @@ export function MarcoSecciones({ className = "", cabecera, menu, children }: Pro
 
   return (
     <main className={`${estilos.marco} ${className} pantalla`}>
-      <AvisoSinConexion className={estilos.sinConexion} />
+      <AvisoDeCopia className={estilos.sinConexion} />
       {cabecera && <div className={`${estilos.cabecera} ${delMenu}`}>{cabecera}</div>}
       <div className={delMenu}>{menu}</div>
       <div className={`${estilos.seccion} ${enMenu ? "solo-escritorio" : ""}`}>
-        <Suspense fallback={<CargandoSeccion />}>{children}</Suspense>
+        <SiFallaLaSeccion esLaPantalla={!enMenu}>
+          <Suspense fallback={<CargandoSeccion />}>{children}</Suspense>
+        </SiFallaLaSeccion>
       </div>
     </main>
   );

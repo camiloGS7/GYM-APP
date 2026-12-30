@@ -8,7 +8,6 @@ import type { Medicion } from "./medidas";
 
 // Lo que recibe la pantalla: el archivo ya escrito y cuánto lleva
 export type Exportacion = {
-  leidoEn: number;
   nombre: string;
   texto: string;
   cuenta: Record<"series" | "agua" | "medidas" | "faltas", number>; // de las series, cuántas; de lo demás, los días

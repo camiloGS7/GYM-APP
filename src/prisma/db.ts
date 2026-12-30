@@ -1,13 +1,17 @@
 import { Socket } from "node:net";
 import postgres from "@prisma/orm-postgres/runtime";
 import { contractFromJson } from "@prisma/orm-postgres/static";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { variable } from "../servidor/variables.ts";
 import type { Contract } from "./contract";
 import contractJson from "./contract.json" with { type: "json" };
 
 // Si la base pasa 10 segundos en silencio, es mejor mostrar el error que esperar.
 const LIMITE = 10_000;
+
+// Abrir una conexión tarda más que leer una pantalla, así que la que nadie usa espera abierta a la siguiente visita.
+// Neon duerme la base tras 5 minutos sin consultas y las corta todas: la app las cierra un poco antes.
+const GUARDADA = 4.5 * 60_000;
 
 function direccion() {
   const valor = variable("DATABASE_URL");
@@ -23,26 +27,46 @@ function direccion() {
   return url.href;
 }
 
-// El límite va en la conexión y no en cada consulta: la que se queda muda se cierra, y así la reserva
-// no se la presta a la siguiente visita.
-function conLimite() {
-  const conexion = new Socket();
-  return conexion.setTimeout(LIMITE, () => conexion.destroy(new Error("La base no contestó a tiempo.")));
-}
-
 // Se conecta en la primera consulta, así que construir la app no necesita la base.
 function abrirReserva() {
   const reserva = new Pool({
     connectionString: direccion(),
     connectionTimeoutMillis: LIMITE,
-    idleTimeoutMillis: LIMITE - 1_000, // la que nadie usa se cierra antes de llegar al límite
-    stream: conLimite,
+    idleTimeoutMillis: GUARDADA,
+    // A los 30 segundos sin uso pregunta si del otro lado sigue alguien. Si se cortó sin avisar, sale de la
+    // reserva antes de que la use una visita.
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 30_000,
   });
 
   // Cuando una conexión se corta, su consulta ya falla por su lado y la reserva abre otra. Sin estas
   // líneas, Node además lo toma por un error que nadie atendió, y eso puede cerrar la app.
   reserva.on("error", () => {});
   reserva.on("connect", (conexion) => conexion.on("error", () => {}));
+
+  // El límite va en la conexión y no en cada consulta: la que se queda muda se cierra, y así la reserva no se la
+  // presta a la siguiente visita. Las que están guardadas se cierran con ella, porque se cortaron por lo mismo.
+  const guardadas = new Set<PoolClient>();
+  const cortar = (muda: PoolClient) => {
+    for (const { connection } of [muda, ...guardadas]) {
+      connection.stream.destroy(new Error("La base no contestó a tiempo."));
+    }
+  };
+  // Solo tiene que contestar mientras alguien la usa: guardada, el silencio es normal.
+  const limitar = (conexion: PoolClient, ms: number) => {
+    const { stream } = conexion.connection;
+    if (stream instanceof Socket) stream.setTimeout(ms);
+  };
+  reserva.on("connect", (conexion) => conexion.connection.stream.on("timeout", () => cortar(conexion)));
+  reserva.on("acquire", (conexion) => {
+    guardadas.delete(conexion);
+    limitar(conexion, LIMITE);
+  });
+  reserva.on("release", (_error, conexion) => {
+    limitar(conexion, 0);
+    guardadas.add(conexion);
+  });
+  reserva.on("remove", (conexion) => guardadas.delete(conexion));
   return reserva;
 }
 

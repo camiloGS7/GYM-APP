@@ -34,15 +34,15 @@ export function Falta({ dia: { fecha, estado, nombre } }: { dia: Dia }) {
   const { despachar } = useMemoria();
   const { guardando, fallo, guardar } = useGuardar();
   const id = useId();
-  const [borrador, setBorrador] = useState<Escrito | null>(null); // null: como está guardado
+  const [borrador, setBorrador] = useState<Partial<Escrito>>({}); // vacío: como está guardado
   const [faltaElegir, setFaltaElegir] = useState(false);
 
   const registro = registroDe(historial);
   const guardado = historial.motivos.find((motivo) => motivo.fecha === fecha);
-  const { motivo, detalle } = borrador ?? { motivo: guardado?.motivo ?? null, detalle: guardado?.detalle ?? "" };
+  const { motivo = guardado?.motivo ?? null, detalle = guardado?.detalle ?? "" } = borrador;
 
   function escribir(parte: Partial<Escrito>) {
-    setBorrador({ motivo, detalle, ...parte });
+    setBorrador({ ...borrador, ...parte });
     setFaltaElegir(false);
   }
 
@@ -54,7 +54,7 @@ export function Falta({ dia: { fecha, estado, nombre } }: { dia: Dia }) {
       const ruta = enEscritorio ? rutaDelDia(fecha) : CALENDARIO;
       return {
         despues() {
-          setBorrador(null);
+          setBorrador({});
           despachar({ tipo: "guardado", aviso: { ruta, texto: nuevo ? "Motivo guardado." : "Motivo borrado." } });
         },
         volverA: enEscritorio ? undefined : ruta,

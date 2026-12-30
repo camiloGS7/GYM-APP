@@ -4,8 +4,16 @@ import type { DiaConCifras } from "./cuaderno";
 import { LISTA_GRUPOS, type Grupo } from "./ejercicios";
 import { sumar, type Cifras, type EjercicioConocido } from "./entrenamiento";
 import { lunesDe, sumarDias, type Fecha } from "./fechas";
-import { escribirCambio, escribirCuando, escribirFecha, escribirNumero, plural, redondear } from "./formato";
-import { conEnCurso, type Historial } from "./historial";
+import {
+  escribirCambio,
+  escribirCuando,
+  escribirFecha,
+  escribirMarca,
+  escribirNumero,
+  plural,
+  redondear,
+} from "./formato";
+import { conElDia, estaAdelante, type Historial } from "./historial";
 import { cuandoSubir, describirSubida, medir, mejorSerie, type Marca } from "./marcas";
 import type { Medicion } from "./medidas";
 import type { Objetivo } from "./rutina";
@@ -31,9 +39,11 @@ export type Sesion = {
 
 // Pone por delante lo que llevas en este navegador y la base todavía no tiene.
 export function conLoDeAqui(progreso: Progreso, enCurso: EnCurso | null, cola: Cola): Progreso {
-  const conElDia = conEnCurso(progreso, enCurso, cola);
-  if (conElDia === progreso || !enCurso) return progreso;
+  return estaAdelante(enCurso, cola, progreso) ? conSusSeries(progreso, enCurso) : progreso;
+}
 
+// Pone las series de un entrenamiento en lugar de las que hubiera ese día.
+export function conSusSeries(progreso: Progreso, enCurso: EnCurso): Progreso {
   const { fecha } = enCurso.hoy;
   const hechos = enCurso.entrenamiento.ejercicios.flatMap((ejercicio, i): EjercicioConSesiones[] => {
     const { id, nombre, grupo, usaPeso, saltoKg, series, repsMin, repsMax, hechas } = ejercicio;
@@ -47,7 +57,8 @@ export function conLoDeAqui(progreso: Progreso, enCurso: EnCurso | null, cola: C
     return { ...ejercicio, sesiones: [...sesiones, ...(suyo?.sesiones ?? [])] };
   });
   const nuevos = hechos.filter(({ id }) => !progreso.ejercicios.some((ejercicio) => ejercicio.id === id));
-  return { ...conElDia, ejercicios: [...deAntes, ...nuevos].filter(({ sesiones }) => sesiones.length > 0) };
+  const ejercicios = [...deAntes, ...nuevos].filter(({ sesiones }) => sesiones.length > 0);
+  return { ...conElDia(progreso, enCurso), ejercicios };
 }
 
 // ---------- Un ejercicio ----------
@@ -67,7 +78,7 @@ export function vaEnKilos({ usaPeso, sesiones }: Pick<EjercicioConSesiones, "usa
 }
 
 // Una sesión en la gráfica: tu mejor serie de ese día y todo lo que levantaste
-export type Punto = { fecha: Fecha; mejor: Marca; valor: number; total: number };
+export type Punto = { fecha: Fecha; series: Marca[]; mejor: Marca; valor: number; total: number };
 
 export function puntosDe(ejercicio: EjercicioConSesiones): Punto[] {
   const enKilos = vaEnKilos(ejercicio);
@@ -75,8 +86,18 @@ export function puntosDe(ejercicio: EjercicioConSesiones): Punto[] {
     const mejor = mejorSerie(series, enKilos);
     if (!mejor) return []; // esa vez no anotaste el peso
     const { kg, repeticiones } = sumar(series);
-    return [{ fecha, mejor, valor: medir(mejor, enKilos)!, total: enKilos ? kg : repeticiones }];
+    return [{ fecha, series, mejor, valor: medir(mejor, enKilos)!, total: enKilos ? kg : repeticiones }];
   });
+}
+
+// De dónde sale el total de ese día: "35 × 13 + 35 × 7 + 35 × 7". Null si sería repetir el mismo número.
+export function escribirSuma({ series }: Pick<Punto, "series">, enKilos: boolean) {
+  if (!enKilos && series.length === 1) return null;
+  const partes = enKilos
+    ? series.filter(({ pesoKg }) => pesoKg !== null).map(escribirMarca)
+    : series.map(({ repeticiones }) => `${repeticiones}`);
+  // Si no cabe en un renglón, se parte entre dos series y no por la mitad de una.
+  return partes.map((parte) => parte.replaceAll(" ", "\u00a0")).join("\u00a0+ ");
 }
 
 // Tu mejor serie y tu mejor día. Si los igualaste, la primera vez.

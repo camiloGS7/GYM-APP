@@ -3,7 +3,7 @@ import { Navegacion } from "@/componentes/navegacion";
 import { quienVisita } from "@/servidor/sesion";
 import { InstalarSinConexion } from "../sin-conexion/instalar";
 import { OlvidarAviso } from "./aviso-guardado";
-import { Cuenta } from "./cuenta";
+import { Cuenta, Pantallas } from "./cuenta";
 import estilos from "./layout.module.css";
 import { ProveedorMemoria } from "./memoria";
 import { RenovarAvisos } from "./renovar-avisos";
@@ -18,7 +18,7 @@ export default function LayoutPestanas({ children }: LayoutProps<"/">) {
         <OlvidarAviso />
       </Suspense>
       <div className={estilos.marco}>
-        {children}
+        <Pantallas>{children}</Pantallas>
         <Navegacion />
       </div>
       <InstalarSinConexion />

@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   experimental: { useOffline: true },
   // El botón de Next.js en desarrollo tapa la pestaña Hoy. Los errores se siguen viendo.
   devIndicators: false,
+  // La librería de la base se carga una vez, al encender el servidor. Next metería una copia en las pantallas y otra en
+  // "api/", y la primera visita a cada una esperaría a que se cargue la suya.
+  serverExternalPackages: ["@prisma/orm-postgres"],
   // No anuncia con qué está hecha la app.
   poweredByHeader: false,
   headers: async () => [

@@ -1,46 +1,21 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { EstadoVacio } from "@/componentes/estado-vacio";
-import { abrirCuaderno } from "@/servidor/cuaderno";
-import { CargandoHoy, HoySinRespuesta } from "./cargando-hoy";
-import { LlegoHoy } from "./hoy-en-curso";
-import { Saludo } from "./marco-dia";
+import { leerHoy } from "@/servidor/cuaderno";
+import { exigirSesion } from "@/servidor/sesion";
+import { EsqueletoHoy } from "./esqueleto-hoy";
+import { Dia } from "./hoy-en-curso";
+import { Llegada } from "./llegada";
 
 export const metadata: Metadata = { title: "Hoy" };
 
-// El marco llega al instante; lo que depende de la base entra en cuanto responde.
+// El marco llega al instante; lo que depende de la base entra en cuanto responde. Si ya habías abierto Hoy en este
+// navegador, mientras tanto ves la copia.
 export default function PaginaHoy() {
   return (
-    <Suspense fallback={<CargandoHoy />}>
-      <Contenido />
-    </Suspense>
-  );
-}
-
-async function Contenido() {
-  const abierto = await abrirCuaderno();
-  if (!abierto) return <HoySinRespuesta />;
-  const { usuario, cuaderno } = abierto;
-  if (cuaderno) return <LlegoHoy cuaderno={cuaderno} />;
-
-  return (
-    <main className="pantalla">
-      <header>
-        <Saludo nombre={usuario.nombre} />
-        <h1>Hoy</h1>
-      </header>
-      <EstadoVacio
-        icono="calendario"
-        titulo="Aún no tienes rutina"
-        accion={
-          <Link href="/ajustes/rutina" className="boton pulsable">
-            Crear mi rutina
-          </Link>
-        }
-      >
-        Elige qué días entrenas y con qué ejercicios. Aquí verás qué toca cada día.
-      </EstadoVacio>
-    </main>
+    <Llegada lectura="hoy" datos={exigirSesion().then(leerHoy)}>
+      <Suspense fallback={<EsqueletoHoy />}>
+        <Dia />
+      </Suspense>
+    </Llegada>
   );
 }

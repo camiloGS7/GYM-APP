@@ -11,6 +11,7 @@ import {
   conLoDeAqui,
   describirAvance,
   ejercicioInicial,
+  escribirSuma,
   mejoresDe,
   primeraSemana,
   puntosDe,
@@ -74,12 +75,23 @@ describe("cada sesión de un ejercicio", () => {
   test("vale por su mejor serie, y suma todo lo que levantaste", () => {
     const puntos = puntosDe(enKilos);
     expect(puntos.map(({ valor }) => valor)).toEqual([80, 80, 82.5, 82.5, 82.5]);
-    expect(puntos[2]).toEqual({ fecha: enero(11), mejor: serie(82.5, 10), valor: 82.5, total: 1485 });
+    const series = [serie(82.5, 10), serie(82.5, 8)];
+    expect(puntos[2]).toEqual({ fecha: enero(11), series, mejor: series[0], valor: 82.5, total: 1485 });
+  });
+
+  test("dice de dónde sale el total", () => {
+    const suma = (enKilos: boolean, ...series: Marca[]) => escribirSuma({ series }, enKilos)?.replaceAll("\u00a0", " ");
+    expect(suma(true, serie(35, 13), serie(35, 7), serie(35, 7))).toBe("35 × 13 + 35 × 7 + 35 × 7"); // 945 kg
+    expect(suma(true, serie(82.5, 10))).toBe("82,5 × 10");
+    expect(suma(true, serie(80, 10), serie(null, 8))).toBe("80 × 10"); // la que no tiene peso no sumó kilos
+    expect(suma(false, serie(null, 15), serie(null, 12))).toBe("15 + 12");
+    expect(suma(false, serie(null, 15))).toBeUndefined(); // sería repetir el total
   });
 
   test("sin peso se mide en repeticiones", () => {
     expect(vaEnKilos(sinPeso)).toBe(false);
-    expect(puntosDe(sinPeso)).toEqual([{ fecha: enero(18), mejor: serie(null, 15), valor: 15, total: 15 }]);
+    const quince = serie(null, 15);
+    expect(puntosDe(sinPeso)).toEqual([{ fecha: enero(18), series: [quince], mejor: quince, valor: 15, total: 15 }]);
   });
 
   test("si usa peso y nunca lo anotaste, también; y si lo olvidaste una vez, esa no sale", () => {

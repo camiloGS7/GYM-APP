@@ -45,7 +45,6 @@ export async function leerExportacion(): Promise<Exportacion> {
   const faltas = await leerMotivos(usuarioId);
 
   return {
-    leidoEn: ahora.getTime(),
     nombre: `gym-${diaEnBogota(ahora)}.csv`,
     texto: exportar({ series, agua, mediciones, faltas }),
     cuenta: { series: series.length, agua: agua.length, medidas: mediciones.length, faltas: faltas.length },

@@ -2,18 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
-import { useOffline } from "next/offline";
 import { useAlSalir } from "@/componentes/al-salir";
 import { Icono } from "@/componentes/icono";
 import { faltaGuardar } from "@/lib/cola";
 import { olvidar } from "@/lib/recuerdo";
-import { useMemoria } from "../memoria";
+import { useLector, useMemoria, useSinConexion } from "../memoria";
 import { salir } from "./acciones";
 import estilos from "../secciones.module.css";
 
 export function CerrarSesion() {
   const { cuenta, cola } = useMemoria();
-  const sinConexion = useOffline();
+  const lector = useLector();
+  const sinConexion = useSinConexion();
   const [, empezar] = useTransition();
   const [intento, setIntento] = useState<"espera" | "cerrando" | "fallo" | null>(null);
   const cerrando = intento === "cerrando";
@@ -33,6 +33,7 @@ export function CerrarSesion() {
     window.onpageshow = () => window.location.reload();
     try {
       await salir();
+      lector.salir();
       if (cuenta) olvidar(cuenta);
       window.location.replace("/entrar"); // carga desde cero, sin nada tuyo en la memoria
     } catch (error) {

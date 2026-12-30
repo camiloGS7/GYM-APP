@@ -1,6 +1,6 @@
 import "server-only"; // si una pantalla del navegador lo importa, la app no se construye
-import { unstable_rethrow } from "next/navigation";
 import { planDe, vigentesDesde } from "@/lib/asistencia";
+import type { Lecturas } from "@/lib/copias";
 import type { Cuaderno } from "@/lib/cuaderno";
 import { diaEnBogota, lunesDe, sumarDias } from "@/lib/fechas";
 import { db } from "@/prisma/db";
@@ -13,19 +13,11 @@ import {
   leerPlaneados,
   leerRutinas,
 } from "./lecturas";
-import { exigirSesion, type Usuario } from "./sesion";
+import type { Usuario } from "./sesion";
 
-// El de quien tiene la sesión abierta. Undefined si la base no responde: no te deja sin app, sigues con la copia que
-// hay en este navegador.
-export async function abrirCuaderno() {
-  try {
-    const usuario = await exigirSesion();
-    return { usuario, cuaderno: await leerCuaderno(usuario) };
-  } catch (error) {
-    unstable_rethrow(error); // sin sesión, Next.js te está llevando a Entrar
-    console.error(error);
-    return undefined;
-  }
+export async function leerHoy({ id, nombre }: Usuario): Promise<Lecturas["hoy"]> {
+  const usuario = { id, nombre }; // de la sesión, al navegador no le hace falta nada más
+  return { usuario, cuaderno: await leerCuaderno(usuario) };
 }
 
 // Todo lo que el teléfono necesita para saber qué toca, hoy y los días que vienen. Null si aún no tienes rutina.

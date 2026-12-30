@@ -2,14 +2,13 @@ import "server-only";
 import { estaVacia } from "@/lib/medidas";
 import type { Progreso } from "@/lib/progreso";
 import { leerMediciones, leerRegistro, leerSesiones } from "./lecturas";
-import { exigirSesion } from "./sesion";
+import type { Usuario } from "./sesion";
 import { enTurno } from "./turno";
 import type { MedidasGuardadas } from "./validar";
 
 // Todas tus series y tus medidas. Las gráficas, los récords y la semana los calcula el navegador, con las mismas
 // reglas que usa al entrenar.
-export async function leerProgreso(): Promise<Progreso> {
-  const { id } = await exigirSesion();
+export async function leerProgreso({ id }: Usuario): Promise<Progreso> {
   return { ...(await leerRegistro(id)), ejercicios: await leerSesiones(id), mediciones: await leerMediciones(id) };
 }
 

@@ -24,6 +24,7 @@ import {
   type Medida,
 } from "@/lib/medidas";
 import { puntosDe, vaEnKilos } from "@/lib/progreso";
+import { useMemoria } from "../memoria";
 import secciones from "../secciones.module.css";
 import { HojaMedidas } from "./hoja-medidas";
 import type { PropsPanel } from "./pantalla-progreso";
@@ -38,13 +39,14 @@ export function PanelCuerpo({ className, progreso, ...cargas }: PropsPanel) {
   const [abierto, setAbierto] = useState<Fecha | null>(null); // el día que estás anotando o corrigiendo
   const [aviso, setAviso] = useState(""); // solo para los lectores de pantalla: los demás ven la cifra nueva
   const boton = useRef<HTMLButtonElement>(null);
+  const seAnota = useMemoria().respuesta !== "sinRed"; // en la app que se abrió sin señal solo se mira
 
   function abrir(fecha: Fecha) {
     setAviso("");
     setAbierto(fecha);
   }
 
-  const registrar = (
+  const registrar = seAnota && (
     <button ref={boton} type="button" className="boton secundario pulsable" onClick={() => abrir(hoy)}>
       {mediciones.at(-1)?.fecha === hoy ? "Cambiar lo de hoy" : "Registrar"}
     </button>
@@ -60,7 +62,7 @@ export function PanelCuerpo({ className, progreso, ...cargas }: PropsPanel) {
         <>
           <Peso progreso={progreso} registrar={registrar} {...cargas} />
           <Contornos mediciones={mediciones} hoy={hoy} />
-          <Registros mediciones={mediciones} hoy={hoy} alAbrir={abrir} />
+          <Registros mediciones={mediciones} hoy={hoy} alAbrir={seAnota ? abrir : undefined} />
         </>
       )}
       <p className="oculto" role="status">
@@ -179,7 +181,7 @@ function describirCambio({ fecha, cambio }: Ultima, medida: Medida, hoy: Fecha) 
   return `${escribirCambio(cambio.valor)} ${MEDIDAS[medida].unidad} desde ${cuando}`;
 }
 
-type PropsRegistros = { mediciones: Medicion[]; hoy: Fecha; alAbrir: (fecha: Fecha) => void };
+type PropsRegistros = { mediciones: Medicion[]; hoy: Fecha; alAbrir?: (fecha: Fecha) => void };
 
 function Registros({ mediciones, hoy, alAbrir }: PropsRegistros) {
   const [todos, setTodos] = useState(false);
@@ -193,14 +195,15 @@ function Registros({ mediciones, hoy, alAbrir }: PropsRegistros) {
             <button
               type="button"
               className={`${secciones.fila} pulsable`}
-              onClick={() => alAbrir(medicion.fecha)}
+              onClick={() => alAbrir?.(medicion.fecha)}
+              disabled={!alAbrir}
               aria-haspopup="dialog"
             >
               <span className={secciones.textos}>
                 {conMayuscula(escribirFecha(medicion.fecha, hoy))}
                 <span className={secciones.detalle}>{resumirMedidas(medicion)}</span>
               </span>
-              <Icono nombre="lapiz" lado={20} />
+              {alAbrir && <Icono nombre="lapiz" lado={20} />}
             </button>
           </li>
         ))}

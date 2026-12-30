@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { Icono, type NombreIcono } from "@/componentes/icono";
@@ -45,7 +45,7 @@ const GRUPOS: { titulo: string; secciones: Seccion[] }[] = [
         titulo: "Avisos",
         icono: "campana",
         Cuenta() {
-          const { activo, ajustes } = use(useAjustes().avisos);
+          const { activo, ajustes } = useAjustes().avisos;
           if (!activo) return "Sin activar"; // en este dispositivo
           if (ajustes.entreno) return escribirHora(ajustes.entrenoHora);
           return ajustes.agua ? "Solo agua" : "Apagados";
@@ -60,7 +60,7 @@ const GRUPOS: { titulo: string; secciones: Seccion[] }[] = [
 ];
 
 // En escritorio, "/ajustes" ya muestra la rutina.
-export function Marco({ esDesarrollo, children }: { esDesarrollo: boolean; children: ReactNode }) {
+export function Marco({ esDesarrollo, children }: { esDesarrollo?: boolean; children: ReactNode }) {
   const seccion = useSelectedLayoutSegment(); // null en "/ajustes"
   const Titulo = seccion === null ? "h1" : "p"; // cada pantalla tiene un solo título principal
 

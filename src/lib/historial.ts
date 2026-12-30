@@ -188,10 +188,23 @@ export function conEnCurso<Datos extends Pick<Historial, "usuarioId" | "leidoEn"
   enCurso: EnCurso | null,
   cola: Cola,
 ): Datos {
-  if (!enCurso || enCurso.hoy.usuario.id !== historial.usuarioId) return historial;
-  const { hoy, entrenamiento } = enCurso;
-  if (!vaAdelante(cola, hoy.fecha, historial.leidoEn)) return historial;
+  return estaAdelante(enCurso, cola, historial) ? conElDia(historial, enCurso) : historial;
+}
 
+// Si lo que llevas en este navegador es de esa cuenta y no estaba en la base cuando se leyó
+export function estaAdelante(
+  enCurso: EnCurso | null,
+  cola: Cola,
+  { usuarioId, leidoEn }: Pick<Historial, "usuarioId" | "leidoEn">,
+): enCurso is EnCurso {
+  return enCurso?.hoy.usuario.id === usuarioId && vaAdelante(cola, enCurso.hoy.fecha, leidoEn);
+}
+
+// Pone lo que hiciste en un entrenamiento en lugar de lo que hubiera ese día.
+export function conElDia<Datos extends Pick<Historial, "entrenamientos">>(
+  historial: Datos,
+  { hoy, entrenamiento }: EnCurso,
+): Datos {
   const entrenamientos = historial.entrenamientos.filter(({ fecha }) => fecha !== hoy.fecha);
   if (contarSeries(entrenamiento).hechas > 0) {
     const { nombre, recupera } = entrenamiento;

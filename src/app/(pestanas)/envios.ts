@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { empacar, type AccionCola, type Cola, type Envio } from "@/lib/cola";
-import type { Cuaderno } from "@/lib/cuaderno";
 
 const TARDA = 2_000;
 const LIMITE = 15_000;
@@ -60,14 +59,4 @@ async function guardar(envio: Envio): Promise<AccionCola> {
     // Sin señal, o pasó el límite
   }
   return { tipo: "fallo", fallo: "conexion" };
-}
-
-// Null si no hay señal, si la sesión se cerró o si aún no tienes rutina
-export async function pedirCuaderno(): Promise<Cuaderno | null> {
-  try {
-    const respuesta = await fetch("/api/cuaderno", { redirect: "manual", signal: AbortSignal.timeout(LIMITE) });
-    return respuesta.ok ? await respuesta.json() : null;
-  } catch {
-    return null;
-  }
 }

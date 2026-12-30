@@ -14,7 +14,7 @@ import propios from "./rutina.module.css";
 // Los siete días. En el teléfono es la pantalla "Rutina semanal"; en escritorio también acompaña al
 // menú cuando abres Ajustes.
 export function Semana({ Titulo = "h1" }: { Titulo?: "h1" | "h2" }) {
-  const { semana, sinRutina, esEjemplo, desdeManana } = useAjustes();
+  const { semana, sinRutina, esEjemplo, hoy, desde } = useAjustes();
 
   return (
     <section className={estilos.pantalla}>
@@ -34,7 +34,7 @@ export function Semana({ Titulo = "h1" }: { Titulo?: "h1" | "h2" }) {
       </ul>
       <p className="apoyo">
         {esEjemplo && "Esta rutina es de ejemplo: al cambiarla pasa a ser tuya. "}
-        {desdeManana
+        {desde > hoy
           ? "Hoy ya entrenaste, así que los cambios valen desde mañana."
           : "Los cambios valen desde hoy. Lo que ya entrenaste no se modifica."}
       </p>

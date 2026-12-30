@@ -5,21 +5,28 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EstadoVacio } from "@/componentes/estado-vacio";
 import { Navegacion } from "@/componentes/navegacion";
+import type { Memoria } from "@/lib/memoria";
+import { Catalogo } from "../(pestanas)/ajustes/ejercicios/catalogo";
+import { Marco as MarcoAjustes } from "../(pestanas)/ajustes/marco";
+import { Semana } from "../(pestanas)/ajustes/rutina/semana";
+import { AvisoDeCopia } from "../(pestanas)/aviso";
 import { EntrenamientoAbierto } from "../(pestanas)/entrenamiento/entrenamiento-abierto";
-import { pedirCuaderno } from "../(pestanas)/envios";
+import { Marco as MarcoHistorial } from "../(pestanas)/historial/marco";
 import { HoyEnCurso } from "../(pestanas)/hoy-en-curso";
 import estilos from "../(pestanas)/layout.module.css";
-import { useMemoria } from "../(pestanas)/memoria";
+import { useLector, useMemoria } from "../(pestanas)/memoria";
+import { PantallaProgreso } from "../(pestanas)/progreso/pantalla-progreso";
 
 const CADA = 3_000;
-const PRONTO = 2_000; // la mitad de lo que espera el service worker: si tarda más, la app tampoco alcanza a abrir
+const PRONTO = 1_000; // la mitad de lo que espera el service worker: si tarda más, la app tampoco alcanza a abrir
 
-// Hoy y Entrenamiento con lo que hay copiado en este navegador, sin pedirle nada al servidor. Cuando vuelve la
-// conexión, la app de verdad toma su lugar.
+// La app con lo que hay copiado en este navegador, sin pedirle nada al servidor: puedes entrenar y mirar lo demás.
+// Cuando vuelve la conexión, la app de verdad toma su lugar.
 export function AppSinConexion() {
-  const { respuesta, cuaderno, despachar } = useMemoria();
+  const { respuesta, cuaderno, copias, despachar } = useMemoria();
+  const lector = useLector();
   const ruta = usePathname(); // la que pediste, no "/sin-conexion"
-  const entrenando = ruta === "/entrenamiento" && cuaderno !== null;
+  const entrenando = ruta === "/entrenamiento" && Boolean(cuaderno);
   const sinRed = respuesta === "sinRed";
   const volvio = respuesta === "llego";
 
@@ -28,9 +35,10 @@ export function AppSinConexion() {
     let vigente = true;
     async function preguntar() {
       if (document.hidden || !navigator.onLine || !(await hayConexion())) return;
-      const nuevo = entrenando ? await pedirCuaderno() : null;
-      if (vigente) despachar({ tipo: "llego", cuaderno: nuevo });
+      if (entrenando) await lector.actualizar("hoy");
+      if (vigente) despachar({ tipo: "hayRed" });
     }
+    preguntar(); // puede que la señal solo haya tardado
     const cada = setInterval(preguntar, CADA);
     window.addEventListener("online", preguntar);
     document.addEventListener("visibilitychange", preguntar);
@@ -40,7 +48,7 @@ export function AppSinConexion() {
       window.removeEventListener("online", preguntar);
       document.removeEventListener("visibilitychange", preguntar);
     };
-  }, [sinRed, entrenando, despachar]);
+  }, [sinRed, entrenando, lector, despachar]);
 
   // Si estás entrenando no te interrumpe: espera a que salgas de esa pantalla.
   useEffect(() => {
@@ -73,17 +81,41 @@ export function AppSinConexion() {
   }
 
   if (respuesta === "espera") return null; // todavía no ha leído lo que hay en este navegador
+  const hayCopia = Boolean(cuaderno || copias.historial || copias.progreso || copias.ajustes);
   return (
     <div className={estilos.marco} onClickCapture={alTocar}>
-      {entrenando ? (
-        <EntrenamientoAbierto />
-      ) : ruta === "/" && cuaderno ? (
-        <HoyEnCurso llegado={cuaderno} />
-      ) : (
-        !volvio && <NecesitaConexion hayCopia={cuaderno !== null} />
-      )}
-      {cuaderno && <Navegacion />}
+      {pantallaDe(ruta, { cuaderno, copias }) ?? (!volvio && <NecesitaConexion hayCopia={hayCopia} />)}
+      {hayCopia && <Navegacion />}
     </div>
+  );
+}
+
+// Las que caben en la copia. Un día del Historial no está, y las que son para cambiar algo no servirían.
+function pantallaDe(ruta: string, { cuaderno, copias }: Pick<Memoria, "cuaderno" | "copias">) {
+  if (cuaderno && ruta === "/") return <HoyEnCurso llegado={cuaderno} />;
+  if (cuaderno && ruta === "/entrenamiento") return <EntrenamientoAbierto />;
+  if (copias.progreso && ruta === "/progreso") return <PantallaProgreso />;
+  if (copias.historial && ruta === "/historial") {
+    return (
+      <MarcoHistorial>
+        <p className="apoyo">Aquí verás las series de cada día cuando vuelva la conexión.</p>
+      </MarcoHistorial>
+    );
+  }
+  if (copias.ajustes && ruta === "/ajustes") {
+    return (
+      <MarcoAjustes>
+        <Semana Titulo="h2" />
+      </MarcoAjustes>
+    );
+  }
+  const Lista = { "/ajustes/rutina": Semana, "/ajustes/ejercicios": Catalogo }[ruta];
+  if (!copias.ajustes || !Lista) return null;
+  return (
+    <main className="pantalla">
+      <AvisoDeCopia />
+      <Lista />
+    </main>
   );
 }
 
@@ -95,7 +127,7 @@ async function hayConexion() {
   }
 }
 
-// Las pantallas de las que no hay copia. O ninguna, si nadie ha entrado en este navegador.
+// Las demás. O ninguna, si nadie ha entrado en este navegador.
 function NecesitaConexion({ hayCopia }: { hayCopia: boolean }) {
   return (
     <main className="pantalla">

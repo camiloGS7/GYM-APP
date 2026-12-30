@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { EstadoVacio } from "@/componentes/estado-vacio";
 import { sinGuardar } from "@/lib/cola";
-import { marcasAntesDe, ultimaVezDe, type Cuaderno } from "@/lib/cuaderno";
+import { marcasAntesDe, ultimaVezDe } from "@/lib/cuaderno";
 import { conEntrenamiento } from "@/lib/hoy";
 import { recordsDe, type Marcas } from "@/lib/marcas";
+import { noSePudo } from "@/lib/memoria";
 import { Agua } from "../agua";
 import { AvisoDelDia } from "../aviso-cola";
-import { useLlegada } from "../llegada";
-import { useMemoria } from "../memoria";
+import { useLector, useMemoria } from "../memoria";
 import { PantallaFallo } from "../pantalla-fallo";
 import { Esqueleto } from "./esqueleto";
 import { PantallaEntrenamiento } from "./pantalla-entrenamiento";
@@ -18,11 +17,15 @@ import { Resumen } from "./resumen";
 
 // El que está en la memoria. Si ya lo terminaste, su resumen.
 export function EntrenamientoAbierto() {
-  const { enCurso, cuaderno, respuesta, cola, despachar } = useMemoria();
-  const router = useRouter();
+  const { enCurso, cuaderno, respuesta, fallos, cola, despachar } = useMemoria();
+  const lector = useLector();
   if (!enCurso) {
-    if (respuesta === "fallo") return <PantallaFallo alReintentar={() => router.refresh()} />;
-    return respuesta === "espera" ? <Esqueleto /> : <NingunoEnCurso />;
+    if (respuesta !== "espera") return <NingunoEnCurso />;
+    return noSePudo({ fallos }, "hoy") ? (
+      <PantallaFallo alReintentar={() => lector.actualizar("hoy", performance.now())} />
+    ) : (
+      <Esqueleto />
+    );
   }
 
   const { entrenamiento } = enCurso;
@@ -78,10 +81,4 @@ function NingunoEnCurso() {
       </EstadoVacio>
     </main>
   );
-}
-
-// No dibuja nada: pasa a la memoria lo que llegó de la base, y de ahí sale lo que ves.
-export function Retomar({ cuaderno }: { cuaderno: Cuaderno | null | undefined }) {
-  useLlegada(cuaderno);
-  return null;
 }

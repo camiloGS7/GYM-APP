@@ -1,23 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useOffline } from "next/offline";
+import { noSePudo } from "@/lib/memoria";
 import { Aviso } from "./aviso";
-import { useMemoria } from "./memoria";
+import { useLector, useMemoria, useSinConexion } from "./memoria";
 
 // En Hoy y Entrenamiento también avisa que lo que ves es la copia, aunque no falte nada por enviar.
 export function AvisoDelDia() {
-  const { cola, respuesta } = useMemoria();
-  const router = useRouter();
-  const sinConexion = useOffline() || respuesta === "sinRed";
-  const esperaNuevos = respuesta === "fallo";
-
-  // Si un cambio se guardó, la base volvió: trae lo que antes no se pudo.
-  useEffect(() => {
-    if (esperaNuevos && cola.guardadoEn) router.refresh();
-  }, [esperaNuevos, cola.guardadoEn, router]);
+  const { cola, fallos } = useMemoria();
+  const lector = useLector();
+  const sinConexion = useSinConexion();
 
   const aqui = (
     <>
@@ -28,11 +20,11 @@ export function AvisoDelDia() {
 
   if (cola.fallo === "sesion") return <AvisoCola />;
   if (sinConexion) return <Aviso icono="sinRed">Sin conexión. {aqui}</Aviso>;
-  if (!esperaNuevos || cola.fallo || cola.huboRechazo) return <AvisoCola />;
+  if (!noSePudo({ fallos }, "hoy") || cola.fallo || cola.huboRechazo) return <AvisoCola />;
   return (
     <Aviso
       accion={
-        <button type="button" className="pulsable" onClick={() => router.refresh()}>
+        <button type="button" className="pulsable" onClick={() => lector.actualizar("hoy", performance.now())}>
           Reintentar
         </button>
       }

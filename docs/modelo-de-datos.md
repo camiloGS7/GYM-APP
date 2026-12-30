@@ -319,6 +319,8 @@ Son las mismas reglas de arriba y el mismo código, así que con señal y sin el
 
 Cuando llega un cuaderno nuevo, reemplaza al anterior y encima van los cambios que siguen en la cola. Si llega uno más viejo, se ignora.
 
+El Historial, Progreso y Ajustes también dejan una copia en el navegador ([`src/lib/copias.ts`](../src/lib/copias.ts)), y es lo primero que ves al abrirlos. Cada una dice a qué hora se leyó. Si después entrenaste en ese dispositivo, lo que hiciste se suma a la copia con las mismas reglas, así que no hay que esperar a la base para verlo. Lo que se leyó más tarde no se toca, porque ya lo trae o lo corregiste.
+
 ### Meta de agua
 
 Un día con entrenamiento usa la meta de entreno y uno de descanso, la otra. Un descanso en el que recuperas una falta pasa a la de entreno con la primera serie.
@@ -394,6 +396,7 @@ Cada ejercicio muestra las series de la última fecha en que lo hiciste antes de
 | Cambias la rutina a mitad de un entrenamiento | Hoy sigues con el plan que copiaste al empezar. El cambio vale desde mañana. |
 | Un día se llama "Pierna" y todavía no tiene ejercicios | Cuenta como descanso: no suma a la racha ni la corta. |
 | Pasas dos días sin señal | El teléfono sabe qué toca cada día. Los dos entrenamientos esperan en la cola y se guardan cuando vuelve, cada uno en su fecha. |
+| Abres Progreso sin señal al salir del gimnasio | Está la última copia, con lo que acabas de levantar ya sumado. |
 | Tomas un vaso después de medianoche con la app abierta desde ayer | Cuenta para el día nuevo, que empieza en cero. |
 | Tocas dos veces un vaso y solo tomaste uno | Deshacer quita el último. Puedes seguir hasta el primero del día. |
 | Pones el aviso a una hora que hoy ya pasó | Llega desde mañana. |

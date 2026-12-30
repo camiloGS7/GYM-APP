@@ -11,7 +11,7 @@ export {}; // con esto, "self" es el de este archivo y no el de las páginas
 
 const PANTALLA = "/sin-conexion";
 const COPIA = "sin-conexion";
-const ESPERA = 4_000;
+const ESPERA = 2_000; // con barras pero sin datos, la señal no falla: solo no llega nada
 
 // Lo que responde el hosting mientras la app no está corriendo, por ejemplo al publicar otra versión
 const APAGADA = [502, 503, 504];

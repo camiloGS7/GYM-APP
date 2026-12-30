@@ -1,22 +1,29 @@
 "use client";
 
-import { createContext, use, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
+import { useSelectedLayoutSegment } from "next/navigation";
 import { conEnCurso, type Historial } from "@/lib/historial";
+import { Llegada, useCopia } from "../llegada";
 import { useMemoria } from "../memoria";
-
-const Contexto = createContext<Promise<Historial> | null>(null);
 
 // El calendario y el día que abras usan una misma lectura de la base.
 export function ProveedorHistorial({ datos, children }: { datos: Promise<Historial>; children: ReactNode }) {
-  return <Contexto value={datos}>{children}</Contexto>;
+  const enCalendario = useSelectedLayoutSegment() === null;
+  // Las series de un día solo llegan con la página. En escritorio siempre hay uno al lado del calendario.
+  const hayUnDia = useCallback(
+    () => !enCalendario || window.matchMedia("(min-width: 1024px)").matches,
+    [enCalendario],
+  );
+  return (
+    <Llegada lectura="historial" datos={datos} necesitaPagina={hayUnDia}>
+      {children}
+    </Llegada>
+  );
 }
 
-// Espera los datos, así que quien lo use va dentro de un <Suspense>. Lo que llevas en este navegador va por
-// delante de lo que llegó de la base.
+// Lo que llevas en este navegador va por delante de lo que llegó de la base.
 export function useHistorial() {
-  const datos = use(Contexto);
-  if (!datos) throw new Error("useHistorial necesita estar dentro de ProveedorHistorial");
-  const historial = use(datos);
+  const historial = useCopia("historial");
   const { enCurso, cola } = useMemoria();
   return conEnCurso(historial, enCurso, cola);
 }

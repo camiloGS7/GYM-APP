@@ -35,16 +35,16 @@ export function PantallaAgua() {
   const { agua } = useAjustes();
   const { despachar } = useMemoria();
   const { guardando, fallo, guardar } = useGuardar();
-  const [borrador, setBorrador] = useState<AjustesAgua | null>(null); // null: como está guardado
+  const [borrador, setBorrador] = useState<Partial<AjustesAgua>>({}); // vacío: como está guardado
   const [abierto, setAbierto] = useState<number | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
 
-  const ahora = borrador ?? agua;
+  const ahora = { ...agua, ...borrador };
   const { metaEntreno, metaDescanso, envases } = ahora;
   const hayCambios = !mismosAjustes(agua, comoSeGuarda(ahora));
 
   function cambiar(parte: Partial<AjustesAgua>) {
-    setBorrador({ ...ahora, ...parte });
+    setBorrador({ ...borrador, ...parte });
     despachar({ tipo: "visto" }); // lo que guardaste antes ya no es lo que ves
   }
 
@@ -60,7 +60,7 @@ export function PantallaAgua() {
   }
 
   function descartar() {
-    setBorrador(null);
+    setBorrador({});
     setAbierto(null);
   }
 
@@ -70,7 +70,7 @@ export function PantallaAgua() {
       return {
         despues() {
           // Si alcanzaste a cambiarle algo más, eso todavía no está guardado.
-          setBorrador((actual) => (actual === borrador ? null : actual));
+          setBorrador((actual) => (actual === borrador ? {} : actual));
           setAbierto(null);
           despachar({ tipo: "guardado", aviso: { ruta: "/ajustes/agua", texto: "Cambios guardados." } });
         },
@@ -184,7 +184,7 @@ function Renglon({ envase: { nombre, ml }, abierto, esUnico, alAbrir, alCambiar,
   const visible = nombre.trim() || "Envase";
   return (
     <li>
-      <Contador nombre={visible} valor={ml} valores={TAMANOS} unidad="ml" alCambiar={(nuevo) => alCambiar({ ml: nuevo })}>
+      <Contador nombre={visible} valor={ml} valores={TAMANOS} unidad="ml" alCambiar={(ml) => alCambiar({ ml })}>
         <button
           type="button"
           className={`${estilos.nombre} pulsable`}

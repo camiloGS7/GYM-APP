@@ -20,7 +20,6 @@ import {
   type Historial,
 } from "@/lib/historial";
 import { AvisoGuardado } from "../aviso-guardado";
-import { useActualizarAlGuardar, useActualizarAlVolver } from "../llegada";
 import { MarcoSecciones } from "../marco-secciones";
 import secciones from "../secciones.module.css";
 import { Calendario } from "./calendario";
@@ -38,7 +37,6 @@ export function Marco({ children }: { children: ReactNode }) {
   const Titulo = enCalendario ? "h1" : "p"; // cada pantalla tiene un solo título principal
   const [busqueda, setBusqueda] = useState<Busqueda | null>(null);
   useAlSalir(() => setBusqueda(null));
-  useActualizarAlVolver();
 
   return (
     <MarcoSecciones
@@ -90,7 +88,6 @@ function CuentaDelMes({ busqueda }: { busqueda: Busqueda | null }) {
 function Menu({ busqueda, alBuscar }: { busqueda: Busqueda | null; alBuscar: (busqueda: Busqueda) => void }) {
   const enCalendario = useSelectedLayoutSegment() === null;
   const { historial, abierto, primero, ultimo, mes, dias } = useMes(busqueda);
-  useActualizarAlGuardar(historial);
 
   if (historial.rutinas.length === 0 && historial.entrenamientos.length === 0) {
     return (

@@ -7,7 +7,6 @@ import { Icono, type NombreIcono } from "@/componentes/icono";
 import type { Exportacion } from "@/lib/exportar";
 import { escribirNumero, plural } from "@/lib/formato";
 import { MensajeDeFallo } from "../../guardar";
-import { useActualizarAlGuardar, useActualizarAlVolver } from "../../llegada";
 import secciones from "../../secciones.module.css";
 import { Volver } from "../../volver";
 import { entregar } from "./entregar";
@@ -23,8 +22,6 @@ const PARTES: Parte[] = [
 
 export function PantallaExportar({ lectura }: { lectura: Promise<Exportacion> }) {
   const exportacion = use(lectura);
-  useActualizarAlVolver();
-  useActualizarAlGuardar(exportacion);
   const { cuenta } = exportacion;
 
   return (

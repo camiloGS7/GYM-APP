@@ -11,7 +11,15 @@ import {
   plural,
 } from "@/lib/formato";
 import { abarcar } from "@/lib/grafica";
-import { describirAvance, mejoresDe, puntosDe, subidaDe, vaEnKilos, type Punto } from "@/lib/progreso";
+import {
+  describirAvance,
+  escribirSuma,
+  mejoresDe,
+  puntosDe,
+  subidaDe,
+  vaEnKilos,
+  type Punto,
+} from "@/lib/progreso";
 import { rutaDelDia } from "../historial/rutas";
 import secciones from "../secciones.module.css";
 import type { PropsPanel } from "./pantalla-progreso";
@@ -80,7 +88,7 @@ export function PanelEjercicios({ className, progreso, ejercicio, alElegir, mira
         </section>
       )}
 
-      <Records puntos={puntos} enKilos={enKilos} hoy={hoy} />
+      <Records ejercicio={ejercicio.nombre} puntos={puntos} enKilos={enKilos} hoy={hoy} />
 
       <section className={secciones.bloque}>
         <h2>Últimas sesiones</h2>
@@ -122,25 +130,32 @@ function Avance({ puntos, enKilos, hoy }: PropsPuntos) {
   );
 }
 
-function Records({ puntos, enKilos, hoy }: PropsPuntos) {
+function Records({ ejercicio, puntos, enKilos, hoy }: PropsPuntos & { ejercicio: string }) {
   const { serie, dia } = mejoresDe(puntos);
   const filas = [
-    { nombre: enKilos ? "Más peso" : "Más repeticiones seguidas", punto: serie!, valor: escribirSerie(serie!.mejor) },
+    {
+      nombre: enKilos ? "Más peso" : "Más repeticiones seguidas",
+      suma: null,
+      punto: serie!,
+      valor: escribirSerie(serie!.mejor),
+    },
     {
       nombre: enKilos ? "Más kg levantados en un día" : "Más repeticiones en un día",
+      suma: escribirSuma(dia!, enKilos),
       punto: dia!,
       valor: enKilos ? `${escribirNumero(dia!.total)} kg` : plural(dia!.total, "rep"),
     },
   ];
   return (
     <section className={secciones.bloque}>
-      <h2>Récords</h2>
+      <h2>Récords de {ejercicio}</h2>
       <ul className={secciones.lista}>
-        {filas.map(({ nombre, punto, valor }) => (
+        {filas.map(({ nombre, suma, punto, valor }) => (
           <li key={nombre} className={`${secciones.fila} ${estilos.record}`}>
             <Icono nombre="trofeo" />
             <span className={secciones.textos}>
               {nombre}
+              {suma && <span className={secciones.detalle}>{suma}</span>}
               <span className={secciones.detalle}>{conMayuscula(escribirCuando(punto.fecha, hoy))}</span>
             </span>
             <span className={estilos.valor}>{valor}</span>

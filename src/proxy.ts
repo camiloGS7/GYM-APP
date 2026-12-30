@@ -19,7 +19,11 @@ const SIN_SESION = new Set([
 ]);
 
 export async function proxy(visita: NextRequest) {
-  if (SIN_SESION.has(visita.nextUrl.pathname) || (await traeCookieFirmada(visita))) return NextResponse.next();
+  if (SIN_SESION.has(visita.nextUrl.pathname)) return NextResponse.next();
+  // Así pregunta Next.js, cada pocos segundos, si ya volvió la señal. Le basta con que alguien conteste: sin esto, cada
+  // vez se prepararía la pantalla entera, con sus consultas a la base, para no mostrarla.
+  if (visita.method === "HEAD") return new NextResponse(null, { status: 204 });
+  if (await traeCookieFirmada(visita)) return NextResponse.next();
   // Un botón que llama al servidor no sabe seguir un salto normal: lo toma por un fallo. Next.js
   // espera el destino en esta cabecera.
   if (visita.method === "POST" && visita.headers.has("next-action")) {

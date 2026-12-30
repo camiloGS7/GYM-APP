@@ -4,7 +4,7 @@ App personal para registrar entrenamientos y el agua del día. Se instala en el 
 
 Cada cuenta ve solo sus datos. En Ajustes creas tus ejercicios y armas tu rutina. Al entrenar, cada serie se guarda cuando la confirmas, y puedes cambiar un ejercicio por otro, dejarlo para después o anotar algo. El Historial muestra en un calendario qué días entrenaste y cuáles faltaste. Desde ahí corriges un día, registras uno que no anotaste o dices por qué faltaste.
 
-Entre una serie y otra cuenta el descanso. Sin señal, la app abre igual: entrenas, anotas el agua, y todo se envía cuando vuelve.
+Entre una serie y otra cuenta el descanso. Sin señal, la app abre igual: entrenas, anotas el agua, y todo se envía cuando vuelve. Las demás pestañas muestran la última copia.
 
 También te avisa, aunque esté cerrada, el día que toca entrenar y mientras te falte agua para la meta.
 
@@ -42,8 +42,8 @@ Estos comandos usan la base de desarrollo. Con `--produccion` al final, usan la 
 ## Dónde está cada cosa
 
 - `src/app`: las páginas. Cada carpeta es una dirección; las que llevan paréntesis solo agrupan.
-- `src/app/api`: adonde la pantalla envía cada serie y cada vaso de agua, y de donde trae el cuaderno.
-- `src/instrumentation.ts`: lo que hace el servidor al arrancar, que es poner el reloj de los avisos.
+- `src/app/api`: adonde la pantalla envía cada serie y cada vaso de agua, y de donde trae lo nuevo de cada pestaña.
+- `src/instrumentation.ts`: lo que hace el servidor al arrancar: pone el reloj de los avisos y se prepara para la primera visita.
 - `src/app/sin-conexion`: lo que se abre cuando no hay señal y el service worker que lo guarda.
 - `src/proxy.ts`: el portero. Decide qué se puede abrir sin sesión.
 - `src/app/globals.css`: colores, letra y medidas.
@@ -104,16 +104,28 @@ El navegador guarda una copia de la cola y del entrenamiento abierto, aparte par
 
 El descanso no se guarda en la base. Solo se recuerda a qué hora termina, para que siga bien aunque bloquees el teléfono.
 
+## Cómo abre al instante
+
+Preguntarle a la base toma tiempo, más si llevaba un rato dormida. Por eso cada pestaña muestra primero la copia que quedó en el navegador y pide lo nuevo por detrás. Esa idea se llama *stale-while-revalidate*: lo guardado de una vez, mientras se comprueba.
+
+1. Al abrir la app, la página trae lo que leyó el servidor. Al volver a ella se pide solo lo de la pestaña en la que estás, a `/api/hoy`, `/api/historial`, `/api/progreso` o `/api/ajustes`. Eso está en `llegada.tsx` y `lector.ts`, dentro de `src/app/(pestanas)`.
+2. Lo que llega entra a la memoria de la app (`src/lib/memoria.ts`), de donde dibujan todas las pantallas, y reemplaza la copia. Si se pidió antes que lo que ya hay, se ignora.
+3. En la pantalla solo se funde lo que cambió (`fundir.ts`), sin saltos.
+4. Si la base no responde, se queda la copia y la app insiste. Desde el segundo intento fallido lo dice.
+5. Al guardar algo en una pestaña se descarta su copia, para que no veas por un momento lo de antes.
+
+En el servidor ayudan tres cosas. Está cerca de la base, los dos en el este de Estados Unidos. Deja abierta la conexión con ella cuatro minutos y medio, porque abrir otra tarda más que leer una pantalla (`src/prisma/db.ts`). Y al arrancar se hace a sí mismo la primera visita, que es la más lenta (`src/instrumentation.ts`).
+
 ## Sin conexión
 
 Hacen falta dos cosas, y cada una se guarda por su lado:
 
-- **La app.** La primera vez que la abres con señal, el navegador instala un service worker (`src/app/sin-conexion/service-worker.ts`). Es un programa que queda entre la app y la red. Guarda la pantalla `/sin-conexion` con sus archivos, que son iguales para todos, y la abre si el servidor no responde en 4 segundos.
-- **Tus datos.** Cada vez que se lee la base llega el cuaderno: la rutina, los ejercicios con sus últimas marcas y la mejor, los días que entrenaste y el agua. El navegador lo copia, y con él la app sabe qué toca hoy y los días que siguen, qué debes recuperar, cómo va la racha y si acabas de hacer un récord. Eso está en `src/lib/cuaderno.ts`.
+- **La app.** La primera vez que la abres con señal, el navegador instala un service worker (`src/app/sin-conexion/service-worker.ts`). Es un programa que queda entre la app y la red. Guarda la pantalla `/sin-conexion` con sus archivos, que son iguales para todos, y la abre si el servidor no responde en 2 segundos.
+- **Tus datos.** Cada vez que se lee la base, el navegador copia lo que llegó. Lo de Hoy es el cuaderno: la rutina, los ejercicios con sus últimas marcas y la mejor, los días que entrenaste y el agua. Con él la app sabe qué toca hoy y los días que siguen, qué debes recuperar, cómo va la racha y si acabas de hacer un récord. Eso está en `src/lib/cuaderno.ts`. Las otras tres pestañas tienen cada una su copia (`src/lib/copias.ts`).
 
-Sin señal funcionan Hoy y Entrenamiento. El Historial, Progreso y Ajustes necesitan conexión. Cuando vuelve, la cola se envía y la app se carga de nuevo; si estás entrenando, espera a que salgas de esa pantalla.
+Sin señal, Hoy y Entrenamiento funcionan completos. En el Historial, en Progreso y en tu rutina y tu catálogo ves la última copia, con lo que hayas entrenado en ese dispositivo. Para abrir un día, exportar o cambiar algo de ahí hace falta conexión. Cuando vuelve, la cola se envía y la app se carga de nuevo; si estás entrenando, espera a que salgas de esa pantalla.
 
-Al cerrar la sesión se borra de ese navegador la copia de tus datos.
+Al cerrar la sesión se borran de ese navegador todas las copias.
 
 El service worker solo se instala en la versión construida, no con `pnpm dev`.
 

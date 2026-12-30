@@ -7,7 +7,7 @@ import { cache } from "react";
 import { auth } from "./auth.ts";
 
 export type Usuario = { id: string; nombre: string };
-type Visita = Usuario & { sesionId: string }; // cada navegador en el que entras tiene su sesión
+export type Visita = Usuario & { sesionId: string }; // cada navegador en el que entras tiene su sesión
 
 // ¿De quién es esta visita? Null si no trae una sesión que exista en la base y no haya vencido.
 // Con "cache" se pregunta una sola vez por visita, aunque varias partes de la pantalla lo necesiten.

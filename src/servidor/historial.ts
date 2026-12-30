@@ -5,13 +5,12 @@ import { diaEnBogota, type Fecha } from "@/lib/fechas";
 import { diasParaRegistrar, type DiaLeido, type FaltaLeida, type Historial } from "@/lib/historial";
 import { db } from "@/prisma/db";
 import { leerEntrenamiento, leerEntrenamientos, leerPlan, leerRegistro, leerRutinas } from "./lecturas";
-import { exigirSesion } from "./sesion";
+import { exigirSesion, type Usuario } from "./sesion";
 import { enTurno, esRepetido, type Tablas } from "./turno";
 import type { DiaPasado, MotivoGuardado } from "./validar";
 
 // Todo lo que necesita el calendario, de tu primer día a hoy. Las series no: se leen al abrir un día.
-export async function leerHistorial(): Promise<Historial> {
-  const { id } = await exigirSesion();
+export async function leerHistorial({ id }: Usuario): Promise<Historial> {
   return { ...(await leerRegistro(id)), motivos: await leerMotivos(id) };
 }
 
